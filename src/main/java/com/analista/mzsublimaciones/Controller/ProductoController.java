@@ -1,16 +1,18 @@
+
 package com.analista.mzsublimaciones.Controller;
 
+import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
 
 import com.analista.mzsublimaciones.Model.producto;
 import com.analista.mzsublimaciones.Repository.ProductoRepository;
 
-@RestController
+@Controller
 @RequestMapping("/productos")
 public class ProductoController {
 
@@ -23,20 +25,20 @@ public class ProductoController {
     @GetMapping
     public String listarProductos(Model model) {
         model.addAttribute("productos", productoRepository.findAll());
-        return "productos/listado"; // Nombre de la vista Thymeleaf
+        return "productos/listado";
     }
 
     @GetMapping("/nuevo")
     public String formularioNuevo(Model model) {
-        model.addAttribute("productos", new producto());
-        return "productos/formulario"; // Nombre de la vista Thymeleaf
+        model.addAttribute("producto", new producto());
+        return "productos/formulario";
     }
 
-    @GetMapping("/guardar")
-    public String guardarProducto(@ModelAttribute producto producto) {
-        productoRepository.save(producto);
-        return "redirect:/productos"; // Nombre de la vista Thymeleaf
-    }
+   @PostMapping("/guardar")
+public String guardarProducto(@ModelAttribute producto producto) {
+    productoRepository.save(producto);
+    return "redirect:/productos";
+}
 
     @GetMapping("/editar/{id}")
     public String mostrarFormularioEditar(@PathVariable int id, Model model) {

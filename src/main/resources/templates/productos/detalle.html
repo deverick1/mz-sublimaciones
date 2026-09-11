@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detalle del producto - MZ Sublimaciones</title>
+
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-dark: #4338ca;
+            --secondary: #64748b;
+            --bg: #eef1f6;
+            --card-bg: #ffffff;
+            --text-dark: #1e293b;
+            --text-muted: #64748b;
+            --border: #eef0f4;
+            --radius: 16px;
+            --shadow: 0 10px 40px rgba(30, 41, 59, 0.08);
+            --shadow-hover: 0 16px 48px rgba(30, 41, 59, 0.14);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+            background: radial-gradient(circle at top left, #e0e7ff 0%, var(--bg) 45%),
+                        radial-gradient(circle at bottom right, #ede9fe 0%, var(--bg) 50%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .card {
+            width: 100%;
+            max-width: 480px;
+            background: var(--card-bg);
+            padding: 40px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            position: relative;
+            overflow: hidden;
+            animation: fadeUp 0.5s ease-out;
+        }
+
+        .card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: linear-gradient(90deg, var(--primary), #818cf8);
+        }
+
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(16px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h1 {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 22px;
+            margin-bottom: 28px;
+            color: var(--text-dark);
+            letter-spacing: -0.3px;
+        }
+
+        h1 .icon {
+            font-size: 26px;
+        }
+
+        .dato {
+            padding: 16px 0;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            transition: background 0.2s ease;
+        }
+
+        .dato:hover {
+            background: #fafbff;
+        }
+
+        .dato:last-of-type {
+            border-bottom: none;
+        }
+
+        .dato strong {
+            display: block;
+            color: var(--text-muted);
+            font-size: 12px;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            font-weight: 600;
+        }
+
+        .dato span {
+            font-size: 18px;
+            color: var(--text-dark);
+            font-weight: 500;
+        }
+
+        .dato.precio span {
+            color: var(--primary);
+            font-weight: 700;
+        }
+
+        .copy-btn {
+            border: none;
+            background: #f1f3fb;
+            color: var(--secondary);
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s ease, transform 0.15s ease, color 0.2s ease;
+            flex-shrink: 0;
+        }
+
+        .copy-btn:hover {
+            background: var(--primary);
+            color: #fff;
+        }
+
+        .copy-btn:active {
+            transform: scale(0.92);
+        }
+
+        .copy-btn.copied {
+            background: #16a34a;
+            color: #fff;
+        }
+
+        .botones {
+            display: flex;
+            gap: 12px;
+            margin-top: 32px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 13px 18px;
+            border-radius: 10px;
+            text-decoration: none;
+            color: white;
+            text-align: center;
+            font-weight: 600;
+            font-size: 14px;
+            transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
+        }
+
+        .btn-volver {
+            background: var(--secondary);
+        }
+
+        .btn-volver:hover {
+            background: #475569;
+        }
+
+        .btn-editar {
+            background: var(--primary);
+        }
+
+        .btn-editar:hover {
+            background: var(--primary-dark);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: var(--text-dark);
+            color: #fff;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 14px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="card">
+
+    <h1><span class="icon">📦</span> Detalle del producto</h1>
+
+    <div class="dato">
+        <div>
+            <strong>ID</strong>
+            <span id="producto-id" th:text="${producto.id}">1</span>
+        </div>
+        <button class="copy-btn" type="button" onclick="copiarId()" title="Copiar ID" aria-label="Copiar ID">⧉</button>
+    </div>
+
+    <div class="dato">
+        <div>
+            <strong>Nombre</strong>
+            <span th:text="${producto.nombre}">Producto</span>
+        </div>
+    </div>
+
+    <div class="dato precio">
+        <div>
+            <strong>Precio</strong>
+            <span th:text="${producto.precio}">$1000</span>
+        </div>
+    </div>
+
+    <div class="botones">
+        <a th:href="@{/productos}" class="btn btn-volver">Volver</a>
+        <a th:href="@{/productos/editar/{id}(id=${producto.id})}" class="btn btn-editar">Editar</a>
+    </div>
+
+</div>
+
+<div class="toast" id="toast">ID copiado al portapapeles</div>
+
+<script>
+    function copiarId() {
+        const idTexto = document.getElementById('producto-id').textContent.trim();
+        const boton = document.querySelector('.copy-btn');
+        const toast = document.getElementById('toast');
+
+        const mostrarConfirmacion = () => {
+            boton.classList.add('copied');
+            boton.textContent = '✓';
+            toast.classList.add('show');
+
+            setTimeout(() => {
+                boton.classList.remove('copied');
+                boton.textContent = '⧉';
+                toast.classList.remove('show');
+            }, 1500);
+        };
+
+        if (navigator.clipboard) {
+            navigator.clipboard.writeText(idTexto).then(mostrarConfirmacion).catch(() => {
+                console.error('No se pudo copiar el ID.');
+            });
+        } else {
+            const temp = document.createElement('textarea');
+            temp.value = idTexto;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            mostrarConfirmacion();
+        }
+    }
+</script>
+
+</body>
+</html>
