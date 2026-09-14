@@ -55,38 +55,22 @@ async function recargarTodo(){
 }
 
 /* ============================================================
-   DATOS DE EJEMPLO SOLO PARA LA VISTA DE REPORTES
-   (todavía no hay endpoints de ventas históricas / costos reales)
+   DATOS DE EJEMPLO SOLO PARA REPORTES / DEMO
+   NO se usan en el módulo de pedidos. Si no hay endpoint real,
+   no se cargan ni se muestran en esta sección.
    ============================================================ */
-const ventasDiarias = [
-  {l:'1',v:28},{l:'2',v:31},{l:'3',v:22},{l:'4',v:35},{l:'5',v:44},{l:'6',v:61},{l:'7',v:38},
-  {l:'8',v:26},{l:'9',v:33},{l:'10',v:41},{l:'11',v:29},{l:'12',v:47},{l:'13',v:52},{l:'14',v:36}
-];
-const ventasSemanales = [
-  {l:'Sem 1',v:298},{l:'Sem 2',v:310},{l:'Sem 3',v:345},{l:'Sem 4',v:362},
-  {l:'Sem 5',v:401},{l:'Sem 6',v:388},{l:'Sem 7',v:420},{l:'Sem 8',v:487}
-];
-const ventasMensuales = [
-  {l:'Ene',v:290},{l:'Feb',v:305},{l:'Mar',v:275},{l:'Abr',v:320},{l:'May',v:340},{l:'Jun',v:360},
-  {l:'Jul',v:355},{l:'Ago',v:434},{l:'Sep',v:487},{l:'Oct',v:0},{l:'Nov',v:0},{l:'Dic',v:0}
-];
-const rankingProductos = [
-  {producto:'Tazas blancas personalizadas', cantidad:186},
-  {producto:'Tazas mágicas', cantidad:142},
-  {producto:'Sets institucionales / logo', cantidad:98},
-  {producto:'Tazas térmicas', cantidad:74},
-  {producto:'Souvenirs / mini tazas', cantidad:61},
-];
-const finanzas = {ingresos:487300, costos:214000};
-finanzas.ganancia = finanzas.ingresos - finanzas.costos;
-finanzas.margen = Math.round((finanzas.ganancia / finanzas.ingresos) * 100);
+const ventasDiarias = [];
+const ventasSemanales = [];
+const ventasMensuales = [];
+const rankingProductos = [];
+const finanzas = { ingresos: 0, costos: 0, ganancia: 0, margen: 0 };
 
 /* ============================================================
    NAVEGACIÓN ENTRE VISTAS
    ============================================================ */
 const titles = {
   pedidos:['Pedidos','Todos los pedidos del taller, con búsqueda y filtro por estado.'],
-  stock:['Control de stock','Insumos y materiales disponibles en el taller.'],
+  stock:['Productos','Productos y materiales del taller, organizados por categoría.'],
   clientes:['Clientes','Base de clientes registrados y su historial de compras.'],
   pagos:['Registro de pagos','Registrá los pagos que realizan los clientes en el mostrador.'],
   reportes:['Reportes y estadísticas','Ventas, balance de costos y ranking de productos.'],
@@ -133,128 +117,17 @@ function productoLabel(pedido){
   return partes.length ? partes.join(' — ') : '—';
 }
 
-/* ============================================================
-   VISTA PEDIDOS
-   ============================================================ */
-let pedidosFiltroEstado = 'todos';
-let pedidosBusqueda = '';
-
-function renderPedidos(){
-  const tbody = document.getElementById('pedidosTbody');
-  const q = pedidosBusqueda.trim().toLowerCase();
-  const filtrados = pedidosData.filter(p => {
-    const nombreCliente = nombreCompleto(p.cliente).toLowerCase();
-    const matchEstado = pedidosFiltroEstado === 'todos' || p.estado === pedidosFiltroEstado;
-    const matchQ = !q || String(p.id).includes(q) || productoLabel(p).toLowerCase().includes(q) || nombreCliente.includes(q);
-    return matchEstado && matchQ;
-  });
-
-  tbody.innerHTML = '';
-  if(filtrados.length === 0){
-    tbody.innerHTML = '<tr class="empty-row"><td colspan="7">No se encontraron pedidos con ese criterio.</td></tr>';
-  } else {
-    filtrados.forEach(p => {
-      const tr = document.createElement('tr');
-      tr.className = 'clickable';
-      tr.innerHTML = `
-        <td class="id-cell">#${p.id}</td>
-        <td>${nombreCompleto(p.cliente)}</td>
-        <td>${productoLabel(p)}</td>
-        <td class="mono">${p.cantidad}</td>
-        <td>${fmtFecha(p.fechaEntrega)}</td>
-        <td class="mono">${fmtMoney(p.monto)}</td>
-        <td><span class="status ${p.estado}">${estadoLabel[p.estado] || p.estado}</span></td>
-      `;
-      tr.addEventListener('click', () => openPedidoDrawer(p.id));
-      tbody.appendChild(tr);
-    });
+function categoriaProducto(item){
+  if (item && item.categoria && item.categoria.trim()) {
+    return item.categoria.trim();
   }
 
-  document.getElementById('kpiPendiente').textContent = pedidosData.filter(p=>p.estado==='pendiente').length;
-  document.getElementById('kpiProduccion').textContent = pedidosData.filter(p=>p.estado==='produccion').length;
-  document.getElementById('kpiTerminado').textContent = pedidosData.filter(p=>p.estado==='terminado').length;
-  document.getElementById('kpiEntregado').textContent = pedidosData.filter(p=>p.estado==='entregado').length;
-  document.getElementById('navBadgePedidos').textContent = pedidosData.filter(p=>p.estado!=='entregado').length;
-}
-
-document.getElementById('pedidosSearch').addEventListener('input', e => {
-  pedidosBusqueda = e.target.value; renderPedidos();
-});
-document.getElementById('pedidosFilters').addEventListener('click', e => {
-  const pill = e.target.closest('.pill');
-  if(!pill) return;
-  document.querySelectorAll('#pedidosFilters .pill').forEach(p => p.classList.remove('active'));
-  pill.classList.add('active');
-  pedidosFiltroEstado = pill.dataset.estado;
-  renderPedidos();
-});
-
-/* ============================================================
-   DRAWER: DETALLE DE PEDIDO
-   ============================================================ */
-const pedidoDrawer = document.getElementById('pedidoDrawer');
-const pedidoDrawerOverlay = document.getElementById('pedidoDrawerOverlay');
-let pedidoDrawerActualId = null;
-
-function openPedidoDrawer(pedidoId){
-  const p = pedidosData.find(x => x.id === Number(pedidoId));
-  if(!p) return;
-  pedidoDrawerActualId = p.id;
-  const precioUnitario = p.cantidad > 0 ? Math.round(p.monto / p.cantidad) : p.monto;
-
-  document.getElementById('pedidoDrawerTitulo').textContent = `Pedido #${p.id}`;
-  document.getElementById('pedidoDrawerCliente').textContent = nombreCompleto(p.cliente);
-  document.getElementById('pedidoDrawerMonto').textContent = fmtMoney(p.monto);
-  const estadoBadge = document.getElementById('pedidoDrawerEstado');
-  estadoBadge.className = `status ${p.estado}`;
-  estadoBadge.textContent = estadoLabel[p.estado] || p.estado;
-
-  const detalle = document.getElementById('pedidoDrawerDetalle');
-  detalle.innerHTML =
-    detailRow('Producto / detalle', productoLabel(p)) +
-    detailRow('Cantidad', `${p.cantidad} unid.`) +
-    detailRow('Precio unitario', fmtMoney(precioUnitario)) +
-    detailRow('Precio total', fmtMoney(p.monto)) +
-    detailRow('Fecha de entrega', fmtFecha(p.fechaEntrega)) +
-    detailRow('Cliente', nombreCompleto(p.cliente)) +
-    detailRow('Teléfono', p.cliente ? (p.cliente.telefono || '—') : '—') +
-    detailRow('Estado del pedido', estadoLabel[p.estado] || p.estado) +
-    detailRow('Pago', p.pagado ? '<span class="pay-flag si">Pagado</span>' : '<span class="pay-flag no">Pendiente de pago</span>');
-
-  pedidoDrawer.classList.add('open');
-  pedidoDrawerOverlay.classList.add('open');
-}
-function closePedidoDrawer(){
-  pedidoDrawer.classList.remove('open');
-  pedidoDrawerOverlay.classList.remove('open');
-}
-document.getElementById('pedidoDrawerClose').addEventListener('click', closePedidoDrawer);
-pedidoDrawerOverlay.addEventListener('click', closePedidoDrawer);
-
-document.getElementById('pedidoDrawerEliminar').addEventListener('click', async () => {
-  if(!pedidoDrawerActualId) return;
-  const ok = window.confirm(`¿Eliminar el pedido #${pedidoDrawerActualId}? Esta acción no se puede deshacer.`);
-  if(!ok) return;
-  try{
-    await apiDelete(`/api/pedidos/${pedidoDrawerActualId}`);
-    closePedidoDrawer();
-    await recargarTodo();
-  }catch(err){
-    alert('No se pudo eliminar el pedido. Revisá la conexión con el servidor.');
+  const nombre = (item && item.nombre ? item.nombre : '').toLowerCase();
+  if(/(sublim|taza|vinilo|tinta|transfer|impres|mágica|personaliz)/.test(nombre)) {
+    return 'Sublimación';
   }
-});
-
-document.getElementById('vaciarPedidosBtn').addEventListener('click', async () => {
-  if(pedidosData.length === 0) return;
-  const ok = window.confirm('¿Vaciar todos los pedidos? Esta acción no se puede deshacer.');
-  if(!ok) return;
-  try{
-    await apiDelete('/api/pedidos');
-    await recargarTodo();
-  }catch(err){
-    alert('No se pudieron vaciar los pedidos.');
-  }
-});
+  return 'Papelería';
+}
 
 /* ============================================================
    VISTA STOCK
@@ -263,36 +136,66 @@ function renderStock(){
   const grid = document.getElementById('stockGrid');
   const q = (document.getElementById('stockSearch').value || '').trim().toLowerCase();
   const filtrados = insumosData.filter(i => !q || i.nombre.toLowerCase().includes(q));
-  grid.innerHTML = '';
+
+  const agrupados = {
+    'Papelería': [],
+    'Sublimación': []
+  };
+
   filtrados.forEach(i => {
-    const low = i.cantidad < i.minimo;
-    const pct = i.minimo > 0 ? Math.min(100, Math.round((i.cantidad / i.minimo) * 100)) : 100;
-    const card = document.createElement('div');
-    card.className = 'stock-card clickable' + (low ? ' low' : '');
-    card.innerHTML = `
-      <div class="top-row">
-        <div>
-          <div class="name">${i.nombre}</div>
-          <div class="unit">${i.unidad}</div>
+    const categoria = categoriaProducto(i);
+    agrupados[categoria].push(i);
+  });
+
+  grid.innerHTML = '';
+
+  Object.entries(agrupados).forEach(([categoria, items]) => {
+    if (items.length === 0) return;
+
+    const section = document.createElement('div');
+    section.className = 'stock-category';
+
+    const header = document.createElement('div');
+    header.className = 'category-header';
+    header.innerHTML = `<h3>${categoria}</h3><span>${items.length}</span>`;
+    section.appendChild(header);
+
+    const itemsWrap = document.createElement('div');
+    itemsWrap.className = 'stock-items';
+
+    items.forEach(i => {
+      const low = i.cantidad < i.minimo;
+      const pct = i.minimo > 0 ? Math.min(100, Math.round((i.cantidad / i.minimo) * 100)) : 100;
+      const card = document.createElement('div');
+      card.className = 'stock-card clickable' + (low ? ' low' : '');
+      card.innerHTML = `
+        <div class="top-row">
+          <div>
+            <div class="name">${i.nombre}</div>
+            <div class="unit">${i.unidad}</div>
+          </div>
+          ${low ? '<span class="tag-low">Bajo</span>' : ''}
         </div>
-        ${low ? '<span class="tag-low">Bajo mínimo</span>' : ''}
-      </div>
-      <div class="qty-row">
-        <span class="qty">${i.cantidad}</span>
-        <span class="min">mínimo ${i.minimo}</span>
-      </div>
-      <div class="meter"><div class="meter-fill" style="width:${pct}%"></div></div>
-      <div class="price-row"><span>Precio individual</span><b>${fmtMoney(i.precio || 0)}</b></div>
-    `;
-    card.addEventListener('click', () => openInsumoDrawer(i.id));
-    grid.appendChild(card);
+        <div class="qty-row">
+          <span class="qty">${i.cantidad}</span>
+          <span class="min">mínimo ${i.minimo}</span>
+        </div>
+        <div class="meter"><div class="meter-fill" style="width:${pct}%"></div></div>
+        <div class="price-row"><span>Precio</span><b>${fmtMoney(i.precio || 0)}</b></div>
+      `;
+      card.addEventListener('click', () => openInsumoDrawer(i.id));
+      itemsWrap.appendChild(card);
+    });
+
+    section.appendChild(itemsWrap);
+    grid.appendChild(section);
   });
 
   const addCard = document.createElement('div');
   addCard.className = 'stock-add-card';
   addCard.innerHTML = `
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
-    Agregar insumo
+    Agregar producto
   `;
   addCard.addEventListener('click', openAddInsumoModal);
   grid.appendChild(addCard);
@@ -369,18 +272,19 @@ document.getElementById('addInsumoForm').addEventListener('submit', async e => {
   const nombre = document.getElementById('insNombre').value.trim();
   const cantidad = Number(document.getElementById('insCantidad').value);
   const unidad = document.getElementById('insUnidad').value.trim();
+  const categoria = document.getElementById('insCategoria').value.trim();
   const minimo = Number(document.getElementById('insMinimo').value);
   const precio = Number(document.getElementById('insPrecio').value);
   const proveedor = document.getElementById('insProveedor').value.trim();
-  if(!nombre || !unidad) return;
+  if(!nombre || !unidad || !categoria) return;
 
   try{
-    await apiPost('/api/insumos', {nombre, cantidad, minimo, unidad, precio, proveedor});
+    await apiPost('/api/insumos', {nombre, cantidad, minimo, unidad, categoria, precio, proveedor});
     await cargarInsumos();
     renderStock();
 
     const toast = document.getElementById('insumoToast');
-    toast.textContent = `${nombre}: se agregaron ${cantidad} ${unidad} al stock.`;
+    toast.textContent = `${nombre}: se agregaron ${cantidad} ${unidad} a ${categoria}.`;
     toast.classList.add('show');
     setTimeout(() => toast.classList.remove('show'), 3000);
 
@@ -702,19 +606,18 @@ document.getElementById('exportInformeBtn').addEventListener('click', () => {
    ============================================================ */
 async function init(){
   document.getElementById('pagoFecha').value = new Date().toISOString().slice(0,10);
+
   try{
     await Promise.all([cargarClientes(), cargarPedidos(), cargarInsumos(), cargarPagos()]);
   }catch(err){
     console.error(err);
-    alert('No se pudo conectar con el servidor. Verificá que el backend esté corriendo y que la URL de la API sea correcta.');
+    alert('No se pudo conectar con el servidor. Verificá que el backend esté corriendo.');
   }
+
   renderPedidos();
   renderStock();
   renderClientes();
   renderRecentPayments();
   fillPagoClientes();
-  renderReportChart();
-  renderFinanzas();
-  renderRanking();
 }
 init();

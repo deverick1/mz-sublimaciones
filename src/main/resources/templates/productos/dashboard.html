@@ -34,7 +34,7 @@
       </div>
       <div class="nav-item" data-view="stock">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8 12 3 3 8l9 5 9-5Z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
-        Control de stock
+        Productos
       </div>
       <div class="nav-item" data-view="clientes">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20c1-3.6 3.7-5.5 6.5-5.5s5.5 1.9 6.5 5.5"/><circle cx="17.5" cy="8.5" r="2.4"/><path d="M16 14.8c2.2.4 3.9 2 4.6 4.6"/></svg>
@@ -105,16 +105,16 @@
       <!-- ============ VISTA: STOCK ============ -->
       <section class="view" id="view-stock">
         <div class="kpi-row">
-          <div class="kpi-card"><div class="l">Insumos totales</div><div class="v" id="stockTotal">0</div></div>
+          <div class="kpi-card"><div class="l">Productos totales</div><div class="v" id="stockTotal">0</div></div>
           <div class="kpi-card warn"><div class="l">Bajo stock mínimo</div><div class="v" id="stockBajo">0</div></div>
           <div class="kpi-card"><div class="l">En nivel saludable</div><div class="v" id="stockOk">0</div></div>
         </div>
         <div class="toolbar">
           <div class="search-box">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-            <input type="text" id="stockSearch" placeholder="Buscar insumo...">
+            <input type="text" id="stockSearch" placeholder="Buscar producto...">
           </div>
-          <button class="btn" id="openAddInsumoBtn" style="margin-left:auto;">+ Agregar insumo</button>
+          <button class="btn" id="openAddInsumoBtn" style="margin-left:auto;">+ Agregar producto</button>
         </div>
         <div class="stock-grid" id="stockGrid"></div>
       </section>
@@ -338,13 +338,23 @@
         </div>
         <div class="field-row">
           <div class="field">
+            <label for="insCategoria">Categoría</label>
+            <select id="insCategoria" required>
+              <option value="Papelería">Papelería</option>
+              <option value="Sublimación">Sublimación</option>
+            </select>
+          </div>
+          <div class="field">
             <label for="insMinimo">Stock mínimo</label>
             <input type="number" id="insMinimo" min="0" step="1" required placeholder="0">
           </div>
+        </div>
+        <div class="field-row">
           <div class="field">
             <label for="insPrecio">Precio individual ($)</label>
             <input type="number" id="insPrecio" min="0" step="1" required placeholder="0">
           </div>
+          <div class="field"></div>
         </div>
         <div class="field">
           <label for="insProveedor">Proveedor (opcional)</label>
@@ -358,6 +368,7 @@
 </div>
 
 <script th:src="@{/js/dashboard.js}"></script>
+<script th:src="@{/js/pedidos.js}"></script>
 
 </body>
 </html>

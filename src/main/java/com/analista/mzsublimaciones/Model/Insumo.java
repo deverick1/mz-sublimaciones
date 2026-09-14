@@ -16,7 +16,6 @@ import lombok.NoArgsConstructor;
 @Table(name = "insumos")
 @Data
 @NoArgsConstructor
-@AllArgsConstructor
 public class Insumo {
 
     @Id
@@ -31,7 +30,24 @@ public class Insumo {
 
     private String unidad;
 
+    private String categoria = "Papelería";
+
     private double precio;
 
     private String proveedor;
+
+    public Insumo(int id, String nombre, int cantidad, int minimo, String unidad, String categoria, double precio, String proveedor) {
+        this.id = id;
+        this.nombre = nombre;
+        this.cantidad = cantidad;
+        this.minimo = minimo;
+        this.unidad = unidad;
+        this.categoria = categoria != null && !categoria.isBlank() ? categoria : "Papelería";
+        this.precio = precio;
+        this.proveedor = proveedor;
+    }
+
+    public Insumo(int id, String nombre, int cantidad, int minimo, String unidad, double precio, String proveedor) {
+        this(id, nombre, cantidad, minimo, unidad, "Papelería", precio, proveedor);
+    }
 }

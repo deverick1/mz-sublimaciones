@@ -45,6 +45,9 @@ public class InsumoController {
             if (insumo.getUnidad() != null && !insumo.getUnidad().isBlank()) {
                 existente.setUnidad(insumo.getUnidad());
             }
+            if (insumo.getCategoria() != null && !insumo.getCategoria().isBlank()) {
+                existente.setCategoria(insumo.getCategoria());
+            }
             return insumoRepository.save(existente);
         }
 
@@ -61,6 +64,8 @@ public class InsumoController {
         insumo.setCantidad(insumoActualizado.getCantidad());
         insumo.setMinimo(insumoActualizado.getMinimo());
         insumo.setUnidad(insumoActualizado.getUnidad());
+        insumo.setCategoria(insumoActualizado.getCategoria() != null && !insumoActualizado.getCategoria().isBlank()
+                ? insumoActualizado.getCategoria() : insumo.getCategoria());
         insumo.setPrecio(insumoActualizado.getPrecio());
         insumo.setProveedor(insumoActualizado.getProveedor());
 
