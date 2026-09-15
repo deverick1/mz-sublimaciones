@@ -123,10 +123,49 @@
     }
   });
 
+  /* ============ Alta manual de cliente ============ */
+  const addClienteOverlay = document.getElementById('addClienteOverlay');
+  function openAddClienteModal() { addClienteOverlay?.classList.add('open'); }
+  function closeAddClienteModal() { addClienteOverlay?.classList.remove('open'); }
+
+  document.getElementById('openAddClienteBtn')?.addEventListener('click', openAddClienteModal);
+  document.getElementById('addClienteClose')?.addEventListener('click', closeAddClienteModal);
+  addClienteOverlay?.addEventListener('click', e => { if (e.target === addClienteOverlay) closeAddClienteModal(); });
+
+  document.getElementById('addClienteForm')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const nombre = document.getElementById('cliNombre').value.trim();
+    const apellido = document.getElementById('cliApellido').value.trim();
+    const telefono = document.getElementById('cliTelefono').value.trim();
+    const email = document.getElementById('cliEmail').value.trim();
+    const direccion = document.getElementById('cliDireccion').value.trim();
+
+    if (!nombre || !apellido) return;
+
+    try {
+      await apiPost('/api/clientes', { nombre, apellido, telefono, email, direccion });
+      await recargarTodo();
+
+      const toast = document.getElementById('clienteToast');
+      if (toast) {
+        toast.textContent = `${nombre} ${apellido} se agregó correctamente.`;
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 3000);
+      }
+
+      e.target.reset();
+      setTimeout(closeAddClienteModal, 700);
+    } catch (err) {
+      alert('No se pudo guardar el cliente. Revisá la conexión con el servidor.');
+    }
+  });
+
   window.renderClientes = renderClientes;
   window.openDrawer = openDrawer;
   window.closeDrawer = closeDrawer;
   window.clienteStats = clienteStats;
+  window.openAddClienteModal = openAddClienteModal;
+  window.closeAddClienteModal = closeAddClienteModal;
 
   renderClientes();
 })();

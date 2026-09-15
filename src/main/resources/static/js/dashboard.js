@@ -142,11 +142,74 @@ function categoriaProducto(item) {
 }
 
 /* ============================================================
+   FOTOS — conversión a base64 y visor ampliado (lightbox)
+   ============================================================ */
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    if (!file) { resolve(null); return; }
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function openLightbox(src) {
+  if (!src) return;
+  const overlay = document.getElementById('lightboxOverlay');
+  const img = document.getElementById('lightboxImg');
+  if (!overlay || !img) return;
+  img.src = src;
+  overlay.classList.add('open');
+}
+
+function closeLightbox() {
+  document.getElementById('lightboxOverlay')?.classList.remove('open');
+}
+
+document.getElementById('lightboxClose')?.addEventListener('click', closeLightbox);
+document.getElementById('lightboxOverlay')?.addEventListener('click', e => {
+  if (e.target.id === 'lightboxOverlay') closeLightbox();
+});
+
+window.fileToBase64 = fileToBase64;
+window.openLightbox = openLightbox;
+window.closeLightbox = closeLightbox;
+
+/* Conecta un <input type="file"> a una vista previa + botón de quitar genérico */
+function wireFotoPreview(inputId, wrapId, imgId, removeBtnId) {
+  const input = document.getElementById(inputId);
+  const wrap = document.getElementById(wrapId);
+  const img = document.getElementById(imgId);
+  const removeBtn = document.getElementById(removeBtnId);
+  if (!input || !wrap || !img) return;
+
+  input.addEventListener('change', async () => {
+    const file = input.files && input.files[0];
+    if (!file) { wrap.style.display = 'none'; return; }
+    const base64 = await fileToBase64(file);
+    img.src = base64;
+    wrap.style.display = 'inline-block';
+  });
+
+  removeBtn?.addEventListener('click', () => {
+    input.value = '';
+    img.src = '';
+    wrap.style.display = 'none';
+  });
+}
+window.wireFotoPreview = wireFotoPreview;
+
+/* ============================================================
    INICIALIZACIÓN SEGURA
    ============================================================ */
 async function init() {
   const pagoFechaEl = document.getElementById('pagoFecha');
   if (pagoFechaEl) pagoFechaEl.value = new Date().toISOString().slice(0, 10);
+
+  wireFotoPreview('insFoto', 'insFotoPreviewWrap', 'insFotoPreview', 'insFotoRemove');
+  wireFotoPreview('pagoComprobante', 'pagoComprobantePreviewWrap', 'pagoComprobantePreview', 'pagoComprobanteRemove');
+  wireFotoPreview('pedFotoDiseno', 'pedFotoDisenoPreviewWrap', 'pedFotoDisenoPreview', 'pedFotoDisenoRemove');
 
   try {
     await Promise.all([cargarClientes(), cargarPedidos(), cargarInsumos(), cargarPagos()]);
