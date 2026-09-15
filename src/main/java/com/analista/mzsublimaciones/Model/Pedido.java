@@ -1,10 +1,12 @@
 package com.analista.mzsublimaciones.Model;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.Lob;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
@@ -30,10 +32,13 @@ public class Pedido {
     @JoinColumn(name = "cliente_id", nullable = true)
     private Cliente cliente;
 
-    // Opcional: vínculo al catálogo de productos, para pedidos que parten de un producto existente.
+    // Vínculo al catálogo de productos vendibles (Insumo), para pedidos
+    // que parten de un producto/diseño ya existente en el catálogo.
+    // Opcional porque el pedido puede ser un diseño 100% personalizado sin
+    // producto de catálogo asociado (queda solo en "detalle" + "fotoDiseno").
     @ManyToOne(optional = true)
     @JoinColumn(name = "producto_id", nullable = true)
-    private producto producto;
+    private Insumo producto;
 
     // Texto libre para la personalización (ej: "foto mascota", "logo empresa")
     private String detalle;
@@ -48,4 +53,8 @@ public class Pedido {
     private String estado;
 
     private boolean pagado;
+
+    @Lob
+    @Column(columnDefinition = "LONGTEXT")
+    private String fotoDiseno;
 }

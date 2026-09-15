@@ -63,7 +63,7 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
       Agregar producto
     `;
-    addCard.addEventListener('click', openAddInsumoModal);
+    addCard.addEventListener('click', () => openAddInsumoModal());
     grid.appendChild(addCard);
 
     const totalEl = document.getElementById('stockTotal');
@@ -89,16 +89,30 @@
     const unidadEl = document.getElementById('insumoDrawerUnidad');
     const valorEl = document.getElementById('insumoDrawerValorTotal');
     const detalle = document.getElementById('insumoDrawerDetalle');
+    const fotoWrap = document.getElementById('insumoDrawerFotoWrap');
+    const fotoImg = document.getElementById('insumoDrawerFoto');
+    const fotoEmpty = document.getElementById('insumoDrawerFotoEmpty');
 
     if (nombreEl) nombreEl.textContent = i.nombre;
     if (unidadEl) unidadEl.textContent = `Se mide en ${i.unidad}`;
     if (valorEl) valorEl.textContent = fmtMoney(valorTotal);
+
+    if (i.foto && fotoWrap && fotoImg) {
+      fotoImg.src = i.foto;
+      fotoWrap.style.display = 'block';
+      if (fotoEmpty) fotoEmpty.style.display = 'none';
+      fotoImg.onclick = () => openLightbox(i.foto);
+    } else {
+      if (fotoWrap) fotoWrap.style.display = 'none';
+      if (fotoEmpty) fotoEmpty.style.display = 'block';
+    }
+
     if (detalle) {
       detalle.innerHTML =
         detailRow('Precio individual', fmtMoney(i.precio || 0)) +
         detailRow('Cantidad en stock', `${i.cantidad} ${i.unidad}`) +
         detailRow('Stock mínimo', `${i.minimo} ${i.unidad}`) +
-        detailRow('Estado', i.cantidad < i.minimo ? '<span class="pay-flag no">Bajo mínimo</span>' : '<span class="pay-flag si">Nivel saludable</span>') +
+        detailRow('Estado', i.cantidad < i.minimo ? '<span class="pay-flag no">Bajo mínimo</span>' : '<span class="pay-flag si">Con Stock</span>') +
         detailRow('Proveedor', i.proveedor || 'Sin especificar') +
         detailRow('Valor total en stock', fmtMoney(valorTotal));
     }
@@ -113,15 +127,98 @@
   }
 
   const addInsumoOverlay = document.getElementById('addInsumoOverlay');
-  function openAddInsumoModal() { addInsumoOverlay?.classList.add('open'); }
-  function closeAddInsumoModal() { addInsumoOverlay?.classList.remove('open'); }
+  let insumoEditId = null;
+
+  function fillInsumoForm(i) {
+    document.getElementById('insNombre').value = i.nombre || '';
+    document.getElementById('insCantidad').value = i.cantidad ?? '';
+    document.getElementById('insUnidad').value = i.unidad || '';
+    document.getElementById('insCategoria').value = i.categoria || 'Papelería';
+    document.getElementById('insMinimo').value = i.minimo ?? '';
+    document.getElementById('insPrecio').value = i.precio ?? '';
+    document.getElementById('insProveedor').value = i.proveedor || '';
+
+    const wrap = document.getElementById('insFotoPreviewWrap');
+    const img = document.getElementById('insFotoPreview');
+    if (i.foto && wrap && img) {
+      img.src = i.foto;
+      wrap.style.display = 'inline-block';
+    } else if (wrap) {
+      wrap.style.display = 'none';
+    }
+  }
+
+  function resetInsumoForm() {
+    document.getElementById('addInsumoForm')?.reset();
+    const wrap = document.getElementById('insFotoPreviewWrap');
+    if (wrap) wrap.style.display = 'none';
+  }
+
+  function openAddInsumoModal(idToEdit) {
+    const titulo = document.getElementById('addInsumoTitle');
+    const submitBtn = document.getElementById('addInsumoSubmitBtn');
+
+    if (idToEdit) {
+      const i = insumosData.find(x => x.id === Number(idToEdit));
+      if (!i) return;
+      insumoEditId = i.id;
+      resetInsumoForm();
+      fillInsumoForm(i);
+      if (titulo) titulo.textContent = 'Editar producto';
+      if (submitBtn) submitBtn.textContent = 'Guardar cambios';
+    } else {
+      insumoEditId = null;
+      resetInsumoForm();
+      if (titulo) titulo.textContent = 'Agregar insumo';
+      if (submitBtn) submitBtn.textContent = 'Agregar al stock';
+    }
+
+    addInsumoOverlay?.classList.add('open');
+  }
+
+  function closeAddInsumoModal() {
+    addInsumoOverlay?.classList.remove('open');
+    insumoEditId = null;
+  }
 
   document.getElementById('stockSearch')?.addEventListener('input', renderStock);
-  document.getElementById('openAddInsumoBtn')?.addEventListener('click', openAddInsumoModal);
+  document.getElementById('openAddInsumoBtn')?.addEventListener('click', () => openAddInsumoModal());
   document.getElementById('addInsumoClose')?.addEventListener('click', closeAddInsumoModal);
   addInsumoOverlay?.addEventListener('click', e => { if (e.target === addInsumoOverlay) closeAddInsumoModal(); });
   document.getElementById('insumoDrawerClose')?.addEventListener('click', closeInsumoDrawer);
   insumoDrawerOverlay?.addEventListener('click', closeInsumoDrawer);
+
+  document.getElementById('insumoDrawerEditar')?.addEventListener('click', () => {
+    if (!insumoDrawerActualId) return;
+    openAddInsumoModal(insumoDrawerActualId);
+  });
+
+  document.getElementById('insumoDrawerFotoEliminar')?.addEventListener('click', async () => {
+    if (!insumoDrawerActualId) return;
+    const i = insumosData.find(x => x.id === insumoDrawerActualId);
+    if (!i) return;
+
+    const ok = window.confirm('¿Eliminar la foto de este producto?');
+    if (!ok) return;
+
+    try {
+      await apiPut(`/api/insumos/${insumoDrawerActualId}`, {
+        nombre: i.nombre,
+        cantidad: i.cantidad,
+        minimo: i.minimo,
+        unidad: i.unidad,
+        categoria: i.categoria,
+        precio: i.precio,
+        proveedor: i.proveedor,
+        foto: null
+      });
+      await cargarInsumos();
+      renderStock();
+      openInsumoDrawer(insumoDrawerActualId);
+    } catch (err) {
+      alert('No se pudo eliminar la foto. Revisá que exista el endpoint PUT /api/insumos/{id}.');
+    }
+  });
 
   document.getElementById('insumoDrawerEliminar')?.addEventListener('click', async () => {
     if (!insumoDrawerActualId) return;
@@ -148,25 +245,51 @@
     const minimo = Number(document.getElementById('insMinimo').value);
     const precio = Number(document.getElementById('insPrecio').value);
     const proveedor = document.getElementById('insProveedor').value.trim();
+    const fotoFile = document.getElementById('insFoto')?.files?.[0] || null;
 
     if (!nombre || !unidad || !categoria) return;
 
     try {
-      await apiPost('/api/insumos', { nombre, cantidad, minimo, unidad, categoria, precio, proveedor });
+      let foto;
+      if (fotoFile) {
+        // Se seleccionó un archivo nuevo: lo convertimos a base64
+        foto = await fileToBase64(fotoFile);
+      } else {
+        // No se tocó el input file: mantenemos la foto existente (si la hay)
+        const wrap = document.getElementById('insFotoPreviewWrap');
+        const img = document.getElementById('insFotoPreview');
+        foto = (wrap && wrap.style.display !== 'none' && img?.src) ? img.src : null;
+      }
+
+      const payload = { nombre, cantidad, minimo, unidad, categoria, precio, proveedor, foto };
+
+      if (insumoEditId) {
+        await apiPut(`/api/insumos/${insumoEditId}`, payload);
+      } else {
+        await apiPost('/api/insumos', payload);
+      }
+
       await cargarInsumos();
       renderStock();
 
       const toast = document.getElementById('insumoToast');
       if (toast) {
-        toast.textContent = `${nombre}: se agregaron ${cantidad} ${unidad} a ${categoria}.`;
+        toast.textContent = insumoEditId
+          ? `${nombre}: los datos se actualizaron correctamente.`
+          : `${nombre}: se agregaron ${cantidad} ${unidad} a ${categoria}.`;
         toast.classList.add('show');
         setTimeout(() => toast.classList.remove('show'), 3000);
       }
 
-      e.target.reset();
+      // Si veníamos editando desde el drawer, refrescamos su contenido
+      if (insumoEditId && insumoDrawer?.classList.contains('open')) {
+        openInsumoDrawer(insumoEditId);
+      }
+
+      resetInsumoForm();
       setTimeout(closeAddInsumoModal, 700);
     } catch (err) {
-      alert('No se pudo guardar el insumo. Revisá la conexión con el servidor.');
+      alert(insumoEditId ? 'No se pudo actualizar el insumo.' : 'No se pudo guardar el insumo. Revisá la conexión con el servidor.');
     }
   });
 

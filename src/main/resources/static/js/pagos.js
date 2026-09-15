@@ -47,6 +47,7 @@
         <div>
           <div class="rp-cliente">${nombreCompleto(p.cliente)}</div>
           <div class="rp-meta">${p.pedido ? '#' + p.pedido.id + ' · ' : ''}${p.metodo} · ${fmtFecha(p.fecha)}</div>
+          ${p.comprobante ? `<button type="button" class="btn-ver-comprobante" data-ver-comprobante="${p.id}">Ver comprobante</button>` : ''}
         </div>
         <div style="display:flex;align-items:center;gap:10px;">
           <div class="rp-monto">${fmtMoney(p.monto)}</div>
@@ -66,6 +67,14 @@
   });
 
   document.getElementById('recentPayList')?.addEventListener('click', async e => {
+    const verBtn = e.target.closest('[data-ver-comprobante]');
+    if (verBtn) {
+      const id = Number(verBtn.dataset.verComprobante);
+      const p = pagosData.find(x => x.id === id);
+      if (p && p.comprobante) openLightbox(p.comprobante);
+      return;
+    }
+
     const btn = e.target.closest('[data-pago-id]');
     if (!btn) return;
 
@@ -105,16 +114,20 @@
     const monto = Number(document.getElementById('pagoMonto').value);
     const metodo = document.getElementById('pagoMetodo').value;
     const fecha = document.getElementById('pagoFecha').value;
+    const comprobanteFile = document.getElementById('pagoComprobante')?.files?.[0] || null;
 
     if (!clienteId || !pedidoId || !monto || !fecha) return;
 
     try {
+      const comprobante = await fileToBase64(comprobanteFile);
+
       await apiPost('/api/pagos', {
         cliente: { id: Number(clienteId) },
         pedido: { id: Number(pedidoId) },
         monto,
         metodo,
-        fecha
+        fecha,
+        comprobante
       });
 
       await recargarTodo();
@@ -130,6 +143,7 @@
       e.target.reset();
       const fechaEl = document.getElementById('pagoFecha');
       if (fechaEl) fechaEl.value = new Date().toISOString().slice(0, 10);
+      document.getElementById('pagoComprobantePreviewWrap').style.display = 'none';
       fillPagoClientes();
     } catch (err) {
       alert('No se pudo registrar el pago. Revisá la conexión con el servidor.');

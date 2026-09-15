@@ -2,10 +2,12 @@ package com.analista.mzsublimaciones.Model;
 
 
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Lob;
 import jakarta.persistence.Table;
 
 import lombok.AllArgsConstructor;
@@ -35,6 +37,10 @@ public class Insumo {
     private double precio;
 
     private String proveedor;
+
+    @Lob
+    @Column(columnDefinition = "LONGTEXT")
+    private String foto;
 
     public Insumo(int id, String nombre, int cantidad, int minimo, String unidad, String categoria, double precio, String proveedor) {
         this.id = id;

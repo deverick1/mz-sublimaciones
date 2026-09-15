@@ -1,12 +1,12 @@
 package com.analista.mzsublimaciones.Controller;
 
 import com.analista.mzsublimaciones.Model.Cliente;
+import com.analista.mzsublimaciones.Model.Insumo;
 import com.analista.mzsublimaciones.Model.Pedido;
-import com.analista.mzsublimaciones.Model.producto;
 import com.analista.mzsublimaciones.Repository.ClienteRepository;
+import com.analista.mzsublimaciones.Repository.InsumoRepository;
 import com.analista.mzsublimaciones.Repository.PagoRepository;
 import com.analista.mzsublimaciones.Repository.PedidoRepository;
-import com.analista.mzsublimaciones.Repository.ProductoRepository;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
@@ -26,7 +26,7 @@ public class PedidoController {
     private ClienteRepository clienteRepository;
 
     @Autowired
-    private ProductoRepository productoRepository;
+    private InsumoRepository insumoRepository;
 
     @Autowired
     private PagoRepository pagoRepository;
@@ -69,6 +69,7 @@ public class PedidoController {
         pedido.setMonto(pedidoActualizado.getMonto());
         pedido.setEstado(pedidoActualizado.getEstado());
         pedido.setPagado(pedidoActualizado.isPagado());
+        pedido.setFotoDiseno(pedidoActualizado.getFotoDiseno());
 
         return pedidoRepository.save(pedido);
     }
@@ -106,7 +107,7 @@ public class PedidoController {
         return "Todos los pedidos fueron eliminados";
     }
 
-    // Vincular Cliente y Producto reales a partir de sus IDs
+    // Vincular Cliente e Insumo (producto del catálogo) reales a partir de sus IDs
     private void vincularClienteYProducto(Pedido pedido) {
 
         if (pedido.getCliente() != null
@@ -126,7 +127,7 @@ public class PedidoController {
         if (pedido.getProducto() != null
                 && pedido.getProducto().getId() != 0) {
 
-            producto prod = productoRepository
+            Insumo prod = insumoRepository
                     .findById(pedido.getProducto().getId())
                     .orElseThrow(() ->
                             new RuntimeException("Producto no encontrado"));

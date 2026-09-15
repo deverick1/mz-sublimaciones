@@ -36,11 +36,13 @@ public class DataSeeder implements CommandLineRunner {
     @Override
     public void run(String... args) {
         if (clienteRepository.count() == 0) {
-            Cliente c1 = clienteRepository.save(new Cliente(0, "María", "González", "3794-123456", "San Martín 145", "maria@gmail.com", LocalDate.of(2025, 1, 14)));
-            Cliente c2 = clienteRepository.save(new Cliente(0, "Luis", "Pérez", "3794-654321", "Belgrano 78", "luis@gmail.com", LocalDate.of(2025, 2, 8)));
-            Cliente c3 = clienteRepository.save(new Cliente(0, "Ana", "Ramírez", "3794-987654", "Rivadavia 300", "ana@gmail.com", LocalDate.of(2025, 3, 2)));
+            clienteRepository.save(new Cliente(0, "María", "González", "3794-123456", "San Martín 145", "maria@gmail.com", LocalDate.of(2025, 1, 14)));
+            clienteRepository.save(new Cliente(0, "Luis", "Pérez", "3794-654321", "Belgrano 78", "luis@gmail.com", LocalDate.of(2025, 2, 8)));
+            clienteRepository.save(new Cliente(0, "Ana", "Ramírez", "3794-987654", "Rivadavia 300", "ana@gmail.com", LocalDate.of(2025, 3, 2)));
         }
 
+        // Catálogo del CRUD viejo (Thymeleaf en /productos). Se sigue sembrando
+        // porque esa pantalla existe, pero ya no tiene relación con los pedidos.
         if (productoRepository.count() == 0) {
             productoRepository.save(new producto(0, 80, "Taza blanca personalizada", 1200, "Tazas", "Taza para logo o nombre"));
             productoRepository.save(new producto(0, 50, "Taza mágica", 1500, "Tazas", "Taza térmica con efecto color"));
@@ -60,21 +62,21 @@ public class DataSeeder implements CommandLineRunner {
 
         if (pedidoRepository.count() == 0) {
             List<Cliente> clientes = clienteRepository.findAll();
-            List<producto> productos = productoRepository.findAll();
+            List<Insumo> insumos = insumoRepository.findAll();
 
-            if (!clientes.isEmpty() && !productos.isEmpty()) {
+            if (!clientes.isEmpty() && !insumos.isEmpty()) {
                 Cliente c1 = clientes.get(0);
                 Cliente c2 = clientes.size() > 1 ? clientes.get(1) : clientes.get(0);
                 Cliente c3 = clientes.size() > 2 ? clientes.get(2) : clientes.get(0);
 
-                producto p1 = productos.get(0);
-                producto p2 = productos.size() > 1 ? productos.get(1) : productos.get(0);
-                producto p3 = productos.size() > 2 ? productos.get(2) : productos.get(0);
+                Insumo p1 = insumos.get(0);
+                Insumo p2 = insumos.size() > 1 ? insumos.get(1) : insumos.get(0);
+                Insumo p3 = insumos.size() > 2 ? insumos.get(2) : insumos.get(0);
 
-                Pedido pedido1 = pedidoRepository.save(new Pedido(0, c1, p1, "Logo de la empresa", 25, LocalDate.of(2026, 9, 20), 30000, "pendiente", false));
-                Pedido pedido2 = pedidoRepository.save(new Pedido(0, c2, p2, "Nombre y foto de mascota", 15, LocalDate.of(2026, 9, 18), 22500, "produccion", false));
-                Pedido pedido3 = pedidoRepository.save(new Pedido(0, c3, p3, "Set con colores institucionales", 10, LocalDate.of(2026, 9, 12), 28000, "terminado", true));
-                Pedido pedido4 = pedidoRepository.save(new Pedido(0, c1, p1, "Mini set para regalo", 8, LocalDate.of(2026, 9, 8), 9600, "entregado", true));
+                Pedido pedido1 = pedidoRepository.save(new Pedido(0, c1, p1, "Logo de la empresa", 25, LocalDate.of(2026, 9, 20), 30000, "pendiente", false, null));
+                Pedido pedido2 = pedidoRepository.save(new Pedido(0, c2, p2, "Nombre y foto de mascota", 15, LocalDate.of(2026, 9, 18), 22500, "produccion", false, null));
+                Pedido pedido3 = pedidoRepository.save(new Pedido(0, c3, p3, "Set con colores institucionales", 10, LocalDate.of(2026, 9, 12), 28000, "terminado", true, null));
+                Pedido pedido4 = pedidoRepository.save(new Pedido(0, c1, p1, "Mini set para regalo", 8, LocalDate.of(2026, 9, 8), 9600, "entregado", true, null));
 
                 if (pagoRepository.count() == 0) {
                     pagoRepository.saveAll(List.of(
