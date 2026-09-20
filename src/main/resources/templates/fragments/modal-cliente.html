@@ -1,0 +1,46 @@
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+  <div class="modal-overlay" id="addClienteOverlay" th:fragment="modal-cliente">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Nuevo cliente</h3>
+        <button class="drawer-close" id="addClienteClose">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="addClienteForm">
+          <div class="field-row">
+            <div class="field">
+              <label for="cliNombre">Nombre</label>
+              <input type="text" id="cliNombre" required placeholder="Ej: Juan">
+            </div>
+            <div class="field">
+              <label for="cliApellido">Apellido</label>
+              <input type="text" id="cliApellido" required placeholder="Ej: Pérez">
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="cliTelefono">Teléfono</label>
+              <input type="text" id="cliTelefono" placeholder="Ej: 3624000000">
+            </div>
+            <div class="field">
+              <label for="cliEmail">Email</label>
+              <input type="email" id="cliEmail" placeholder="Ej: juan@mail.com">
+            </div>
+          </div>
+          <div class="field">
+            <label for="cliDireccion">Dirección</label>
+            <input type="text" id="cliDireccion" placeholder="Ej: Calle Falsa 123">
+          </div>
+          <button type="submit" class="btn block">Guardar cliente</button>
+          <div class="toast" id="clienteToast">Cliente agregado correctamente.</div>
+        </form>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

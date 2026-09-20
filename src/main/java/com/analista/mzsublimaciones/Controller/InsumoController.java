@@ -5,6 +5,7 @@ import com.analista.mzsublimaciones.Repository.InsumoRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
@@ -39,6 +40,8 @@ public class InsumoController {
             existente.setCantidad(existente.getCantidad() + insumo.getCantidad());
             if (insumo.getPrecio() > 0) existente.setPrecio(insumo.getPrecio());
             if (insumo.getMinimo() > 0) existente.setMinimo(insumo.getMinimo());
+            if (insumo.getCosto() != null) existente.setCosto(insumo.getCosto());
+            if (insumo.getPorcentajeGanancia() != null) existente.setPorcentajeGanancia(insumo.getPorcentajeGanancia());
             if (insumo.getProveedor() != null && !insumo.getProveedor().isBlank()) {
                 existente.setProveedor(insumo.getProveedor());
             }
@@ -67,6 +70,8 @@ public class InsumoController {
         insumo.setCategoria(insumoActualizado.getCategoria() != null && !insumoActualizado.getCategoria().isBlank()
                 ? insumoActualizado.getCategoria() : insumo.getCategoria());
         insumo.setPrecio(insumoActualizado.getPrecio());
+        insumo.setCosto(insumoActualizado.getCosto());
+        insumo.setPorcentajeGanancia(insumoActualizado.getPorcentajeGanancia());
         insumo.setProveedor(insumoActualizado.getProveedor());
 
         return insumoRepository.save(insumo);

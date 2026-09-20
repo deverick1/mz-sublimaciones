@@ -1,0 +1,86 @@
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] --------------------< com.analista:mzsublimaciones >--------------------
+[INFO] Building mzsublimaciones 0.0.1-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] >>> spring-boot:3.5.14:run (default-cli) > test-compile @ mzsublimaciones >>>
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ mzsublimaciones ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] Copying 11 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.14.1:compile (default-compile) @ mzsublimaciones ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ mzsublimaciones ---
+[INFO] Not copying test resources
+[INFO] 
+[INFO] --- compiler:3.14.1:testCompile (default-testCompile) @ mzsublimaciones ---
+[INFO] Not compiling test sources
+[INFO] 
+[INFO] <<< spring-boot:3.5.14:run (default-cli) < test-compile @ mzsublimaciones <<<
+[INFO] 
+[INFO] 
+[INFO] --- spring-boot:3.5.14:run (default-cli) @ mzsublimaciones ---
+[INFO] Attaching agents: []
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::               (v3.5.14)
+
+2026-09-18T22:57:02.739-03:00  INFO 14828 --- [mzsublimaciones] [  restartedMain] c.a.m.MzsublimacionesApplication         : Starting MzsublimacionesApplication using Java 21.0.11 with PID 14828 (C:\Users\Ale\Desktop\Proyecto Final\mz-sublimaciones\target\classes started by Ale in C:\Users\Ale\Desktop\Proyecto Final\mz-sublimaciones)
+2026-09-18T22:57:02.763-03:00  INFO 14828 --- [mzsublimaciones] [  restartedMain] c.a.m.MzsublimacionesApplication         : No active profile set, falling back to 1 default profile: "default"
+2026-09-18T22:57:02.854-03:00  INFO 14828 --- [mzsublimaciones] [  restartedMain] .e.DevToolsPropertyDefaultsPostProcessor : Devtools property defaults active! Set 'spring.devtools.add-properties' to 'false' to disable
+2026-09-18T22:57:02.855-03:00  INFO 14828 --- [mzsublimaciones] [  restartedMain] .e.DevToolsPropertyDefaultsPostProcessor : For additional web related logging consider setting the 'logging.level.web' property to 'DEBUG'
+2026-09-18T22:57:03.784-03:00  INFO 14828 --- [mzsublimaciones] [  restartedMain] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-09-18T22:57:03.859-03:00  INFO 14828 --- [mzsublimaciones] [  restartedMain] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 65 ms. Found 5 JPA repository interfaces.
+2026-09-18T22:57:12.462-03:00  WARN 14828 --- [mzsublimaciones] [  restartedMain] ConfigServletWebServerApplicationContext : Exception encountered during context initialization - cancelling refresh attempt: org.springframework.context.ApplicationContextException: Unable to start web server
+2026-09-18T22:57:13.309-03:00  INFO 14828 --- [mzsublimaciones] [  restartedMain] .s.b.a.l.ConditionEvaluationReportLogger : 
+
+Error starting ApplicationContext. To display the condition evaluation report re-run your application with 'debug' enabled.
+2026-09-18T22:57:13.994-03:00 ERROR 14828 --- [mzsublimaciones] [  restartedMain] o.s.boot.SpringApplication               : Application run failed
+
+org.springframework.context.ApplicationContextException: Unable to start web server
+	at org.springframework.boot.web.servlet.context.ServletWebServerApplicationContext.onRefresh(ServletWebServerApplicationContext.java:170) ~[spring-boot-3.5.14.jar:3.5.14]
+	at org.springframework.context.support.AbstractApplicationContext.refresh(AbstractApplicationContext.java:622) ~[spring-context-6.2.18.jar:6.2.18]
+	at org.springframework.boot.web.servlet.context.ServletWebServerApplicationContext.refresh(ServletWebServerApplicationContext.java:146) ~[spring-boot-3.5.14.jar:3.5.14]
+	at org.springframework.boot.SpringApplication.refresh(SpringApplication.java:752) ~[spring-boot-3.5.14.jar:3.5.14]
+	at org.springframework.boot.SpringApplication.refreshContext(SpringApplication.java:439) ~[spring-boot-3.5.14.jar:3.5.14]
+	at org.springframework.boot.SpringApplication.run(SpringApplication.java:318) ~[spring-boot-3.5.14.jar:3.5.14]
+	at org.springframework.boot.SpringApplication.run(SpringApplication.java:1361) ~[spring-boot-3.5.14.jar:3.5.14]
+	at org.springframework.boot.SpringApplication.run(SpringApplication.java:1350) ~[spring-boot-3.5.14.jar:3.5.14]
+	at com.analista.mzsublimaciones.MzsublimacionesApplication.main(MzsublimacionesApplication.java:10) ~[classes/:na]
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103) ~[na:na]
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580) ~[na:na]
+	at org.springframework.boot.devtools.restart.RestartLauncher.run(RestartLauncher.java:50) ~[spring-boot-devtools-3.5.14.jar:3.5.14]
+Caused by: java.lang.IllegalStateException: Existing directory 'C:\Users\Ale\AppData\Local\Temp\237295FEDB3EA1D14138E9BB2C29F3E5F3A95C66' is not owned by DESKTOP-8K5C23T\CodexSandboxOffline
+	at org.springframework.util.Assert.state(Assert.java:101) ~[spring-core-6.2.18.jar:6.2.18]
+	at org.springframework.boot.system.ApplicationTemp.assertDirectoryOwnership(ApplicationTemp.java:169) ~[spring-boot-3.5.14.jar:3.5.14]
+	at org.springframework.boot.system.ApplicationTemp.createDirectory(ApplicationTemp.java:154) ~[spring-boot-3.5.14.jar:3.5.14]
+	at org.springframework.boot.system.ApplicationTemp.getPath(ApplicationTemp.java:124) ~[spring-boot-3.5.14.jar:3.5.14]
+	at org.springframework.boot.system.ApplicationTemp.getDir(ApplicationTemp.java:115) ~[spring-boot-3.5.14.jar:3.5.14]
+	at org.springframework.boot.web.servlet.server.SessionStoreDirectory.getValidDirectory(SessionStoreDirectory.java:46) ~[spring-boot-3.5.14.jar:3.5.14]
+	at org.springframework.boot.web.servlet.server.AbstractServletWebServerFactory.getValidSessionStoreDir(AbstractServletWebServerFactory.java:312) ~[spring-boot-3.5.14.jar:3.5.14]
+	at org.springframework.boot.web.servlet.server.AbstractServletWebServerFactory.getValidSessionStoreDir(AbstractServletWebServerFactory.java:308) ~[spring-boot-3.5.14.jar:3.5.14]
+	at org.springframework.boot.web.embedded.tomcat.TomcatServletWebServerFactory.configurePersistSession(TomcatServletWebServerFactory.java:483) ~[spring-boot-3.5.14.jar:3.5.14]
+	at org.springframework.boot.web.embedded.tomcat.TomcatServletWebServerFactory.configureSession(TomcatServletWebServerFactory.java:448) ~[spring-boot-3.5.14.jar:3.5.14]
+	at org.springframework.boot.web.embedded.tomcat.TomcatServletWebServerFactory.configureContext(TomcatServletWebServerFactory.java:424) ~[spring-boot-3.5.14.jar:3.5.14]
+	at org.springframework.boot.web.embedded.tomcat.TomcatServletWebServerFactory.prepareContext(TomcatServletWebServerFactory.java:269) ~[spring-boot-3.5.14.jar:3.5.14]
+	at org.springframework.boot.web.embedded.tomcat.TomcatServletWebServerFactory.getWebServer(TomcatServletWebServerFactory.java:218) ~[spring-boot-3.5.14.jar:3.5.14]
+	at org.springframework.boot.web.servlet.context.ServletWebServerApplicationContext.createWebServer(ServletWebServerApplicationContext.java:193) ~[spring-boot-3.5.14.jar:3.5.14]
+	at org.springframework.boot.web.servlet.context.ServletWebServerApplicationContext.onRefresh(ServletWebServerApplicationContext.java:167) ~[spring-boot-3.5.14.jar:3.5.14]
+	... 11 common frames omitted
+
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  30.455 s
+[INFO] Finished at: 2026-09-18T22:57:17-03:00
+[INFO] ------------------------------------------------------------------------

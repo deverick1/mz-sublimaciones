@@ -1,6 +1,6 @@
 package com.analista.mzsublimaciones.Model;
 
-
+import java.math.BigDecimal;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -35,6 +35,10 @@ public class Insumo {
     private String categoria = "Papelería";
 
     private double precio;
+
+    private BigDecimal costo;
+
+    private BigDecimal porcentajeGanancia;
 
     private String proveedor;
 
