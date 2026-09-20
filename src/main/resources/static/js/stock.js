@@ -57,14 +57,6 @@
       grid.appendChild(section);
     });
 
-    const addCard = document.createElement('div');
-    addCard.className = 'stock-add-card';
-    addCard.innerHTML = `
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
-      Agregar producto
-    `;
-    addCard.addEventListener('click', () => openAddInsumoModal());
-    grid.appendChild(addCard);
 
     const totalEl = document.getElementById('stockTotal');
     const bajoEl = document.getElementById('stockBajo');
@@ -136,6 +128,8 @@
     document.getElementById('insCategoria').value = i.categoria || 'Papelería';
     document.getElementById('insMinimo').value = i.minimo ?? '';
     document.getElementById('insPrecio').value = i.precio ?? '';
+    document.getElementById('insCosto').value = i.costo ?? '';
+    document.getElementById('insPorcentajeGanancia').value = i.porcentajeGanancia ?? '';
     document.getElementById('insProveedor').value = i.proveedor || '';
 
     const wrap = document.getElementById('insFotoPreviewWrap');
@@ -209,6 +203,8 @@
         unidad: i.unidad,
         categoria: i.categoria,
         precio: i.precio,
+        costo: i.costo,
+        porcentajeGanancia: i.porcentajeGanancia,
         proveedor: i.proveedor,
         foto: null
       });
@@ -244,6 +240,8 @@
     const categoria = document.getElementById('insCategoria').value.trim();
     const minimo = Number(document.getElementById('insMinimo').value);
     const precio = Number(document.getElementById('insPrecio').value);
+    const costo = Number(document.getElementById('insCosto').value);
+    const porcentajeGanancia = Number(document.getElementById('insPorcentajeGanancia').value);
     const proveedor = document.getElementById('insProveedor').value.trim();
     const fotoFile = document.getElementById('insFoto')?.files?.[0] || null;
 
@@ -261,7 +259,7 @@
         foto = (wrap && wrap.style.display !== 'none' && img?.src) ? img.src : null;
       }
 
-      const payload = { nombre, cantidad, minimo, unidad, categoria, precio, proveedor, foto };
+      const payload = { nombre, cantidad, minimo, unidad, categoria, precio, costo, porcentajeGanancia, proveedor, foto };
 
       if (insumoEditId) {
         await apiPut(`/api/insumos/${insumoEditId}`, payload);
@@ -300,4 +298,21 @@
   window.closeAddInsumoModal = closeAddInsumoModal;
 
   renderStock();
+
+  // Cálculo automático del precio de venta a partir de costo + % de ganancia
+  function calcularPrecioVenta() {
+    const costoInput = document.getElementById('insCosto');
+    const porcentajeInput = document.getElementById('insPorcentajeGanancia');
+    const precioInput = document.getElementById('insPrecio');
+
+    const costo = parseFloat(costoInput.value) || 0;
+    const porcentaje = parseFloat(porcentajeInput.value) || 0;
+
+    const precioVenta = costo + (costo * porcentaje / 100);
+
+    precioInput.value = precioVenta.toFixed(2);
+  }
+
+  document.getElementById('insCosto').addEventListener('input', calcularPrecioVenta);
+  document.getElementById('insPorcentajeGanancia').addEventListener('input', calcularPrecioVenta);
 })();

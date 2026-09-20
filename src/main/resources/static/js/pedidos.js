@@ -258,7 +258,9 @@
   });
 
   /* ============ Alta manual de pedido ============ */
+  
   const addPedidoOverlay = document.getElementById('addPedidoOverlay');
+let pedidoEditId = null;
 
   function fillPedidoSelects() {
     const selCliente = document.getElementById('pedCliente');
@@ -278,17 +280,65 @@
       if (actual) selProducto.value = actual;
     }
   }
+    function fillPedidoForm(p) {
+    document.getElementById('pedCliente').value = p.cliente ? p.cliente.id : '';
+    document.getElementById('pedProducto').value = p.producto ? p.producto.id : '';
+    document.getElementById('pedDetalle').value = p.detalle || '';
+    document.getElementById('pedCantidad').value = p.cantidad ?? '';
+    document.getElementById('pedMonto').value = p.monto ?? '';
+    document.getElementById('pedFechaEntrega').value = p.fechaEntrega || '';
+    document.getElementById('pedEstado').value = p.estado || 'pendiente';
+    document.getElementById('pedPagado').checked = !!p.pagado;
 
-  function openAddPedidoModal() {
-    fillPedidoSelects();
-    addPedidoOverlay?.classList.add('open');
+    const wrap = document.getElementById('pedFotoDisenoPreviewWrap');
+    const img = document.getElementById('pedFotoDisenoPreview');
+    if (p.fotoDiseno && wrap && img) {
+      img.src = p.fotoDiseno;
+      wrap.style.display = 'inline-block';
+    } else if (wrap) {
+      wrap.style.display = 'none';
+    }
   }
+
+  function resetPedidoForm() {
+    document.getElementById('addPedidoForm')?.reset();
+    const wrap = document.getElementById('pedFotoDisenoPreviewWrap');
+    if (wrap) wrap.style.display = 'none';
+  }
+
+  function openAddPedidoModal(idToEdit) {
+  fillPedidoSelects();
+
+  const titulo = document.getElementById('addPedidoTitle');
+  const submitBtn = document.getElementById('addPedidoSubmitBtn');
+
+  if (idToEdit) {
+    const p = pedidosData.find(x => x.id === Number(idToEdit));
+    if (!p) return;
+    pedidoEditId = p.id;
+    resetPedidoForm();
+    fillPedidoForm(p);
+    if (titulo) titulo.textContent = `Editar pedido #${p.id}`;
+    if (submitBtn) submitBtn.textContent = 'Guardar cambios';
+  } else {
+    pedidoEditId = null;
+    resetPedidoForm();
+    if (titulo) titulo.textContent = 'Nuevo pedido';
+    if (submitBtn) submitBtn.textContent = 'Guardar pedido';
+  }
+
+  addPedidoOverlay?.classList.add('open');
+}
 
   function closeAddPedidoModal() {
     addPedidoOverlay?.classList.remove('open');
   }
 
-  document.getElementById('openAddPedidoBtn')?.addEventListener('click', openAddPedidoModal);
+  document.getElementById('openAddPedidoBtn')?.addEventListener('click', () => openAddPedidoModal());
+  document.getElementById('pedidoDrawerEditar')?.addEventListener('click', () => {
+  if (!pedidoDrawerActualId) return;
+  openAddPedidoModal(pedidoDrawerActualId);
+});
   document.getElementById('addPedidoClose')?.addEventListener('click', closeAddPedidoModal);
   addPedidoOverlay?.addEventListener('click', e => {
     if (e.target === addPedidoOverlay) closeAddPedidoModal();
@@ -310,9 +360,18 @@
     if (!clienteId || !cantidad || !monto || !fechaEntrega) return;
 
     try {
-      const fotoDiseno = await fileToBase64(fotoFile);
+      let fotoDiseno;
+      if (fotoFile) {
+        fotoDiseno = await fileToBase64(fotoFile);
+      } else if (pedidoEditId) {
+        const wrap = document.getElementById('pedFotoDisenoPreviewWrap');
+        const img = document.getElementById('pedFotoDisenoPreview');
+        fotoDiseno = (wrap && wrap.style.display !== 'none' && img?.src) ? img.src : null;
+      } else {
+        fotoDiseno = null;
+      }
 
-      await apiPost('/api/pedidos', {
+      const payload = {
         cliente: { id: Number(clienteId) },
         producto: productoId ? { id: Number(productoId) } : null,
         detalle,
@@ -322,22 +381,31 @@
         estado,
         pagado,
         fotoDiseno
-      });
+      };
+
+      if (pedidoEditId) {
+        await apiPut(`/api/pedidos/${pedidoEditId}`, payload);
+      } else {
+        await apiPost('/api/pedidos', payload);
+      }
 
       await recargarTodo();
 
       const toast = document.getElementById('pedidoToast');
       if (toast) {
-        toast.textContent = 'Pedido agregado correctamente.';
+        toast.textContent = pedidoEditId ? 'Pedido actualizado correctamente.' : 'Pedido agregado correctamente.';
         toast.classList.add('show');
         setTimeout(() => toast.classList.remove('show'), 3000);
       }
 
-      e.target.reset();
-      document.getElementById('pedFotoDisenoPreviewWrap').style.display = 'none';
+      if (pedidoEditId && pedidoDrawer?.classList.contains('open')) {
+        openPedidoDrawer(pedidoEditId);
+      }
+
+      resetPedidoForm();
       setTimeout(closeAddPedidoModal, 700);
     } catch (err) {
-      alert('No se pudo guardar el pedido. Revisá la conexión con el servidor.');
+      alert(pedidoEditId ? 'No se pudo actualizar el pedido.' : 'No se pudo guardar el pedido. Revisá la conexión con el servidor.');
     }
   });
 
