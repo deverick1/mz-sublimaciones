@@ -1,0 +1,64 @@
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+  <section class="view" id="view-reportes" th:fragment="view-reportes">
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <div class="l">Ingresos del mes</div>
+        <div class="v" id="repIngresos">$0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="l">Costos estimados</div>
+        <div class="v" id="repCostos">$0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="l">Ganancia neta</div>
+        <div class="v" id="repGanancia">$0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="l">Margen</div>
+        <div class="v" id="repMargen">0%</div>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+        <div>
+          <h3 style="margin:0;font-size:16px;font-weight:800;">Ventas</h3>
+          <div class="hint" style="margin:2px 0 0 0;">Evolución de ventas según el período seleccionado.</div>
+        </div>
+        <div class="period-toggle" id="periodToggle">
+          <button data-period="diario" class="active">Diario</button>
+          <button data-period="semanal">Semanal</button>
+          <button data-period="mensual">Mensual</button>
+        </div>
+      </div>
+      <div class="chart-bars" id="repChart"></div>
+      <div class="export-row">
+        <button class="btn secondary" id="exportCsvBtn">Exportar CSV</button>
+        <button class="btn secondary" id="exportInformeBtn">Exportar informe (resumen)</button>
+      </div>
+    </div>
+    <div class="finance-grid">
+      <div class="chart-card">
+        <h3 style="margin:0;font-size:16px;font-weight:800;">Balance de costos y ganancias</h3>
+        <div class="donut-wrap" style="margin-top:18px;">
+          <div class="donut" id="donutChart"></div>
+          <div class="donut-legend">
+            <div class="legend-row">
+              <span class="legend-dot" style="background:var(--clay);"></span>
+              Ganancia neta <b id="legendGanancia">$0</b>
+            </div>
+            <div class="legend-row">
+              <span class="legend-dot" style="background:#D8CDB0;"></span>
+              Costos e insumos <b id="legendCostos">$0</b>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <h3 style="margin:0;font-size:16px;font-weight:800;">Ranking de productos más vendidos</h3>
+        <div class="rank-list" id="rankList"></div>
+      </div>
+    </div>
+  </section>
+</body>
+</html>

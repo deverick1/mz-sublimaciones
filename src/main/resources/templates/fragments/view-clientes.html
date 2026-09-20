@@ -1,0 +1,30 @@
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+  <section class="view" id="view-clientes" th:fragment="view-clientes">
+    <div class="toolbar">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+        <input type="text" id="clientesSearch" placeholder="Buscar cliente por nombre, email o teléfono...">
+      </div>
+      <button class="btn" id="openAddClienteBtn" style="margin-left:auto;">+ Nuevo cliente</button>
+    </div>
+    <div class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th>Cliente</th>
+            <th>Contacto</th>
+            <th>Pedidos realizados</th>
+            <th>Último pedido</th>
+            <th>Saldo</th>
+          </tr>
+        </thead>
+        <tbody id="clientesTbody"></tbody>
+      </table>
+    </div>
+  </section>
+</body>
+</html>

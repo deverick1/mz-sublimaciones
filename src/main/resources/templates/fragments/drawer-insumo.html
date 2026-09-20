@@ -1,0 +1,39 @@
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+  <th:block th:fragment="drawer-insumo">
+    <div class="drawer-overlay" id="insumoDrawerOverlay"></div>
+    <aside class="drawer" id="insumoDrawer">
+      <div class="drawer-head">
+        <div>
+          <h3 id="insumoDrawerNombre">—</h3>
+          <div class="client-since" id="insumoDrawerUnidad">—</div>
+        </div>
+        <button class="drawer-close" id="insumoDrawerClose">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="drawer-body">
+        <div class="detail-hero">
+          <div>
+            <div class="dh-amount" id="insumoDrawerValorTotal">$0</div>
+            <div class="dh-label">Valor total en stock</div>
+          </div>
+        </div>
+        <div class="drawer-photo-section">
+          <div class="drawer-photo" id="insumoDrawerFotoWrap" style="display:none;">
+            <img id="insumoDrawerFoto" alt="Foto del producto">
+            <button type="button" class="btn danger" id="insumoDrawerFotoEliminar" style="margin-top:10px;width:100%;">Eliminar foto</button>
+          </div>
+          <div class="foto-empty" id="insumoDrawerFotoEmpty">Sin foto cargada para este producto.</div>
+        </div>
+        <h4>Detalle</h4>
+        <div id="insumoDrawerDetalle"></div>
+        <button class="btn secondary block" id="insumoDrawerEditar" style="margin-top:20px;">✏️ Editar producto</button>
+        <button class="btn danger block" id="insumoDrawerEliminar" style="margin-top:10px;">Eliminar insumo</button>
+      </div>
+    </aside>
+  </th:block>
+</body>
+</html>

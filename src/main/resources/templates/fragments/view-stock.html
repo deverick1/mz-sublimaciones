@@ -1,0 +1,31 @@
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+  <section class="view" id="view-stock" th:fragment="view-stock">
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <div class="l">Productos totales</div>
+        <div class="v" id="stockTotal">0</div>
+      </div>
+      <div class="kpi-card warn">
+        <div class="l">Bajo stock mínimo</div>
+        <div class="v" id="stockBajo">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="l">En stock</div>
+        <div class="v" id="stockOk">0</div>
+      </div>
+    </div>
+    <div class="toolbar">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+        <input type="text" id="stockSearch" placeholder="Buscar producto...">
+      </div>
+      <button class="btn" id="openAddInsumoBtn" style="margin-left:auto;">+ Agregar producto</button>
+    </div>
+    <div class="stock-grid" id="stockGrid"></div>
+  </section>
+</body>
+</html>
