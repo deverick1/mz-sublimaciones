@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MZ Sublimaciones | Catálogo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/home-invitado.css}">
+  <link rel="icon" type="image/png" th:href="@{/imagen/icon.png}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img th:src="@{/imagen/icon.png}" alt="MZ Sublimaciones">
+      <div>
+        <span class="brand-kicker">MZ Sublimaciones</span>
+        <strong>Catálogo</strong>
+      </div>
+    </div>
+
+    <nav class="nav" aria-label="Navegación del catálogo">
+      <a th:href="@{/}">Inicio</a>
+      <a th:href="@{/catalogo}" class="active">Catálogo</a>
+      <a th:href="@{/panel}" class="btn btn-ghost">Panel interno</a>
+    </nav>
+  </header>
+
+  <main class="page-shell catalog-page">
+    <section class="catalog-header">
+      <div>
+        <span class="eyebrow">Colección</span>
+        <h1>Ideas para personalizar</h1>
+      </div>
+    </section>
+
+    <section class="catalog-grid" th:if="${!#lists.isEmpty(insumos)}">
+      <article class="catalog-card" th:each="insumo : ${insumos}">
+        <div class="catalog-thumb">
+          <img
+            th:src="${insumo.foto != null && !#strings.isEmpty(insumo.foto) ? insumo.foto : '/imagen/icon.png'}"
+            th:alt="${insumo.nombre}">
+        </div>
+        <div class="catalog-body">
+          <span class="card-tag" th:text="${insumo.categoria != null && !#strings.isEmpty(insumo.categoria) ? insumo.categoria : 'Papelería'}">Categoría</span>
+          <h3 th:text="${insumo.nombre}">Producto</h3>
+          <p th:text="${insumo.proveedor != null && !#strings.isEmpty(insumo.proveedor) ? 'Proveedor: ' + insumo.proveedor : 'Disponible para personalización.'}">Descripción</p>
+          <div class="catalog-meta">
+            <strong th:text="' $' + ${#numbers.formatDecimal(insumo.precio, 1, 'POINT', 2, 'COMMA')} ">$0</strong>
+            <span th:text="'Stock: ' + ${insumo.cantidad}">Stock: 0</span>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="empty-state" th:if="${#lists.isEmpty(insumos)}">
+      <p>Aún no hay productos cargados en el panel interno.</p>
+    </section>
+  </main>
+</body>
+</html>

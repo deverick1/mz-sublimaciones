@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MZ Sublimaciones | Inicio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/home-invitado.css}">
+  <link rel="icon" type="image/png" th:href="@{/imagen/icon.png}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img th:src="@{/imagen/icon.png}" alt="MZ Sublimaciones">
+      <div>
+        <span class="brand-kicker">MZ Sublimaciones</span>
+        <strong>Personalizados</strong>
+      </div>
+    </div>
+
+    <nav class="nav" aria-label="Navegación principal">
+      <a href="#inicio">Inicio</a>
+      <a th:href="@{/catalogo}">Catálogo</a>
+      <a th:href="@{/panel}" class="btn btn-ghost">Panel interno</a>
+    </nav>
+  </header>
+
+  <main id="inicio" class="page-shell">
+    <section class="hero">
+      <div class="hero-copy">
+        <span class="eyebrow">Diseños con identidad propia</span>
+        <h1>Tu próximo producto personalizado empieza aquí.</h1>
+        <p>
+          MZ Sublimaciones crea piezas únicas para marcas, regalos, promociones y detalles que dejan huella.
+          Esta es la vista pública para invitados, separada del panel de gestión del negocio.
+        </p>
+
+        <div class="hero-actions">
+          <a th:href="@{/catalogo}" class="btn btn-primary">Ver catálogo</a>
+          <a href="#servicios" class="btn btn-secondary">Qué hacemos</a>
+        </div>
+
+      </div>
+
+    </section>
+
+    <section id="servicios" class="features">
+      <div class="section-title">
+        <span class="eyebrow">Servicios</span>
+        <h2>Todo lo que necesitás para vender y personalizar</h2>
+      </div>
+
+      <div class="feature-grid">
+        <article class="feature-card">
+          <div class="icon">🎨</div>
+          <h3>Diseño personalizado</h3>
+          <p>Logos, nombres, ilustraciones y detalles específicos para cada proyecto.</p>
+        </article>
+
+        <article class="feature-card">
+          <div class="icon">🧁</div>
+          <h3>Regalos y merchandising</h3>
+          <p>Ideas para eventos, emprendimientos, marcas y regalos corporativos.</p>
+        </article>
+
+        <article class="feature-card">
+          <div class="icon">📦</div>
+          <h3>Producción y stock</h3>
+          <p>Productos listos para vender con una gestión ordenada y controlada.</p>
+        </article>
+      </div>
+    </section>
+
+  </main>
+</body>
+</html>
