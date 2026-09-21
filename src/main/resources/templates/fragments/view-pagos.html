@@ -1,0 +1,61 @@
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+  <section class="view" id="view-pagos" th:fragment="view-pagos">
+    <div class="grid-2col">
+      <div class="form-card">
+        <h3>Registrar un pago</h3>
+        <div class="hint">Completá los datos cuando un cliente pague un pedido en el mostrador.</div>
+        <form id="pagoForm">
+          <div class="field">
+            <label for="pagoCliente">Cliente</label>
+            <select id="pagoCliente" required></select>
+          </div>
+          <div class="field">
+            <label for="pagoPedido">Pedido</label>
+            <select id="pagoPedido" required></select>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="pagoMonto">Monto ($)</label>
+              <input type="number" id="pagoMonto" min="0" step="100" required placeholder="0">
+            </div>
+            <div class="field">
+              <label for="pagoMetodo">Método de pago</label>
+              <select id="pagoMetodo">
+                <option>Efectivo</option>
+                <option>Transferencia</option>
+                <option>Tarjeta débito</option>
+                <option>Tarjeta crédito</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="pagoFecha">Fecha</label>
+            <input type="date" id="pagoFecha" required>
+          </div>
+          <div class="field">
+            <label for="pagoComprobante">Foto del comprobante (opcional)</label>
+            <input type="file" id="pagoComprobante" accept="image/*">
+            <div class="foto-preview-wrap" id="pagoComprobantePreviewWrap" style="display:none;">
+              <img id="pagoComprobantePreview" class="foto-preview" alt="Vista previa del comprobante">
+              <button type="button" class="foto-remove" id="pagoComprobanteRemove">✕</button>
+            </div>
+          </div>
+          <button type="submit" class="btn">Registrar pago</button>
+          <div class="toast" id="pagoToast">Pago registrado correctamente.</div>
+        </form>
+      </div>
+      <div class="form-card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+          <div>
+            <h3>Pagos recientes</h3>
+            <div class="hint">Últimos movimientos de caja.</div>
+          </div>
+          <button class="btn danger" id="vaciarPagosBtn">Vaciar pagos</button>
+        </div>
+        <div id="recentPayList"></div>
+      </div>
+    </div>
+  </section>
+</body>
+</html>

@@ -8,6 +8,7 @@ public class MzsublimacionesApplication {
 
 	public static void main(String[] args) {
 		SpringApplication.run(MzsublimacionesApplication.class, args);
+		System.out.println("Aplicación iniciada correctamente.");
 	}
 
 }

@@ -1,0 +1,45 @@
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+  <th:block th:fragment="drawer-pedido">
+    <div class="drawer-overlay" id="pedidoDrawerOverlay"></div>
+    <aside class="drawer" id="pedidoDrawer">
+      <div class="drawer-head">
+        <div>
+          <h3 id="pedidoDrawerTitulo">Pedido #—</h3>
+          <div class="client-since" id="pedidoDrawerCliente">—</div>
+        </div>
+        <button class="drawer-close" id="pedidoDrawerClose">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="drawer-body">
+        <div class="detail-hero">
+          <div>
+            <div class="dh-amount" id="pedidoDrawerMonto">$0</div>
+            <div class="dh-label">Monto total del pedido</div>
+          </div>
+          <span class="status" id="pedidoDrawerEstado">—</span>
+        </div>
+        <h4>Detalle</h4>
+        <div id="pedidoDrawerDetalle"></div>
+        <h4>Diseño enviado por el cliente</h4>
+        <div class="drawer-photo-section">
+          <div class="drawer-photo" id="pedidoDrawerFotoWrap" style="display:none;">
+            <img id="pedidoDrawerFoto" alt="Diseño enviado por el cliente">
+          </div>
+          <div class="foto-empty" id="pedidoDrawerFotoEmpty">El cliente todavía no envió una imagen de diseño.</div>
+          <input type="file" id="pedidoFotoUpload" accept="image/*" style="display:none;">
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;">
+            <button type="button" class="btn secondary" id="pedidoFotoUploadBtn">Subir imagen de diseño</button>
+            <button type="button" class="btn danger" id="pedidoFotoEliminar" style="display:none;">🗑️ Eliminar imagen</button>
+          </div>
+        </div>
+        <button class="btn secondary block" id="pedidoDrawerEditar" style="margin-top:20px;">✏️ Editar pedido</button>
+        <button class="btn danger block" id="pedidoDrawerEliminar" style="margin-top:20px;">Eliminar pedido</button>
+      </div>
+    </aside>
+  </th:block>
+</body>
+</html>
