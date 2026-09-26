@@ -1,0 +1,1229 @@
+(function () {
+
+  'use strict';
+
+  // =====================================================
+  // CONFIGURACIÓN
+  // =====================================================
+
+  const TOKEN_KEY = 'mzsub_token';
+  const AUTH_KEY = 'mzsub_user';
+  const API_BASE = '';
+
+  // =====================================================
+  // SESIÓN
+  // =====================================================
+
+  function getUser() {
+    try {
+      return JSON.parse(localStorage.getItem(AUTH_KEY));
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function getToken() {
+    return localStorage.getItem(TOKEN_KEY);
+  }
+
+  function clearSession() {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(AUTH_KEY);
+  }
+
+  // =====================================================
+  // FETCH CON JWT
+  // =====================================================
+
+  function authFetch(url, options = {}) {
+
+    const token = getToken();
+
+    const headers = Object.assign(
+      {},
+      options.headers || {},
+      {
+        Authorization: token ? `Bearer ${token}` : ''
+      }
+    );
+
+    return fetch(
+      url,
+      Object.assign(
+        {},
+        options,
+        { headers }
+      )
+    );
+  }
+
+  // =====================================================
+  // UTILIDADES
+  // =====================================================
+
+  function initials(nombre) {
+
+    if (!nombre) return 'U';
+
+    return nombre
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map(w => w[0].toUpperCase())
+      .join('');
+  }
+
+  function money(n) {
+
+    return '$' +
+      Number(n || 0).toLocaleString('es-AR');
+  }
+
+  function formatDate(fecha) {
+
+    if (!fecha) return '—';
+
+    const date =
+      new Date(fecha + 'T00:00:00');
+
+    if (Number.isNaN(date.getTime())) {
+      return fecha;
+    }
+
+    return date.toLocaleDateString(
+      'es-AR',
+      {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      }
+    );
+  }
+
+  // =====================================================
+  // ESTADOS DE PEDIDO
+  // =====================================================
+
+  const ESTADO_COLOR = {
+    pendiente: '#F4B44A',
+    produccion: '#F4B44A',
+    terminado: '#9AA6A4',
+    entregado: '#14B8C4',
+    cancelado: '#E64980'
+  };
+
+  const ESTADO_LABEL = {
+    pendiente: 'Pendiente',
+    produccion: 'En producción',
+    terminado: 'Terminado',
+    entregado: 'Entregado',
+    cancelado: 'Cancelado'
+  };
+
+  // =====================================================
+  // ELEMENTOS
+  // =====================================================
+
+  const root =
+    document.getElementById('perfilRoot');
+
+  const user = getUser();
+
+  // =====================================================
+  // SIN SESIÓN
+  // =====================================================
+
+  if (!user || !getToken()) {
+
+    root.innerHTML = `
+      <div class="no-session">
+
+        <p>
+          Necesitás iniciar sesión para ver tu perfil.
+        </p>
+
+        <a
+          class="btn btn-primary"
+          href="/">
+          Ir a la tienda
+        </a>
+
+      </div>
+    `;
+
+    return;
+  }
+
+  // =====================================================
+  // ESTRUCTURA DEL PERFIL
+  // =====================================================
+
+  root.innerHTML = `
+
+    <div class="perfil-card">
+
+      <span class="user-avatar--lg">
+        ${initials(user.nombre)}
+      </span>
+
+      <div>
+
+        <h1 id="perfilNombre">
+          Hola, ${user.nombre || 'Cliente'}
+        </h1>
+
+        <p id="perfilEmail">
+          ${user.email || ''}
+        </p>
+
+        <p id="perfilDesde">
+          Cliente desde ${user.desde || '—'}
+        </p>
+
+      </div>
+
+    </div>
+
+
+    <div
+      class="perfil-tabs"
+      id="perfilTabs">
+
+      <button
+        class="perfil-tab is-active"
+        data-tab="pedidos"
+        type="button">
+        Mis pedidos
+      </button>
+
+      <button
+        class="perfil-tab"
+        data-tab="datos"
+        type="button">
+        Mis datos
+      </button>
+
+      <button
+        class="perfil-tab"
+        data-tab="seguridad"
+        type="button">
+        Seguridad
+      </button>
+
+    </div>
+
+
+    <!-- ================= PEDIDOS ================= -->
+
+    <div
+      class="perfil-panel"
+      id="panelPedidos"
+      data-panel="pedidos">
+
+      <div
+        class="pedidos-grid"
+        id="pedidosGrid">
+
+        <p class="loading-state">
+          Cargando tus pedidos...
+        </p>
+
+      </div>
+
+    </div>
+
+
+    <!-- ================= DATOS ================= -->
+
+    <div
+      class="perfil-panel"
+      id="panelDatos"
+      data-panel="datos"
+      hidden>
+
+      <form
+        id="datosForm"
+        class="perfil-form"
+        novalidate>
+
+        <label for="datosNombre">
+          Nombre
+        </label>
+
+        <input
+          type="text"
+          id="datosNombre"
+          autocomplete="given-name"
+          required>
+
+
+        <label for="datosApellido">
+          Apellido
+        </label>
+
+        <input
+          type="text"
+          id="datosApellido"
+          autocomplete="family-name">
+
+
+        <label for="datosTelefono">
+          Teléfono
+        </label>
+
+        <input
+          type="tel"
+          id="datosTelefono"
+          autocomplete="tel">
+
+
+        <label for="datosDireccion">
+          Dirección
+        </label>
+
+        <input
+          type="text"
+          id="datosDireccion"
+          autocomplete="street-address">
+
+
+        <label for="datosEmail">
+          Email
+        </label>
+
+        <input
+          type="email"
+          id="datosEmail"
+          autocomplete="email"
+          readonly>
+
+        <div class="hint">
+          El email se utiliza para identificar tu cuenta.
+        </div>
+
+
+        <p
+          class="modal-msg"
+          id="datosMsg"
+          role="status">
+        </p>
+
+
+        <button
+          type="submit"
+          class="btn btn-primary">
+          Guardar cambios
+        </button>
+
+      </form>
+
+    </div>
+
+
+    <!-- ================= SEGURIDAD ================= -->
+
+    <div
+      class="perfil-panel"
+      id="panelSeguridad"
+      data-panel="seguridad"
+      hidden>
+
+      <form
+        id="passForm"
+        class="perfil-form"
+        novalidate>
+
+        <label for="passActual">
+          Contraseña actual
+        </label>
+
+        <input
+          type="password"
+          id="passActual"
+          autocomplete="current-password"
+          required>
+
+
+        <label for="passNueva">
+          Contraseña nueva
+        </label>
+
+        <input
+          type="password"
+          id="passNueva"
+          autocomplete="new-password"
+          minlength="6"
+          required>
+
+        <div class="hint">
+          Mínimo 6 caracteres.
+        </div>
+
+
+        <label for="passConfirmar">
+          Confirmar contraseña nueva
+        </label>
+
+        <input
+          type="password"
+          id="passConfirmar"
+          autocomplete="new-password"
+          minlength="6"
+          required>
+
+
+        <p
+          class="modal-msg"
+          id="passMsg"
+          role="status">
+        </p>
+
+
+        <button
+          type="submit"
+          class="btn btn-primary">
+          Cambiar contraseña
+        </button>
+
+      </form>
+
+
+      <div class="danger-zone">
+
+        <h3>
+          Eliminar cuenta
+        </h3>
+
+        <p>
+          Esta acción es permanente: se borran tus datos
+          y no vas a poder deshacerla.
+        </p>
+
+        <button
+          type="button"
+          class="btn btn-danger"
+          id="deleteAccountBtn">
+          Eliminar mi cuenta
+        </button>
+
+      </div>
+
+    </div>
+  `;
+
+
+  // =====================================================
+  // TABS
+  // =====================================================
+
+  document
+    .getElementById('perfilTabs')
+    .addEventListener('click', (e) => {
+
+      const btn =
+        e.target.closest('.perfil-tab');
+
+      if (!btn) return;
+
+      document
+        .querySelectorAll('.perfil-tab')
+        .forEach(t =>
+          t.classList.remove('is-active')
+        );
+
+      document
+        .querySelectorAll('.perfil-panel')
+        .forEach(p =>
+          p.hidden = true
+        );
+
+      btn.classList.add('is-active');
+
+      const panelId =
+        'panel' +
+        btn.dataset.tab.charAt(0).toUpperCase() +
+        btn.dataset.tab.slice(1);
+
+      const panel =
+        document.getElementById(panelId);
+
+      if (panel) {
+        panel.hidden = false;
+      }
+    });
+
+
+  // =====================================================
+  // PEDIDOS
+  // =====================================================
+
+  const pedidosGrid =
+    document.getElementById('pedidosGrid');
+
+
+  function renderPedidos(pedidos) {
+
+    if (!pedidos || pedidos.length === 0) {
+
+      pedidosGrid.innerHTML = `
+        <p class="empty-state--pedidos">
+          Todavía no hiciste ningún pedido.
+        </p>
+      `;
+
+      return;
+    }
+
+
+    pedidosGrid.innerHTML =
+      pedidos
+        .map(p => {
+
+          const estado =
+            String(
+              p.estado || 'pendiente'
+            ).toLowerCase();
+
+          const color =
+            ESTADO_COLOR[estado] ||
+            '#9AA6A4';
+
+          const label =
+            ESTADO_LABEL[estado] ||
+            estado;
+
+
+          let detalle =
+            p.detalle || 'Pedido';
+
+
+          if (
+            p.producto &&
+            p.producto.nombre
+          ) {
+
+            detalle =
+              `${p.producto.nombre} x${p.cantidad || 1}`;
+
+          }
+
+
+          return `
+            <div class="pedido-card">
+
+              <div class="pedido-card-top">
+
+                <span class="pedido-id">
+                  #${p.id}
+                </span>
+
+                <span
+                  class="pedido-estado"
+                  style="background:${color}">
+                  ${label}
+                </span>
+
+              </div>
+
+              <p class="pedido-detalle">
+                ${detalle}
+              </p>
+
+              <p class="pedido-meta">
+                Entrega:
+                ${formatDate(p.fechaEntrega)}
+              </p>
+
+              <p class="pedido-total">
+                ${money(p.monto)}
+              </p>
+
+            </div>
+          `;
+
+        })
+        .join('');
+  }
+
+
+  async function cargarPedidos() {
+
+    try {
+
+      const res =
+        await authFetch(
+          `${API_BASE}/api/cliente/pedidos`
+        );
+
+
+      if (
+        res.status === 401 ||
+        res.status === 403
+      ) {
+
+        clearSession();
+
+        window.location.href = '/';
+
+        return;
+      }
+
+
+      if (!res.ok) {
+
+        throw new Error(
+          'No se pudieron cargar tus pedidos.'
+        );
+      }
+
+
+      const pedidos =
+        await res.json();
+
+      renderPedidos(pedidos);
+
+    } catch (error) {
+
+      console.error(
+        'Error cargando pedidos:',
+        error
+      );
+
+      pedidosGrid.innerHTML = `
+        <p class="empty-state--pedidos">
+          No pudimos cargar tus pedidos.
+          Intentá nuevamente.
+        </p>
+      `;
+    }
+  }
+
+
+  // =====================================================
+  // DATOS DEL CLIENTE
+  // =====================================================
+
+  const datosForm =
+    document.getElementById('datosForm');
+
+  const datosMsg =
+    document.getElementById('datosMsg');
+
+
+  async function cargarDatosCliente() {
+
+    try {
+
+      const res =
+        await authFetch(
+          `${API_BASE}/api/cliente/datos`
+        );
+
+
+      if (
+        res.status === 401 ||
+        res.status === 403
+      ) {
+
+        clearSession();
+
+        window.location.href = '/';
+
+        return;
+      }
+
+
+      if (!res.ok) {
+
+        throw new Error(
+          'No se pudieron cargar tus datos.'
+        );
+      }
+
+
+      const cliente =
+        await res.json();
+
+
+      document
+        .getElementById('datosNombre')
+        .value =
+        cliente.nombre || '';
+
+
+      document
+        .getElementById('datosApellido')
+        .value =
+        cliente.apellido || '';
+
+
+      document
+        .getElementById('datosTelefono')
+        .value =
+        cliente.telefono || '';
+
+
+      document
+        .getElementById('datosDireccion')
+        .value =
+        cliente.direccion || '';
+
+
+      document
+        .getElementById('datosEmail')
+        .value =
+        cliente.email ||
+        user.email ||
+        '';
+
+
+      document
+        .getElementById('perfilNombre')
+        .textContent =
+        `Hola, ${
+          cliente.nombre ||
+          user.nombre ||
+          'Cliente'
+        }`;
+
+
+      document
+        .getElementById('perfilEmail')
+        .textContent =
+        cliente.email ||
+        user.email ||
+        '';
+
+
+    } catch (error) {
+
+      console.error(
+        'Error cargando datos:',
+        error
+      );
+
+      datosMsg.style.color =
+        '#E64980';
+
+      datosMsg.textContent =
+        'No pudimos cargar tus datos.';
+    }
+  }
+
+
+  // =====================================================
+  // GUARDAR DATOS
+  // =====================================================
+
+  datosForm.addEventListener(
+    'submit',
+    async (e) => {
+
+      e.preventDefault();
+
+
+      const nombre =
+        document
+          .getElementById('datosNombre')
+          .value
+          .trim();
+
+
+      const apellido =
+        document
+          .getElementById('datosApellido')
+          .value
+          .trim();
+
+
+      const telefono =
+        document
+          .getElementById('datosTelefono')
+          .value
+          .trim();
+
+
+      const direccion =
+        document
+          .getElementById('datosDireccion')
+          .value
+          .trim();
+
+
+      if (!nombre) {
+
+        datosMsg.style.color =
+          '#E64980';
+
+        datosMsg.textContent =
+          'Completá tu nombre.';
+
+        return;
+      }
+
+
+      try {
+
+        datosMsg.style.color =
+          '#9AA6A4';
+
+        datosMsg.textContent =
+          'Guardando cambios...';
+
+
+        const res =
+          await authFetch(
+            `${API_BASE}/api/cliente/datos`,
+            {
+              method: 'PUT',
+
+              headers: {
+                'Content-Type':
+                  'application/json'
+              },
+
+              body: JSON.stringify({
+                nombre,
+                apellido,
+                telefono,
+                direccion
+              })
+            }
+          );
+
+
+        if (
+          res.status === 401 ||
+          res.status === 403
+        ) {
+
+          clearSession();
+
+          window.location.href = '/';
+
+          return;
+        }
+
+
+        if (!res.ok) {
+
+          throw new Error(
+            'No se pudieron guardar los cambios.'
+          );
+        }
+
+
+        const cliente =
+          await res.json();
+
+
+        const updatedUser =
+          Object.assign(
+            {},
+            user,
+            {
+              nombre: cliente.nombre,
+              email: cliente.email
+            }
+          );
+
+
+        localStorage.setItem(
+          AUTH_KEY,
+          JSON.stringify(updatedUser)
+        );
+
+
+        document
+          .getElementById('perfilNombre')
+          .textContent =
+          `Hola, ${cliente.nombre}`;
+
+
+        document
+          .getElementById('perfilEmail')
+          .textContent =
+          cliente.email;
+
+
+        datosMsg.style.color =
+          '#14B8C4';
+
+        datosMsg.textContent =
+          'Datos actualizados correctamente.';
+
+
+      } catch (error) {
+
+        console.error(
+          'Error actualizando datos:',
+          error
+        );
+
+        datosMsg.style.color =
+          '#E64980';
+
+        datosMsg.textContent =
+          error.message ||
+          'No pudimos actualizar tus datos.';
+      }
+
+    }
+  );
+
+
+  // =====================================================
+  // CAMBIAR CONTRASEÑA
+  // =====================================================
+
+  const passForm =
+    document.getElementById('passForm');
+
+  const passMsg =
+    document.getElementById('passMsg');
+
+
+  passForm.addEventListener(
+    'submit',
+    async (e) => {
+
+      e.preventDefault();
+
+
+      const actual =
+        document
+          .getElementById('passActual')
+          .value;
+
+
+      const nueva =
+        document
+          .getElementById('passNueva')
+          .value;
+
+
+      const confirmar =
+        document
+          .getElementById('passConfirmar')
+          .value;
+
+
+      if (
+        !actual ||
+        !nueva ||
+        !confirmar
+      ) {
+
+        passMsg.style.color =
+          '#E64980';
+
+        passMsg.textContent =
+          'Completá todos los campos.';
+
+        return;
+      }
+
+
+      if (nueva.length < 6) {
+
+        passMsg.style.color =
+          '#E64980';
+
+        passMsg.textContent =
+          'La nueva contraseña debe tener al menos 6 caracteres.';
+
+        return;
+      }
+
+
+      if (nueva !== confirmar) {
+
+        passMsg.style.color =
+          '#E64980';
+
+        passMsg.textContent =
+          'Las nuevas contraseñas no coinciden.';
+
+        return;
+      }
+
+
+      if (actual === nueva) {
+
+        passMsg.style.color =
+          '#E64980';
+
+        passMsg.textContent =
+          'La nueva contraseña debe ser diferente a la actual.';
+
+        return;
+      }
+
+
+      try {
+
+        passMsg.style.color =
+          '#9AA6A4';
+
+        passMsg.textContent =
+          'Cambiando contraseña...';
+
+
+        const res =
+          await authFetch(
+            `${API_BASE}/api/cliente/password`,
+            {
+              method: 'PUT',
+
+              headers: {
+                'Content-Type':
+                  'application/json'
+              },
+
+              body: JSON.stringify({
+                actual: actual,
+                nueva: nueva
+              })
+            }
+          );
+
+
+        if (
+          res.status === 401 ||
+          res.status === 403
+        ) {
+
+          clearSession();
+
+          window.location.href = '/';
+
+          return;
+        }
+
+
+        const data =
+          await res.json();
+
+
+        if (!res.ok) {
+
+          throw new Error(
+            data.error ||
+            'No se pudo cambiar la contraseña.'
+          );
+        }
+
+
+        passMsg.style.color =
+          '#14B8C4';
+
+        passMsg.textContent =
+          'Contraseña cambiada correctamente.';
+
+
+        document
+          .getElementById('passActual')
+          .value = '';
+
+        document
+          .getElementById('passNueva')
+          .value = '';
+
+        document
+          .getElementById('passConfirmar')
+          .value = '';
+
+
+      } catch (error) {
+
+        console.error(
+          'Error cambiando contraseña:',
+          error
+        );
+
+        passMsg.style.color =
+          '#E64980';
+
+        passMsg.textContent =
+          error.message ||
+          'No se pudo cambiar la contraseña.';
+      }
+
+    }
+  );
+
+
+  // =====================================================
+  // ELIMINAR CUENTA
+  // =====================================================
+
+  const deleteOverlay =
+    document.getElementById('deleteOverlay');
+
+  const deleteConfirmInput =
+    document.getElementById('deleteConfirmInput');
+
+  const deleteAccountBtn =
+    document.getElementById('deleteAccountBtn');
+
+  const deleteCancelBtn =
+    document.getElementById('deleteCancelBtn');
+
+  const deleteConfirmBtn =
+    document.getElementById('deleteConfirmBtn');
+
+
+  // Abrir modal
+  deleteAccountBtn.addEventListener(
+    'click',
+    () => {
+
+      deleteConfirmInput.value = '';
+
+      deleteConfirmBtn.disabled = false;
+
+      deleteConfirmBtn.textContent =
+        'Eliminar cuenta';
+
+      deleteOverlay.hidden = false;
+
+      setTimeout(() => {
+        deleteConfirmInput.focus();
+      }, 50);
+    }
+  );
+
+
+  // Cancelar
+  deleteCancelBtn.addEventListener(
+    'click',
+    () => {
+
+      deleteOverlay.hidden = true;
+
+    }
+  );
+
+
+  // Cerrar haciendo click fuera
+  deleteOverlay.addEventListener(
+    'click',
+    (e) => {
+
+      if (e.target === deleteOverlay) {
+
+        deleteOverlay.hidden = true;
+
+      }
+
+    }
+  );
+
+
+  // Confirmar eliminación
+  deleteConfirmBtn.addEventListener(
+    'click',
+    async () => {
+
+      if (
+        deleteConfirmInput.value.trim() !==
+        'ELIMINAR'
+      ) {
+
+        deleteConfirmInput.focus();
+
+        return;
+      }
+
+
+      try {
+
+        deleteConfirmBtn.disabled = true;
+
+        deleteConfirmBtn.textContent =
+          'Eliminando...';
+
+
+        const res =
+          await authFetch(
+            `${API_BASE}/api/cliente/cuenta`,
+            {
+              method: 'DELETE'
+            }
+          );
+
+
+        const data =
+          await res.json();
+
+
+        if (
+          res.status === 401 ||
+          res.status === 403
+        ) {
+
+          clearSession();
+
+          window.location.href = '/';
+
+          return;
+        }
+
+
+        if (!res.ok) {
+
+          throw new Error(
+            data.error ||
+            'No se pudo eliminar la cuenta.'
+          );
+        }
+
+
+        // Limpiar sesión
+        clearSession();
+
+
+        // Cerrar modal
+        deleteOverlay.hidden = true;
+
+
+        alert(
+          'Tu cuenta fue eliminada correctamente.'
+        );
+
+
+        // Volver a la tienda
+        window.location.href = '/';
+
+
+      } catch (error) {
+
+        console.error(
+          'Error eliminando cuenta:',
+          error
+        );
+
+        deleteConfirmBtn.disabled = false;
+
+        deleteConfirmBtn.textContent =
+          'Eliminar cuenta';
+
+
+        alert(
+          error.message ||
+          'No se pudo eliminar la cuenta.'
+        );
+      }
+
+    }
+  );
+
+
+  // =====================================================
+  // CARGA INICIAL
+  // =====================================================
+
+  cargarDatosCliente();
+  cargarPedidos();
+
+})();
