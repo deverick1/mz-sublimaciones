@@ -258,7 +258,7 @@
     <form id="formProducto"
           th:action="@{/productos/guardar}"
           th:object="${producto}"
-          method="get"
+          method="post"
           novalidate>
 
         <input type="hidden" th:field="*{id}">
@@ -289,6 +289,26 @@
                        required>
             </div>
             <div class="mensaje-error" id="error-precio">Ingresá un precio válido mayor a 0.</div>
+        </div>
+
+        <div class="campo">
+            <label for="fechaCreacion">Fecha de creación</label>
+            <div class="input-wrapper">
+                <input type="datetime-local"
+                       id="fechaCreacion"
+                       th:field="*{fechaCreacion}"
+                       readonly>
+            </div>
+        </div>
+
+        <div class="campo">
+            <label for="publicado">Publicación</label>
+            <div class="input-wrapper">
+                <label style="display:flex; align-items:center; gap:10px; font-size:14px; letter-spacing:0; text-transform:none; color:var(--text-dark);">
+                    <input type="checkbox" id="publicado" th:field="*{publicado}">
+                    Publicar este producto en la tienda
+                </label>
+            </div>
         </div>
 
         <div class="botones">

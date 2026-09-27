@@ -68,7 +68,10 @@
       </div>
     </nav>
 
-    <div class="sidebar-foot">Resistencia, Chaco · datos de ejemplo</div>
+    <div class="sidebar-foot">
+      <a href="/" class="nav-item sidebar-store-link">Volver a la Tienda</a>
+      <div class="sidebar-meta">Resistencia, Chaco · datos de ejemplo</div>
+    </div>
   </aside>
 
   <!-- ============ MAIN ============ -->
@@ -371,6 +374,13 @@
 
     <h4>Detalle</h4>
     <div id="insumoDrawerDetalle"></div>
+    <div class="field" style="margin-top:18px;">
+      <label>Venta pública</label>
+      <label style="display:flex; align-items:center; gap:10px; font-size:14px; color:#1f2937; font-weight:600; margin-top:4px;">
+        <input type="checkbox" id="insumoPublicarToggle">
+        Producto disponible para la tienda
+      </label>
+    </div>
     <button class="btn secondary block" id="insumoDrawerEditar" style="margin-top:20px;">✏️ Editar producto</button>
     <button class="btn danger block" id="insumoDrawerEliminar" style="margin-top:10px;">Eliminar insumo</button>
   </div>
@@ -424,6 +434,13 @@
         <div class="field">
           <label for="insProveedor">Proveedor (opcional)</label>
           <input type="text" id="insProveedor" placeholder="Ej: Distribuidora Chaco">
+        </div>
+        <div class="field">
+          <label for="insPublicar">Publicación</label>
+          <label style="display:flex; align-items:center; gap:10px; font-size:14px; color:#1f2937; font-weight:600; margin-top:4px;">
+            <input type="checkbox" id="insPublicar" checked>
+            Publicar este producto en la tienda
+          </label>
         </div>
         <div class="field">
           <label for="insFoto">Foto del producto (opcional)</label>

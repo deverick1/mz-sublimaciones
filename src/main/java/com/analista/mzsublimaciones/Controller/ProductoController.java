@@ -1,6 +1,8 @@
 
 package com.analista.mzsublimaciones.Controller;
 
+import java.time.LocalDateTime;
+
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -34,11 +36,14 @@ public class ProductoController {
         return "productos/formulario";
     }
 
-   @PostMapping("/guardar")
-public String guardarProducto(@ModelAttribute producto producto) {
-    productoRepository.save(producto);
-    return "redirect:/productos";
-}
+    @PostMapping("/guardar")
+    public String guardarProducto(@ModelAttribute producto producto) {
+        if (producto.getFechaCreacion() == null) {
+            producto.setFechaCreacion(LocalDateTime.now());
+        }
+        productoRepository.save(producto);
+        return "redirect:/productos";
+    }
 
     @GetMapping("/editar/{id}")
     public String mostrarFormularioEditar(@PathVariable int id, Model model) {
