@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  /* ---------- datos de productos ---------- */
+  /* ---------- datos de productos (desde el backend) ---------- */
 
   const CATEGORY_LABELS = {
     tazas: 'Tazas',
@@ -33,107 +33,6 @@
     paper: '<svg viewBox="0 0 48 48" fill="none" stroke="#F4EEE1" stroke-width="2.5"><rect x="10" y="8" width="20" height="32" rx="2"/><path d="M30 14h8v22a4 4 0 0 1-8 0z"/></svg>',
     press: '<svg viewBox="0 0 48 48" fill="none" stroke="#F4EEE1" stroke-width="2.5"><rect x="8" y="10" width="32" height="8" rx="1.5"/><path d="M24 22v10M18 32h12" stroke-linecap="round"/><rect x="10" y="34" width="28" height="6" rx="1.5"/></svg>'
   };
-
-  const PRODUCTS = [
-    {
-      id: 1,
-      name: 'Taza cerámica blanca 11oz',
-      cat: 'tazas',
-      icon: 'mug',
-      price: 2800,
-      desc: 'Blanco clásico para sublimar, apto lavavajillas.'
-    },
-    {
-      id: 2,
-      name: 'Taza mágica (cambia color)',
-      cat: 'tazas',
-      icon: 'mug',
-      price: 4200,
-      desc: 'El diseño aparece al servir líquido caliente.'
-    },
-    {
-      id: 3,
-      name: 'Remera poliéster blanca',
-      cat: 'textil',
-      icon: 'shirt',
-      price: 3600,
-      desc: 'Talles S a XL, ideal para diseños full color.'
-    },
-    {
-      id: 4,
-      name: 'Gorra trucker sublimable',
-      cat: 'textil',
-      icon: 'shirt',
-      price: 3100,
-      desc: 'Frente en poliéster, panel trasero ajustable.'
-    },
-    {
-      id: 5,
-      name: 'Plato cerámico 20cm',
-      cat: 'hogar',
-      icon: 'plate',
-      price: 3400,
-      desc: 'Para souvenirs y regalos personalizados.'
-    },
-    {
-      id: 6,
-      name: 'Almohadón sublimable 40x40',
-      cat: 'hogar',
-      icon: 'plate',
-      price: 4500,
-      desc: 'Funda de poliéster, relleno no incluido.'
-    },
-    {
-      id: 7,
-      name: 'Llavero acrílico redondo',
-      cat: 'accesorios',
-      icon: 'keychain',
-      price: 900,
-      desc: 'Pack x10 unidades, doble faz.'
-    },
-    {
-      id: 8,
-      name: 'Llavero MDF corazón',
-      cat: 'accesorios',
-      icon: 'keychain',
-      price: 850,
-      desc: 'Pack x10 unidades, ideal para 14 de febrero.'
-    },
-    {
-      id: 9,
-      name: 'Papel sublimación A4 (100 hj)',
-      cat: 'insumos',
-      icon: 'paper',
-      price: 9800,
-      desc: 'Secado rápido, alta transferencia de tinta.'
-    },
-    {
-      id: 10,
-      name: 'Tinta sublimática 100ml',
-      cat: 'insumos',
-      icon: 'paper',
-      price: 5200,
-      desc: 'Set CMYK, compatible con Epson EcoTank.'
-    },
-    {
-      id: 11,
-      name: 'Prensa plana 38x38',
-      cat: 'prensas',
-      icon: 'press',
-      price: 189000,
-      desc: 'Control digital de tiempo y temperatura.'
-    },
-    {
-      id: 12,
-      name: 'Prensa para tazas',
-      cat: 'prensas',
-      icon: 'press',
-      price: 96000,
-      desc: 'Resistencia envolvente para tazas 11-15oz.'
-    }
-  ];
-
-  /* ---------- diseños de ejemplo ---------- */
 
   const DESIGN_EXAMPLES = [
     {
@@ -166,20 +65,101 @@
 
   const WHATSAPP_NUMBER = '5493624941616';
 
+  /* ---------- helpers de render ---------- */
+
+  function escapeAttr(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;')
+      .replace(/</g, '&lt;');
+  }
+
+  /* La foto la sube el admin en el panel; si el producto no tiene,
+     se cae al ícono de la categoría como antes. */
+  function productVisual(product) {
+    if (product.photo) {
+      return `<img src="${escapeAttr(product.photo)}" alt="${escapeAttr(product.name)}">`;
+    }
+    return ICONS[product.icon] || '';
+  }
+
   /* ---------- render de productos ---------- */
 
   const grid = document.getElementById('productGrid');
   const filterBar = document.getElementById('filterBar');
   const catStrip = document.querySelector('.cat-strip');
+  let catalogProducts = [];
 
   function money(n) {
-    return '$' + n.toLocaleString('es-AR');
+    return '$' + Number(n || 0).toLocaleString('es-AR');
+  }
+
+  function normalizeCategory(cat) {
+    const value = String(cat || '').trim().toLowerCase();
+    const map = {
+      tazas: 'tazas',
+      taza: 'tazas',
+      textil: 'textil',
+      remera: 'textil',
+      remeras: 'textil',
+      hogar: 'hogar',
+      platos: 'hogar',
+      plato: 'hogar',
+      accesorios: 'accesorios',
+      llavero: 'accesorios',
+      llaveros: 'accesorios',
+      insumos: 'insumos',
+      papel: 'insumos',
+      tinta: 'insumos',
+      prensas: 'prensas',
+      prensa: 'prensas'
+    };
+
+    return map[value] || 'insumos';
+  }
+
+  function toProductCardModel(product) {
+    const category = normalizeCategory(product.categoria);
+    const iconKey = {
+      tazas: 'mug',
+      textil: 'shirt',
+      hogar: 'plate',
+      accesorios: 'keychain',
+      insumos: 'paper',
+      prensas: 'press'
+    }[category] || 'paper';
+
+    return {
+      id: Number(product.id),
+      name: product.nombre || 'Producto sin nombre',
+      cat: category,
+      icon: iconKey,
+      price: Number(product.precio || 0),
+      desc: product.descripcion || 'Producto disponible para pedir.',
+      photo: product.foto || null
+    };
+  }
+
+  async function loadCatalogProducts() {
+    try {
+      const response = await fetch('/api/publico/productos');
+      if (!response.ok) {
+        throw new Error('No se pudo cargar el catálogo');
+      }
+
+      const data = await response.json();
+      catalogProducts = Array.isArray(data) ? data.map(toProductCardModel) : [];
+      setActiveFilter('todos');
+    } catch (error) {
+      catalogProducts = [];
+      grid.innerHTML = '<p class="empty-state">Todavía no hay productos publicados para la venta.</p>';
+    }
   }
 
   function renderProducts(filter) {
     const list = filter === 'todos'
-      ? PRODUCTS
-      : PRODUCTS.filter((p) => p.cat === filter);
+      ? catalogProducts
+      : catalogProducts.filter((p) => p.cat === filter);
 
     if (list.length === 0) {
       grid.innerHTML =
@@ -189,7 +169,7 @@
 
     grid.innerHTML = list.map((p) => `
       <article class="product-card">
-        <div class="product-icon-wrap">${ICONS[p.icon]}</div>
+        <div class="product-icon-wrap">${productVisual(p)}</div>
 
         <span
           class="product-cat-tag"
@@ -216,7 +196,7 @@
     `).join('');
   }
 
-  renderProducts('todos');
+  loadCatalogProducts();
 
   /* ---------- filtros ---------- */
 
@@ -321,14 +301,14 @@
   }
 
   function openProductDetail(id) {
-    const product = PRODUCTS.find((p) => p.id === id);
+    const product = catalogProducts.find((p) => p.id === id);
 
     if (!product) return;
 
     currentProduct = product;
     selectedDesignId = null;
 
-    productDetailVisual.innerHTML = ICONS[product.icon];
+    productDetailVisual.innerHTML = productVisual(product);
 
     productDetailCat.textContent =
       CATEGORY_LABELS[product.cat];
@@ -1278,17 +1258,22 @@
       );
   }
 
-  function openRegisterModal() {
-
+  /* El modal sirve para registro y para login: el modo se elige al abrirlo.
+     El botón de la home abre en 'login'; el registro sigue a mano con el
+     link "¿No tenés cuenta? Registrate" del propio modal. */
+  function openAuthModal(mode) {
     overlay.hidden = false;
 
-    setAuthMode(
-      'register'
-    );
+    setAuthMode(mode);
 
-    document
-      .getElementById('regNombre')
-      .focus();
+    const foco = mode === 'login' ? regEmail : regNombre;
+
+    if (foco) foco.focus();
+  }
+
+  // Mantengo el nombre viejo para no romper referencias externas
+  function openRegisterModal() {
+    openAuthModal('register');
   }
 
   function closeRegisterModal() {
@@ -1551,22 +1536,13 @@
           );
 
           /*
-           * REDIRECCIÓN SEGÚN ROL
-           *
-           * ADMIN  → /admin
-           * CLIENTE → /
+           * La home pública es la puerta de entrada para todos los roles.
+           * Si el usuario es admin, desde ahí accede al panel interno
+           * mediante un botón específico en la navegación.
            */
 
-          if (data.rol === 'ADMIN') {
-
-            window.location.href =
-              '/admin';
-
-          } else {
-
-            window.location.href =
-              '/';
-          }
+          window.location.href =
+            '/';
 
         } catch (err) {
 
@@ -1601,6 +1577,20 @@
         user.rol === 'ADMIN';
 
       navAuth.innerHTML = `
+
+        ${
+          esAdmin
+            ? `
+              <a
+                href="/admin"
+                class="btn-nav-register"
+                style="margin-right: 10px;"
+              >
+                Panel admin
+              </a>
+            `
+            : ''
+        }
 
         <div class="user-chip">
 
@@ -1732,7 +1722,7 @@
         )
         .addEventListener(
           'click',
-          openRegisterModal
+          () => openAuthModal('login')
         );
     }
   }

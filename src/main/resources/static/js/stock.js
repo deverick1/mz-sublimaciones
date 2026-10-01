@@ -78,7 +78,13 @@
   const insumoDrawerOverlay = document.getElementById('insumoDrawerOverlay');
   let insumoDrawerActualId = null;
 
-  function openInsumoDrawer(id) {
+  /* Estado real de publicación en la tienda, indexado por id de insumo.
+     openInsumoDrawer() lo deduce de /api/publico/productos y fillInsumoForm()
+     lo usa para marcar el checkbox: sin esto, editar un producto que está
+     fuera de venta lo volvía a publicar sin querer. */
+  const publicacionPorInsumo = new Map();
+
+  async function openInsumoDrawer(id) {
     const i = insumosData.find(x => x.id === Number(id));
     if (!i) return;
 
@@ -92,6 +98,7 @@
     const fotoWrap = document.getElementById('insumoDrawerFotoWrap');
     const fotoImg = document.getElementById('insumoDrawerFoto');
     const fotoEmpty = document.getElementById('insumoDrawerFotoEmpty');
+    const toggle = document.getElementById('insumoPublicarToggle');
 
     if (nombreEl) nombreEl.textContent = i.nombre;
     if (unidadEl) unidadEl.textContent = `Se mide en ${i.unidad}`;
@@ -115,6 +122,54 @@
         detailRow('Estado', i.cantidad < i.minimo ? '<span class="pay-flag no">Bajo mínimo</span>' : '<span class="pay-flag si">Con Stock</span>') +
         detailRow('Proveedor', i.proveedor || 'Sin especificar') +
         detailRow('Valor total en stock', fmtMoney(valorTotal));
+    }
+
+    if (toggle) {
+      let publicado = false;
+      try {
+        const response = await fetch('/api/publico/productos');
+        if (response.ok) {
+          const productosPublicos = await response.json();
+          publicado = Array.isArray(productosPublicos)
+            && productosPublicos.some(p => String(p.nombre || '').trim().toLowerCase() === String(i.nombre || '').trim().toLowerCase());
+        }
+      } catch (error) {
+        publicado = false;
+      }
+
+      toggle.checked = publicado;
+      publicacionPorInsumo.set(i.id, publicado);
+      toggle.onchange = async () => {
+        try {
+          await apiPut(`/api/insumos/${i.id}`, {
+            nombre: i.nombre,
+            cantidad: i.cantidad,
+            minimo: i.minimo,
+            unidad: i.unidad,
+            categoria: i.categoria,
+            precio: i.precio,
+            proveedor: i.proveedor || '',
+            foto: i.foto || '',
+            publicarEnTienda: toggle.checked
+          });
+
+          const toast = document.getElementById('insumoToast');
+          if (toast) {
+            toast.textContent = toggle.checked
+              ? `${i.nombre}: ahora está habilitado para la venta.`
+              : `${i.nombre}: quedó deshabilitado para la venta.`;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+          }
+
+          await cargarInsumos();
+          renderStock();
+          await openInsumoDrawer(i.id);
+        } catch (error) {
+          toggle.checked = !toggle.checked;
+          alert('No se pudo actualizar el estado de venta del producto.');
+        }
+      };
     }
 
     insumoDrawer?.classList.add('open');
@@ -146,6 +201,10 @@
     } else if (wrap) {
       wrap.style.display = 'none';
     }
+
+    // Refleja si el producto está hoy a la venta, en lugar del default del HTML.
+    const checkPublicar = document.getElementById('insPublicar');
+    if (checkPublicar) checkPublicar.checked = publicacionPorInsumo.get(i.id) === true;
   }
 
   function resetInsumoForm() {
@@ -245,6 +304,7 @@
     const minimo = Number(document.getElementById('insMinimo').value);
     const precio = Number(document.getElementById('insPrecio').value);
     const proveedor = document.getElementById('insProveedor').value.trim();
+    const publicarEnTienda = document.getElementById('insPublicar')?.checked === true;
     const fotoFile = document.getElementById('insFoto')?.files?.[0] || null;
 
     if (!nombre || !unidad || !categoria) return;
@@ -261,7 +321,7 @@
         foto = (wrap && wrap.style.display !== 'none' && img?.src) ? img.src : null;
       }
 
-      const payload = { nombre, cantidad, minimo, unidad, categoria, precio, proveedor, foto };
+      const payload = { nombre, cantidad, minimo, unidad, categoria, precio, proveedor, foto, publicarEnTienda };
 
       if (insumoEditId) {
         await apiPut(`/api/insumos/${insumoEditId}`, payload);

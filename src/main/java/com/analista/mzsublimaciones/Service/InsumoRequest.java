@@ -1,0 +1,23 @@
+package com.analista.mzsublimaciones.Service;
+
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+public class InsumoRequest {
+
+    private String nombre;
+    private Integer cantidad;
+    private Integer minimo;
+    private String unidad;
+    private String categoria;
+    private Double precio;
+    private String proveedor;
+    private String foto;
+    private Boolean publicarEnTienda;
+}

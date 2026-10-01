@@ -1,0 +1,41 @@
+package com.analista.mzsublimaciones.Controller;
+
+import com.analista.mzsublimaciones.Model.producto;
+import com.analista.mzsublimaciones.Repository.ProductoRepository;
+import com.analista.mzsublimaciones.Service.ProductoPublicDto;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api")
+public class PublicProductoController {
+
+    private final ProductoRepository productoRepository;
+
+    public PublicProductoController(ProductoRepository productoRepository) {
+        this.productoRepository = productoRepository;
+    }
+
+    @GetMapping("/publico/productos")
+    public List<ProductoPublicDto> listarProductosPublicos() {
+        return productoRepository.findByPublicadoTrueAndStockGreaterThan(0)
+                .stream()
+                .map(this::toDto)
+                .toList();
+    }
+
+    private ProductoPublicDto toDto(producto productoPublico) {
+        ProductoPublicDto dto = new ProductoPublicDto();
+        dto.setId(productoPublico.getId());
+        dto.setNombre(productoPublico.getNombre());
+        dto.setPrecio(productoPublico.getPrecio());
+        dto.setCategoria(productoPublico.getCategoria());
+        dto.setDescripcion(productoPublico.getDescripcion());
+        dto.setStock(productoPublico.getStock());
+        dto.setFoto(productoPublico.getFoto());
+        return dto;
+    }
+}

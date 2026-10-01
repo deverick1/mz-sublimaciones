@@ -2,15 +2,22 @@ package com.analista.mzsublimaciones.Security;
 
 import com.analista.mzsublimaciones.Service.CustomUserDetailService;
 import com.analista.mzsublimaciones.Service.JwtService;
+
+import io.jsonwebtoken.JwtException;
+
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.beans.factory.annotation.Autowired;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import org.springframework.lang.NonNull;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -20,41 +27,71 @@ import java.io.IOException;
 @Component
 public class JwtAuthFilter extends OncePerRequestFilter {
 
-    @Autowired
-    private JwtService jwtService;
+    private static final Logger log = LoggerFactory.getLogger(JwtAuthFilter.class);
+    private static final String BEARER_PREFIX = "Bearer ";
 
-    @Autowired
-    private CustomUserDetailService userDetailService;
+    private final JwtService jwtService;
+    private final CustomUserDetailService userDetailService;
+
+    public JwtAuthFilter(JwtService jwtService, CustomUserDetailService userDetailService) {
+        this.jwtService = jwtService;
+        this.userDetailService = userDetailService;
+    }
 
     @Override
     protected void doFilterInternal(
             @NonNull HttpServletRequest request,
             @NonNull HttpServletResponse response,
-            @NonNull FilterChain filterChain
-    ) throws ServletException, IOException {
+            @NonNull FilterChain filterChain)
+            throws ServletException, IOException {
 
-        final String authHeader = request.getHeader("Authorization");
+        String jwt = resolverToken(request);
 
-        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-            filterChain.doFilter(request, response);
-            return;
-        }
-
-        final String jwt = authHeader.substring(7);
-        final String email = jwtService.extraerEmail(jwt);
-
-        if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-            UserDetails userDetails = userDetailService.loadUserByUsername(email);
-
-            if (jwtService.esTokenValido(jwt, email)) {
-                UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
-                        userDetails, null, userDetails.getAuthorities()
-                );
-                authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                SecurityContextHolder.getContext().setAuthentication(authToken);
-            }
+        if (jwt != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+            autenticar(jwt, request);
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    private String resolverToken(HttpServletRequest request) {
+
+        String authHeader = request.getHeader("Authorization");
+
+        if (authHeader == null || !authHeader.startsWith(BEARER_PREFIX)) {
+            return null;
+        }
+
+        return authHeader.substring(BEARER_PREFIX.length());
+    }
+
+    /**
+     * Un token vencido, manipulado o con otro formato no es un error 500:
+     * es simplemente "no hay sesión". Si la excepción de JJWT sube hasta el
+     * dispatcher, el cliente recibe un stack trace interno en lugar del 401
+     * que corresponde.
+     */
+    private void autenticar(String jwt, HttpServletRequest request) {
+
+        try {
+            String email = jwtService.extraerEmail(jwt);
+
+            if (email == null || !jwtService.esTokenValido(jwt, email)) {
+                return;
+            }
+
+            UserDetails userDetails = userDetailService.loadUserByUsername(email);
+
+            UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
+                    userDetails, null, userDetails.getAuthorities());
+
+            authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+
+            SecurityContextHolder.getContext().setAuthentication(authToken);
+
+        } catch (JwtException | UsernameNotFoundException ex) {
+            log.debug("Token rechazado: {}", ex.getMessage());
+            SecurityContextHolder.clearContext();
+        }
     }
 }
