@@ -380,9 +380,14 @@ button { font-family: inherit; cursor: pointer; }
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
 }
 
-.product-icon-wrap svg { width: 46%; height: 46%; }
+.product-icon-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 
 .product-cat-tag {
   align-self: flex-start;
@@ -596,7 +601,7 @@ button { font-family: inherit; cursor: pointer; }
 
 /* ---------- nav: registro / usuario ---------- */
 
-.nav-auth { display: flex; align-items: center; }
+.nav-auth { display: flex; align-items: center; margin-left: auto; }
 
 .btn-nav-register {
   background: var(--gold);
@@ -794,6 +799,7 @@ button { font-family: inherit; cursor: pointer; }
     margin-top: 6px;
     padding-top: 14px;
     border-top: 1px solid var(--line-on-ink);
+    margin-left: 0;
   }
 
   .btn-nav-register { width: 100%; }
@@ -818,7 +824,11 @@ button { font-family: inherit; cursor: pointer; }
     justify-content: center;
     min-height: 160px;
   }
-  .product-detail-visual svg { width: 90px; height: 90px; }
+  .product-detail-visual img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
   .product-detail-price { font-size: 1.3rem; font-weight: 700; color: #F2A93B; margin: .5rem 0 1rem; }
 
   .design-gallery-label { color: #8E9A98; font-size: .85rem; margin-bottom: .5rem; }

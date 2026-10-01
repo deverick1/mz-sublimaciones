@@ -17,4 +17,5 @@ public class ProductoPublicDto {
     private String categoria;
     private String descripcion;
     private Integer stock;
+    private String foto;
 }

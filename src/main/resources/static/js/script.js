@@ -65,6 +65,24 @@
 
   const WHATSAPP_NUMBER = '5493624941616';
 
+  /* ---------- helpers de render ---------- */
+
+  function escapeAttr(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;')
+      .replace(/</g, '&lt;');
+  }
+
+  /* La foto la sube el admin en el panel; si el producto no tiene,
+     se cae al ícono de la categoría como antes. */
+  function productVisual(product) {
+    if (product.photo) {
+      return `<img src="${escapeAttr(product.photo)}" alt="${escapeAttr(product.name)}">`;
+    }
+    return ICONS[product.icon] || '';
+  }
+
   /* ---------- render de productos ---------- */
 
   const grid = document.getElementById('productGrid');
@@ -117,7 +135,8 @@
       cat: category,
       icon: iconKey,
       price: Number(product.precio || 0),
-      desc: product.descripcion || 'Producto disponible para pedir.'
+      desc: product.descripcion || 'Producto disponible para pedir.',
+      photo: product.foto || null
     };
   }
 
@@ -150,7 +169,7 @@
 
     grid.innerHTML = list.map((p) => `
       <article class="product-card">
-        <div class="product-icon-wrap">${ICONS[p.icon]}</div>
+        <div class="product-icon-wrap">${productVisual(p)}</div>
 
         <span
           class="product-cat-tag"
@@ -289,7 +308,7 @@
     currentProduct = product;
     selectedDesignId = null;
 
-    productDetailVisual.innerHTML = ICONS[product.icon];
+    productDetailVisual.innerHTML = productVisual(product);
 
     productDetailCat.textContent =
       CATEGORY_LABELS[product.cat];
@@ -1239,17 +1258,22 @@
       );
   }
 
-  function openRegisterModal() {
-
+  /* El modal sirve para registro y para login: el modo se elige al abrirlo.
+     El botón de la home abre en 'login'; el registro sigue a mano con el
+     link "¿No tenés cuenta? Registrate" del propio modal. */
+  function openAuthModal(mode) {
     overlay.hidden = false;
 
-    setAuthMode(
-      'register'
-    );
+    setAuthMode(mode);
 
-    document
-      .getElementById('regNombre')
-      .focus();
+    const foco = mode === 'login' ? regEmail : regNombre;
+
+    if (foco) foco.focus();
+  }
+
+  // Mantengo el nombre viejo para no romper referencias externas
+  function openRegisterModal() {
+    openAuthModal('register');
   }
 
   function closeRegisterModal() {
@@ -1698,7 +1722,7 @@
         )
         .addEventListener(
           'click',
-          openRegisterModal
+          () => openAuthModal('login')
         );
     }
   }

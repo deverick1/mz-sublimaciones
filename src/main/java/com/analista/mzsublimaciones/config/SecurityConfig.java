@@ -2,9 +2,14 @@ package com.analista.mzsublimaciones.config;
 
 import com.analista.mzsublimaciones.Security.JwtAuthFilter;
 import com.analista.mzsublimaciones.Service.CustomUserDetailService;
-import org.springframework.beans.factory.annotation.Autowired;
+
+import jakarta.servlet.http.HttpServletResponse;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
@@ -15,15 +20,31 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 
 @Configuration
 public class SecurityConfig {
 
-    @Autowired
-    private CustomUserDetailService userDetailService;
+    /**
+     * Datos del taller: sólo los ve y los modifica un administrador.
+     * AntesVivían sueltos en el catch-all permitAll().
+     */
+    private static final String[] API_DE_ADMIN = {
+            "/api/admin/**",
+            "/api/clientes/**",
+            "/api/pedidos/**",
+            "/api/pagos/**",
+            "/api/insumos/**"
+    };
 
-    @Autowired
-    private JwtAuthFilter jwtAuthFilter;
+    private final CustomUserDetailService userDetailService;
+    private final JwtAuthFilter jwtAuthFilter;
+
+    public SecurityConfig(CustomUserDetailService userDetailService, JwtAuthFilter jwtAuthFilter) {
+        this.userDetailService = userDetailService;
+        this.jwtAuthFilter = jwtAuthFilter;
+    }
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -31,18 +52,39 @@ public class SecurityConfig {
             .csrf(csrf -> csrf.disable())
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                // login/registro siempre público
+                // el login/registro y la tienda son de acceso público
+                .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers("/api/auth/**").permitAll()
-                // rutas nuevas protegidas por rol
-                .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                .requestMatchers("/api/publico/**").permitAll()
+
+                // datos del taller: sólo admin
+                .requestMatchers(API_DE_ADMIN).hasRole("ADMIN")
+
+                // perfil del cliente
                 .requestMatchers("/api/cliente/**").hasAnyRole("CLIENTE", "ADMIN")
-                // todo lo demás (tus páginas Thymeleaf y controllers actuales) sigue abierto por ahora
+
+                // páginas Thymeleaf y assets estáticos
                 .anyRequest().permitAll()
             )
             .authenticationProvider(authenticationProvider())
+            .exceptionHandling(exceptions -> exceptions
+                .authenticationEntryPoint((request, response, ex) ->
+                    writeJson(response, HttpStatus.UNAUTHORIZED, "Se requiere iniciar sesión"))
+                .accessDeniedHandler((request, response, ex) ->
+                    writeJson(response, HttpStatus.FORBIDDEN, "No tenés permisos para esta operación"))
+            )
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
+    }
+
+    private static void writeJson(HttpServletResponse response, HttpStatus status, String mensaje)
+            throws IOException {
+
+        response.setStatus(status.value());
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        response.getWriter().write("{\"error\":\"" + mensaje + "\"}");
     }
 
     @Bean

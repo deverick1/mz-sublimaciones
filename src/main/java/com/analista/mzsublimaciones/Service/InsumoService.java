@@ -5,8 +5,8 @@ import com.analista.mzsublimaciones.Model.producto;
 import com.analista.mzsublimaciones.Repository.InsumoRepository;
 import com.analista.mzsublimaciones.Repository.ProductoRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -30,6 +30,7 @@ public class InsumoService {
                 .orElseThrow(() -> new IllegalArgumentException("Insumo no encontrado: " + id));
     }
 
+    @Transactional
     public Insumo guardarInsumo(InsumoRequest request) {
         if (request == null) {
             throw new IllegalArgumentException("La solicitud del insumo no puede ser nula");
@@ -79,10 +80,11 @@ public class InsumoService {
             guardado = insumoRepository.save(insumo);
         }
 
-        sincronizarProductoPublico(guardado, Boolean.TRUE.equals(request.getPublicarEnTienda()));
+        sincronizarProductoPublico(guardado, request.getPublicarEnTienda());
         return guardado;
     }
 
+    @Transactional
     public Insumo actualizarInsumo(Integer id, InsumoRequest request) {
         if (request == null) {
             throw new IllegalArgumentException("La solicitud del insumo no puede ser nula");
@@ -99,7 +101,7 @@ public class InsumoService {
         insumo.setFoto(normalizarTexto(request.getFoto(), insumo.getFoto()));
 
         Insumo guardado = insumoRepository.save(insumo);
-        sincronizarProductoPublico(guardado, Boolean.TRUE.equals(request.getPublicarEnTienda()));
+        sincronizarProductoPublico(guardado, request.getPublicarEnTienda());
         return guardado;
     }
 
@@ -109,12 +111,31 @@ public class InsumoService {
         return "Insumo eliminado correctamente";
     }
 
-    private void sincronizarProductoPublico(Insumo insumo, boolean publicarEnTienda) {
+    /**
+     * Mantiene mirrors {@link producto} (catálogo público) a partir del {@link Insumo}.
+     * <p>
+     * {@code publicarEnTienda} es tri-estado a propósito:
+     * <ul>
+     *   <li>{@code true}  → el insumo queda a la venta (si además hay stock).</li>
+     *   <li>{@code false} → el insumo se saca de la tienda.</li>
+     *   <li>{@code null}  → el request no toca la publicación, así que se respeta el
+     *       estado actual. Antes un {@code null} se traducía a {@code false} y cualquier
+     *       guardado parcial (borrar la foto, corregir el proveedor) sacaba el producto
+     *       de la tienda sin avisar.</li>
+     * </ul>
+     */
+    private void sincronizarProductoPublico(Insumo insumo, Boolean publicarEnTienda) {
         if (insumo == null) {
             return;
         }
 
         Optional<producto> existenteOpt = productoRepository.findByNombreIgnoreCase(insumo.getNombre());
+
+        // Sin producto previo y sin pedido explícito de publicación no hay nada que crear.
+        if (existenteOpt.isEmpty() && !Boolean.TRUE.equals(publicarEnTienda)) {
+            return;
+        }
+
         producto productoPublico = existenteOpt.orElseGet(producto::new);
 
         productoPublico.setNombre(insumo.getNombre());
@@ -123,19 +144,28 @@ public class InsumoService {
         productoPublico.setCategoria(insumo.getCategoria() != null && !insumo.getCategoria().isBlank()
                 ? insumo.getCategoria()
                 : "Papelería");
-        productoPublico.setDescripcion("Disponible en stock: " + insumo.getCantidad() + " "
-                + (insumo.getUnidad() != null ? insumo.getUnidad() : "unid")
-                + (insumo.getProveedor() != null && !insumo.getProveedor().isBlank()
-                ? ". Proveedor: " + insumo.getProveedor()
-                : ""));
-        productoPublico.setPublicado(publicarEnTienda && insumo.getCantidad() > 0);
-        if (productoPublico.getFechaCreacion() == null) {
-            productoPublico.setFechaCreacion(LocalDateTime.now());
+        productoPublico.setDescripcion(armarDescripcionPublica(insumo));
+        productoPublico.setFoto(insumo.getFoto() != null ? insumo.getFoto() : "");
+
+        if (publicarEnTienda != null) {
+            productoPublico.setPublicado(publicarEnTienda && insumo.getCantidad() > 0);
         }
 
-        if (publicarEnTienda || existenteOpt.isPresent()) {
-            productoRepository.save(productoPublico);
+        productoRepository.save(productoPublico);
+    }
+
+    private String armarDescripcionPublica(Insumo insumo) {
+        String unidad = insumo.getUnidad() != null && !insumo.getUnidad().isBlank()
+                ? insumo.getUnidad()
+                : "unid";
+
+        String descripcion = "Disponible en stock: " + insumo.getCantidad() + " " + unidad;
+
+        if (insumo.getProveedor() != null && !insumo.getProveedor().isBlank()) {
+            descripcion += ". Proveedor: " + insumo.getProveedor();
         }
+
+        return descripcion;
     }
 
     private String normalizarTexto(String valor) {

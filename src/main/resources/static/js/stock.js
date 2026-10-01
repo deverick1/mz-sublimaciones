@@ -78,6 +78,12 @@
   const insumoDrawerOverlay = document.getElementById('insumoDrawerOverlay');
   let insumoDrawerActualId = null;
 
+  /* Estado real de publicación en la tienda, indexado por id de insumo.
+     openInsumoDrawer() lo deduce de /api/publico/productos y fillInsumoForm()
+     lo usa para marcar el checkbox: sin esto, editar un producto que está
+     fuera de venta lo volvía a publicar sin querer. */
+  const publicacionPorInsumo = new Map();
+
   async function openInsumoDrawer(id) {
     const i = insumosData.find(x => x.id === Number(id));
     if (!i) return;
@@ -132,6 +138,7 @@
       }
 
       toggle.checked = publicado;
+      publicacionPorInsumo.set(i.id, publicado);
       toggle.onchange = async () => {
         try {
           await apiPut(`/api/insumos/${i.id}`, {
@@ -194,6 +201,10 @@
     } else if (wrap) {
       wrap.style.display = 'none';
     }
+
+    // Refleja si el producto está hoy a la venta, en lugar del default del HTML.
+    const checkPublicar = document.getElementById('insPublicar');
+    if (checkPublicar) checkPublicar.checked = publicacionPorInsumo.get(i.id) === true;
   }
 
   function resetInsumoForm() {

@@ -6,35 +6,100 @@
    ============================================================ */
 const API_BASE = '';
 
+/* ============================================================
+   SESIÓN — el panel es un área exclusiva de ADMIN.
+   El login vive en la home (js/script.js) y deja el token en
+   localStorage bajo la misma clave, así que hay una sola sesión
+   para toda la aplicación.
+   ============================================================ */
+const TOKEN_KEY = 'mzsub_token';
+const USER_KEY = 'mzsub_user';
+
+function getToken() {
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+function getSesionActual() {
+  try {
+    return JSON.parse(localStorage.getItem(USER_KEY));
+  } catch (e) {
+    return null;
+  }
+}
+
+function limpiarSesion() {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(USER_KEY);
+}
+
+/* Sin sesión de admin no hay nada que mostrar: se vuelve a la home
+   en lugar de disparar un montón de requests que van a fallar. */
+function exigirSesionAdmin() {
+  const usuario = getSesionActual();
+
+  if (!getToken() || !usuario || usuario.rol !== 'ADMIN') {
+    limpiarSesion();
+    window.location.href = '/';
+    return false;
+  }
+
+  return true;
+}
+
+/* Request único para todo el panel: siempre adjunta el token y da de
+   baja la sesión cuando el backend responde que ya no tiene acceso. */
+async function apiRequest(path, options, mensajeError) {
+  const token = getToken();
+
+  const headers = Object.assign(
+    {},
+    options.headers,
+    token ? { Authorization: `Bearer ${token}` } : {}
+  );
+
+  const res = await fetch(
+    API_BASE + path,
+    Object.assign({}, options, { headers })
+  );
+
+  if (res.status === 401 || res.status === 403) {
+    limpiarSesion();
+    window.location.href = '/';
+    throw new Error(mensajeError + ' ' + path + ' (sesión vencida)');
+  }
+
+  if (!res.ok) {
+    throw new Error(mensajeError + ' ' + path);
+  }
+
+  return res;
+}
+
 async function apiGet(path) {
-  const res = await fetch(API_BASE + path);
-  if (!res.ok) throw new Error('Error al obtener ' + path);
+  const res = await apiRequest(path, {}, 'Error al obtener');
   return res.json();
 }
 
 async function apiPost(path, body) {
-  const res = await fetch(API_BASE + path, {
+  const res = await apiRequest(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body)
-  });
-  if (!res.ok) throw new Error('Error al guardar en ' + path);
+  }, 'Error al guardar en');
   return res.json();
 }
 
 async function apiPut(path, body) {
-  const res = await fetch(API_BASE + path, {
+  const res = await apiRequest(path, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body)
-  });
-  if (!res.ok) throw new Error('Error al actualizar ' + path);
+  }, 'Error al actualizar');
   return res.json();
 }
 
 async function apiDelete(path) {
-  const res = await fetch(API_BASE + path, { method: 'DELETE' });
-  if (!res.ok) throw new Error('Error al eliminar ' + path);
+  const res = await apiRequest(path, { method: 'DELETE' }, 'Error al eliminar');
   return res.text().catch(() => '');
 }
 
@@ -204,6 +269,8 @@ window.wireFotoPreview = wireFotoPreview;
    INICIALIZACIÓN SEGURA
    ============================================================ */
 async function init() {
+  if (!exigirSesionAdmin()) return;
+
   const pagoFechaEl = document.getElementById('pagoFecha');
   if (pagoFechaEl) pagoFechaEl.value = new Date().toISOString().slice(0, 10);
 

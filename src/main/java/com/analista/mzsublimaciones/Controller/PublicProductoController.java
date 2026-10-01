@@ -35,6 +35,7 @@ public class PublicProductoController {
         dto.setCategoria(productoPublico.getCategoria());
         dto.setDescripcion(productoPublico.getDescripcion());
         dto.setStock(productoPublico.getStock());
+        dto.setFoto(productoPublico.getFoto());
         return dto;
     }
 }
