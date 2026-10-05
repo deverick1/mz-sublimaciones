@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MZ Sublimaciones — Blancos e insumos para sublimar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" th:href="@{/css/tienda.css}">
+<link rel="icon" th:href="@{/img/logo-mz.jpg}" href="img/logo-mz.jpg" type="image/jpg">
+
+
+</head>
+<body>
+
+<!-- ===== HEADER ===== -->
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a href="#top" class="brand">
+      <img class="brand-logo" th:src="@{/img/logo-mz.jpg}" src="img/logo-mz.jpg" alt="MZ Sublimaciones">
+      <span class="brand-name">Sublimaciones</span>
+    </a>
+
+    <nav class="main-nav" id="mainNav">
+      <a href="#categorias">Categorías</a>
+      <a href="#productos">Productos</a>
+      <a href="#proceso">Cómo sublimamos</a>
+      <a href="#contacto">Contacto</a>
+    </nav>
+
+    <div class="header-actions">
+      <div class="nav-auth" id="navAuth">
+        <button class="btn-nav-register" id="registerBtn">Iniciar sesión</button>
+      </div>
+      <button class="cart-btn" id="cartBtn" aria-label="Carrito">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8a2 2 0 0 0 2-1.6L21 8H6"/></svg>
+        <span class="cart-count" id="cartCount">0</span>
+      </button>
+      <button class="nav-toggle" id="navToggle" aria-label="Abrir menú" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- ===== HERO ===== -->
+  <section class="hero">
+    <div class="wrap hero-inner">
+      <div class="hero-copy">
+        <p class="hero-eyebrow">Insumos &amp; blancos para sublimación</p>
+        <h1>Tu blanco.<br>Nuestro color.</h1>
+        <p class="hero-sub">Tazas, remeras, platos, llaveros, papel y tinta: todo lo que necesitás para transformar un blanco en un producto único, con calor y presión.</p>
+        <div class="hero-actions">
+          <a href="#productos" class="btn btn-primary">Ver catálogo</a>
+          <a href="#proceso" class="btn btn-ghost">Cómo funciona</a>
+        </div>
+      </div>
+
+      <div class="hero-visual" aria-hidden="true">
+        <div class="split-mug">
+          <svg viewBox="0 0 240 220" class="mug-svg">
+            <defs>
+              <clipPath id="rightHalf">
+                <rect x="120" y="0" width="120" height="220"/>
+              </clipPath>
+            </defs>
+            <!-- blank half -->
+            <g class="mug-blank">
+              <path d="M55 40 h130 v100 a65 65 0 0 1 -130 0 z" fill="none" stroke="#8E9A98" stroke-width="4"/>
+              <path d="M185 70 h20 a24 24 0 0 1 0 48 h-20" fill="none" stroke="#8E9A98" stroke-width="4"/>
+            </g>
+            <!-- sublimated half, clipped to right side -->
+            <g clip-path="url(#rightHalf)">
+              <path d="M55 40 h130 v100 a65 65 0 0 1 -130 0 z" fill="#173238" stroke="none"/>
+              <path d="M55 40 h130 v100 a65 65 0 0 1 -130 0 z" fill="none" stroke="#F2A93B" stroke-width="4"/>
+              <path d="M185 70 h20 a24 24 0 0 1 0 48 h-20" fill="none" stroke="#F2A93B" stroke-width="4"/>
+              <circle cx="150" cy="95" r="22" fill="#D6336C"/>
+              <circle cx="150" cy="95" r="22" fill="none" stroke="#12A6B0" stroke-width="3" stroke-dasharray="4 5"/>
+            </g>
+            <line x1="120" y1="30" x2="120" y2="215" stroke="#F4EEE1" stroke-width="1" stroke-opacity=".25" stroke-dasharray="3 6"/>
+          </svg>
+          <span class="split-label split-label--left">blanco</span>
+          <span class="split-label split-label--right">sublimado</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== CATEGORÍAS ===== -->
+  <section class="categorias" id="categorias">
+    <div class="wrap">
+      <h2 class="section-title">Líneas de producto</h2>
+      <div class="cat-strip">
+
+        <button class="cat-card" data-filter="papeleria" style="--tag:#12A6B0">
+          <svg viewBox="0 0 48 48" class="cat-icon"><path d="M12 7h18l7 7v27H12z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M30 7v8h7M18 23h13M18 29h13M18 35h8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+          <span class="cat-name">Papelería</span>
+        </button>
+
+        <button class="cat-card" data-filter="insumo" style="--tag:#D6336C">
+          <svg viewBox="0 0 48 48" class="cat-icon"><rect x="10" y="8" width="20" height="32" rx="2" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M30 14h8v22a4 4 0 0 1-8 0z" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>
+          <span class="cat-name">Sublimación</span>
+        </button>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== PRODUCTOS ===== -->
+  <section class="productos" id="productos">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 class="section-title">Catálogo</h2>
+        <div class="filter-bar" id="filterBar">
+          <button class="chip is-active" data-filter="todos">Todos</button>
+          <button class="chip" data-filter="papeleria">Papelería</button>
+          <button class="chip" data-filter="insumo">Sublimación</button>
+        </div>
+      </div>
+
+      <div class="product-grid" id="productGrid"><!-- generado por JS --></div>
+    </div>
+  </section>
+
+  <!-- ===== PROCESO ===== -->
+  <section class="proceso" id="proceso">
+    <div class="wrap">
+      <h2 class="section-title section-title--light">Cómo sublimamos</h2>
+      <ol class="steps">
+        <li class="step">
+          <span class="step-num">1</span>
+          <h3>Elegís el blanco</h3>
+          <p>Taza, remera, plato, llavero o el producto en blanco que necesites imprimir.</p>
+        </li>
+        <li class="step">
+          <span class="step-num">2</span>
+          <h3>Subís tu diseño</h3>
+          <p>Nos mandás el arte por WhatsApp o lo armamos juntos si estás empezando.</p>
+        </li>
+        <li class="step">
+          <span class="step-num">3</span>
+          <h3>Prensado con calor</h3>
+          <p>La tinta pasa de papel a sólido y se funde en el material con presión y temperatura.</p>
+        </li>
+        <li class="step">
+          <span class="step-num">4</span>
+          <h3>Color permanente</h3>
+          <p>El diseño queda integrado en el objeto: no se despega ni se lava.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ===== POR QUÉ ELEGIRNOS ===== -->
+  <section class="porque">
+    <div class="wrap porque-inner">
+      <div class="porque-item">
+        <h3>Stock permanente</h3>
+        <p>Blancos e insumos disponibles todo el mes, sin esperar importación.</p>
+      </div>
+      <div class="porque-item">
+        <h3>Asesoramos el diseño</h3>
+        <p>Te decimos qué tamaño y resolución necesita tu arte antes de imprimir.</p>
+      </div>
+      <div class="porque-item">
+        <h3>Retiro en Resistencia</h3>
+        <p>Coordinamos entrega en el día o envío a todo Chaco y alrededores.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== CONTACTO ===== -->
+  <section class="contacto" id="contacto">
+    <div class="wrap contacto-inner">
+      <div>
+        <h2 class="section-title">Hablemos de tu proyecto</h2>
+        <p class="contacto-sub">Contanos qué querés sublimar y te respondemos con precio y disponibilidad.</p>
+        <ul class="contacto-list">
+          <li>📍 Resistencia, Chaco, Argentina</li>
+          <li>💬 <a href="https://wa.me/5493624941616" target="_blank" rel="noopener">WhatsApp: 3624-941616</a></li>
+          <li>📷 <a href="https://instagram.com/sublimacionmz" target="_blank" rel="noopener">@sublimacionmz</a></li>
+        </ul>
+      </div>
+
+      <form class="newsletter" id="newsletterForm" novalidate>
+        <label for="newsletterEmail">Recibí novedades y ofertas</label>
+        <div class="newsletter-row">
+          <input type="email" id="newsletterEmail" placeholder="tu@email.com" required>
+          <button type="submit" class="btn btn-primary">Sumarme</button>
+        </div>
+        <p class="form-msg" id="formMsg" role="status"></p>
+      </form>
+    </div>
+  </section>
+
+</main>
+
+<!-- ===== FOOTER ===== -->
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <span>© <span id="year"></span> MZ Sublimaciones — Resistencia, Chaco</span>
+    <span>Hecho para quienes convierten un blanco en algo propio.</span>
+  </div>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<!-- ===== MODAL DE REGISTRO / LOGIN ===== -->
+<div class="modal-overlay" id="registerOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="registerTitle">
+    <button class="modal-close" id="registerClose" aria-label="Cerrar">✕</button>
+    <h2 id="registerTitle">Creá tu cuenta</h2>
+    <p class="modal-sub" id="registerSub">Guardá tus datos y accedé más rápido la próxima vez.</p>
+    <form id="registerForm" novalidate>
+      <div id="nombreGroup">
+        <label for="regNombre">Nombre y apellido</label>
+        <input type="text" id="regNombre" autocomplete="name">
+      </div>
+
+      <label for="regEmail">Email</label>
+      <input type="email" id="regEmail" autocomplete="email" required>
+
+      <label for="regPass">Contraseña</label>
+      <input type="password" id="regPass" autocomplete="current-password" minlength="6" required>
+
+      <p class="modal-msg" id="registerMsg" role="status"></p>
+      <button type="submit" class="btn btn-primary modal-submit" id="registerSubmitBtn">Crear cuenta</button>
+      <p class="modal-switch" id="switchAuthText">¿Ya tenés cuenta? <a href="#" id="switchAuthMode">Iniciar sesión</a></p>
+    </form>
+  </div>
+</div>
+
+<!-- ===== MODAL DETALLE DE PRODUCTO ===== -->
+<div class="modal-overlay" id="productOverlay" hidden>
+  <div class="modal modal--product" role="dialog" aria-modal="true" aria-labelledby="productTitle">
+    <button class="modal-close" id="productClose" aria-label="Cerrar">✕</button>
+
+    <div class="product-detail">
+      <div class="product-detail-visual" id="productDetailVisual"><!-- icono grande, JS --></div>
+
+      <div class="product-detail-info">
+        <span class="product-cat-tag" id="productDetailCat"></span>
+        <h2 id="productTitle"></h2>
+        <p id="productDetailDesc"></p>
+        <p class="product-detail-price" id="productDetailPrice"></p>
+
+        <form id="productForm" class="product-form" novalidate>
+          <label for="productNotas">Notas para tu pedido (opcional)</label>
+          <textarea id="productNotas" rows="2" placeholder="Ej: quiero el logo en la parte de atrás, en negro"></textarea>
+
+          <p class="modal-msg" id="productFormMsg" role="status"></p>
+          <button type="submit" class="btn btn-primary product-form-submit">Agregar al carrito</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PANEL DE CARRITO ===== -->
+<div class="cart-overlay" id="cartOverlay" hidden>
+  <aside class="cart-panel" role="dialog" aria-modal="true" aria-labelledby="cartPanelTitle">
+    <div class="cart-panel-head">
+      <h2 id="cartPanelTitle">Tu carrito</h2>
+      <button class="modal-close" id="cartClose" aria-label="Cerrar carrito">✕</button>
+    </div>
+
+    <div class="cart-items" id="cartItemsList"><!-- generado por JS --></div>
+
+    <div class="cart-panel-footer">
+      <div class="cart-total-row">
+        <span>Total</span>
+        <span id="cartTotal">$0</span>
+      </div>
+      <button type="button" class="btn btn-primary cart-checkout-btn" id="cartCheckoutBtn">Hacer pedido</button>
+      <p class="cart-note">Al hacer el pedido te pedimos tus datos y te llevamos a WhatsApp con el resumen listo para confirmar precio final, pago y entrega.</p>
+    </div>
+  </aside>
+</div>
+
+<!-- ===== MODAL DE DATOS DEL CLIENTE / PEDIDO ===== -->
+<div class="modal-overlay" id="orderOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="orderTitle">
+    <button class="modal-close" id="orderClose" aria-label="Cerrar">✕</button>
+    <h2 id="orderTitle">Completá tus datos</h2>
+    <p class="modal-sub">Con esto armamos tu pedido y te llevamos a WhatsApp para confirmar precio final, forma de pago y entrega.</p>
+
+    <div class="order-summary" id="orderSummary"><!-- resumen del carrito, JS --></div>
+
+    <form id="orderForm" class="product-form" novalidate>
+      <label for="orderNombre">Nombre y apellido</label>
+      <input type="text" id="orderNombre" autocomplete="name" required>
+
+      <label for="orderTelefono">Teléfono / WhatsApp</label>
+      <input type="tel" id="orderTelefono" autocomplete="tel" required placeholder="Ej: 3624 000000">
+
+      <label for="orderEmail">Email (opcional)</label>
+      <input type="email" id="orderEmail" autocomplete="email">
+
+      <label for="orderEntrega">Forma de entrega</label>
+      <select id="orderEntrega">
+        <option value="retiro">Retiro en Resistencia</option>
+        <option value="envio">Envío a domicilio</option>
+      </select>
+
+      <div id="orderDireccionGroup" hidden>
+        <label for="orderDireccion">Dirección de envío</label>
+        <input type="text" id="orderDireccion" placeholder="Calle, número, localidad">
+      </div>
+
+      <label for="orderNotas">Notas para tu pedido (opcional)</label>
+      <textarea id="orderNotas" rows="2" placeholder="Horarios, aclaraciones, etc."></textarea>
+
+      <p class="modal-msg" id="orderMsg" role="status"></p>
+      <button type="submit" class="btn btn-primary product-form-submit" id="orderSubmitBtn">Enviar pedido por WhatsApp</button>
+    </form>
+  </div>
+</div>
+
+<script th:src="@{/js/script.js}" src="../../static/js/script.js"></script>
+</body>
+</html>

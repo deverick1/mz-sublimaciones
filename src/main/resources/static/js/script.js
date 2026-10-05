@@ -8,21 +8,13 @@
   /* ---------- datos de productos (desde el backend) ---------- */
 
   const CATEGORY_LABELS = {
-    tazas: 'Tazas',
-    textil: 'Textil',
-    hogar: 'Hogar',
-    accesorios: 'Accesorios',
-    insumos: 'Insumos',
-    prensas: 'Prensas'
+    papeleria: 'Papelería',
+    insumo: 'Sublimación'
   };
 
   const CATEGORY_COLORS = {
-    tazas: '#12A6B0',
-    textil: '#D6336C',
-    hogar: '#F2A93B',
-    accesorios: '#12A6B0',
-    insumos: '#D6336C',
-    prensas: '#F2A93B'
+    papeleria: '#12A6B0',
+    insumo: '#D6336C'
   };
 
   const ICONS = {
@@ -33,33 +25,6 @@
     paper: '<svg viewBox="0 0 48 48" fill="none" stroke="#F4EEE1" stroke-width="2.5"><rect x="10" y="8" width="20" height="32" rx="2"/><path d="M30 14h8v22a4 4 0 0 1-8 0z"/></svg>',
     press: '<svg viewBox="0 0 48 48" fill="none" stroke="#F4EEE1" stroke-width="2.5"><rect x="8" y="10" width="32" height="8" rx="1.5"/><path d="M24 22v10M18 32h12" stroke-linecap="round"/><rect x="10" y="34" width="28" height="6" rx="1.5"/></svg>'
   };
-
-  const DESIGN_EXAMPLES = [
-    {
-      id: 'd1',
-      label: 'Clásico',
-      swatch: '#12A6B0',
-      emoji: '🎨'
-    },
-    {
-      id: 'd2',
-      label: 'Foto/mascota',
-      swatch: '#D6336C',
-      emoji: '🐾'
-    },
-    {
-      id: 'd3',
-      label: 'Logo empresa',
-      swatch: '#F2A93B',
-      emoji: '🏷️'
-    },
-    {
-      id: 'd4',
-      label: 'Frase/nombre',
-      swatch: '#8E9A98',
-      emoji: '✍️'
-    }
-  ];
 
   /* ---------- constante de contacto ---------- */
 
@@ -72,6 +37,15 @@
       .replace(/&/g, '&amp;')
       .replace(/"/g, '&quot;')
       .replace(/</g, '&lt;');
+  }
+
+  function escapeHtml(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
   /* La foto la sube el admin en el panel; si el producto no tiene,
@@ -95,39 +69,18 @@
   }
 
   function normalizeCategory(cat) {
-    const value = String(cat || '').trim().toLowerCase();
-    const map = {
-      tazas: 'tazas',
-      taza: 'tazas',
-      textil: 'textil',
-      remera: 'textil',
-      remeras: 'textil',
-      hogar: 'hogar',
-      platos: 'hogar',
-      plato: 'hogar',
-      accesorios: 'accesorios',
-      llavero: 'accesorios',
-      llaveros: 'accesorios',
-      insumos: 'insumos',
-      papel: 'insumos',
-      tinta: 'insumos',
-      prensas: 'prensas',
-      prensa: 'prensas'
-    };
+    const value = String(cat || '')
+      .trim()
+      .toLocaleLowerCase('es')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
 
-    return map[value] || 'insumos';
+    return value === 'papeleria' ? 'papeleria' : 'insumo';
   }
 
   function toProductCardModel(product) {
     const category = normalizeCategory(product.categoria);
-    const iconKey = {
-      tazas: 'mug',
-      textil: 'shirt',
-      hogar: 'plate',
-      accesorios: 'keychain',
-      insumos: 'paper',
-      prensas: 'press'
-    }[category] || 'paper';
+    const iconKey = 'paper';
 
     return {
       id: Number(product.id),
@@ -168,7 +121,12 @@
     }
 
     grid.innerHTML = list.map((p) => `
-      <article class="product-card">
+      <article
+        class="product-card"
+        data-id="${p.id}"
+        tabindex="0"
+        aria-label="Ver detalle de ${escapeAttr(p.name)}"
+      >
         <div class="product-icon-wrap">${productVisual(p)}</div>
 
         <span
@@ -186,10 +144,11 @@
           <span class="product-price">${money(p.price)}</span>
 
           <button
+            type="button"
             class="add-btn"
             data-id="${p.id}"
           >
-            Ver detalle
+            Agregar al carrito
           </button>
         </div>
       </article>
@@ -260,45 +219,11 @@
   const productTitleEl = document.getElementById('productTitle');
   const productDetailDesc = document.getElementById('productDetailDesc');
   const productDetailPrice = document.getElementById('productDetailPrice');
-  const designGallery = document.getElementById('designGallery');
   const productForm = document.getElementById('productForm');
   const productFormMsg = document.getElementById('productFormMsg');
-  const designUpload = document.getElementById('designUpload');
-  const designPreview = document.getElementById('designPreview');
-  const designPreviewImg = document.getElementById('designPreviewImg');
-  const designPreviewFileName = document.getElementById('designPreviewFileName');
-  const designPreviewRemove = document.getElementById('designPreviewRemove');
-  const productQty = document.getElementById('productQty');
   const productNotas = document.getElementById('productNotas');
 
   let currentProduct = null;
-  let selectedDesignId = null;
-  let uploadedDesignDataUrl = null;
-  let uploadedDesignFile = null; // { name, isZip }
-
-  function renderDesignGallery() {
-    designGallery.innerHTML = DESIGN_EXAMPLES.map((d) => `
-      <button
-        type="button"
-        class="design-swatch"
-        data-design="${d.id}"
-        style="background:${d.swatch}"
-        title="${d.label}"
-      >
-        ${d.emoji}
-      </button>
-    `).join('');
-  }
-
-  function resetDesignUpload() {
-    uploadedDesignDataUrl = null;
-    uploadedDesignFile = null;
-    designUpload.value = '';
-    designPreview.hidden = true;
-    designPreview.classList.remove('is-file');
-    designPreviewImg.src = '';
-    designPreviewFileName.textContent = '';
-  }
 
   function openProductDetail(id) {
     const product = catalogProducts.find((p) => p.id === id);
@@ -306,7 +231,6 @@
     if (!product) return;
 
     currentProduct = product;
-    selectedDesignId = null;
 
     productDetailVisual.innerHTML = productVisual(product);
 
@@ -324,15 +248,8 @@
     productDetailPrice.textContent =
       money(product.price);
 
-    renderDesignGallery();
-
     productForm.reset();
-
-    productQty.value = 1;
-
     productFormMsg.textContent = '';
-
-    resetDesignUpload();
 
     productOverlay.hidden = false;
   }
@@ -362,94 +279,51 @@
     }
   });
 
+  function addProductDirectly(id) {
+    const product = catalogProducts.find((item) => item.id === id);
+
+    if (!product) return;
+
+    addToCart({
+      cartItemId: `${product.id}-${Date.now()}`,
+      productId: product.id,
+      nombre: product.name,
+      precio: product.price,
+      icon: product.icon,
+      cantidad: 1,
+      notas: '',
+      unidades: [{ archivo: null, notas: '' }]
+    });
+
+    showToast(`Se agregó ${product.name} al carrito`);
+  }
+
   grid.addEventListener('click', (e) => {
-    const btn = e.target.closest('.add-btn');
+    const addButton = e.target.closest('.add-btn');
 
-    if (!btn) return;
-
-    openProductDetail(
-      Number(btn.dataset.id)
-    );
-  });
-
-  designGallery.addEventListener('click', (e) => {
-    const swatch =
-      e.target.closest('.design-swatch');
-
-    if (!swatch) return;
-
-    selectedDesignId =
-      swatch.dataset.design;
-
-    designGallery
-      .querySelectorAll('.design-swatch')
-      .forEach((s) => {
-        s.classList.toggle(
-          'is-selected',
-          s === swatch
-        );
-      });
-
-    // si había un archivo propio cargado, al elegir un diseño de ejemplo lo descartamos
-    resetDesignUpload();
-  });
-
-  designUpload.addEventListener('change', () => {
-    const file = designUpload.files[0];
-
-    if (!file) return;
-
-    const isZip =
-      /\.zip$/i.test(file.name) ||
-      file.type === 'application/zip' ||
-      file.type === 'application/x-zip-compressed' ||
-      file.type === 'application/octet-stream' && /\.zip$/i.test(file.name);
-
-    selectedDesignId = null;
-
-    designGallery
-      .querySelectorAll('.design-swatch')
-      .forEach((s) => {
-        s.classList.remove('is-selected');
-      });
-
-    if (isZip) {
-      // varios diseños comprimidos: no hay preview visual, mostramos el nombre del archivo
-      uploadedDesignDataUrl = null;
-      uploadedDesignFile = { name: file.name, isZip: true };
-
-      designPreviewImg.src = '';
-      designPreviewFileName.textContent = `🗜️ ${file.name}`;
-      designPreview.classList.add('is-file');
-      designPreview.hidden = false;
-
+    if (addButton) {
+      e.stopPropagation();
+      addProductDirectly(Number(addButton.dataset.id));
       return;
     }
 
-    const reader = new FileReader();
+    const card = e.target.closest('.product-card');
 
-    reader.onload = () => {
-      uploadedDesignDataUrl =
-        reader.result;
-
-      uploadedDesignFile = { name: file.name, isZip: false };
-
-      designPreviewImg.src =
-        uploadedDesignDataUrl;
-
-      designPreview.classList.remove('is-file');
-      designPreview.hidden = false;
-    };
-
-    reader.readAsDataURL(file);
+    if (card) {
+      openProductDetail(Number(card.dataset.id));
+    }
   });
 
-  designPreviewRemove.addEventListener(
-    'click',
-    () => {
-      resetDesignUpload();
+  grid.addEventListener('keydown', (e) => {
+    const card = e.target.closest('.product-card');
+
+    if (!card || e.target !== card) return;
+
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      openProductDetail(Number(card.dataset.id));
     }
-  );
+  });
 
   productForm.addEventListener(
     'submit',
@@ -458,28 +332,9 @@
 
       if (!currentProduct) return;
 
-      const qty = Math.max(
-        1,
-        Number(productQty.value) || 1
-      );
-
+      const addedProductName = currentProduct.name;
       const notas =
         productNotas.value.trim();
-
-      const diseñoElegido =
-        DESIGN_EXAMPLES.find(
-          (d) => d.id === selectedDesignId
-        );
-
-      let diseñoLabel = '';
-
-      if (diseñoElegido) {
-        diseñoLabel = diseñoElegido.label;
-      } else if (uploadedDesignFile) {
-        diseñoLabel = uploadedDesignFile.isZip
-          ? `Archivo subido: ${uploadedDesignFile.name}`
-          : 'Diseño propio (imagen)';
-      }
 
       addToCart({
         cartItemId:
@@ -497,17 +352,10 @@
         icon:
           currentProduct.icon,
 
-        cantidad:
-          qty,
+        cantidad: 1,
 
         notas,
-
-        diseñoLabel,
-
-        diseñoImg:
-          (uploadedDesignFile && !uploadedDesignFile.isZip)
-            ? uploadedDesignDataUrl
-            : null
+        unidades: [{ archivo: null, notas: '' }]
       });
 
       closeProductDetail();
@@ -515,7 +363,7 @@
       openCart();
 
       showToast(
-        `${currentProduct.name} agregada al carrito`
+        `${addedProductName} agregada al carrito`
       );
     }
   );
@@ -546,6 +394,9 @@
   let cartItems = [];
 
   function addToCart(item) {
+    item.unidades = Array.from({ length: item.cantidad }, (_, index) =>
+      item.unidades?.[index] || { archivo: null, notas: '' }
+    );
     cartItems.push(item);
     renderCart();
   }
@@ -590,43 +441,52 @@
       cartItems.map((i) => `
         <div class="cart-item">
 
-          ${
-            i.diseñoImg
-              ? `
-                <img
-                  class="cart-item-thumb"
-                  src="${i.diseñoImg}"
-                  alt="Diseño de ${i.nombre}"
-                >
-              `
-              : `
-                <div class="cart-item-thumb">
-                  ${ICONS[i.icon] || ''}
-                </div>
-              `
-          }
+          <div class="cart-item-thumb">
+            ${ICONS[i.icon] || ''}
+          </div>
 
           <div class="cart-item-info">
 
-            <h4>${i.nombre}</h4>
+            <h4>${escapeHtml(i.nombre)}</h4>
 
-            <p>
-              Cantidad: ${i.cantidad}
-              · ${money(i.precio)} c/u
-            </p>
-
-            ${
-              i.diseñoLabel
-                ? `<p>Diseño: ${i.diseñoLabel}</p>`
-                : ''
-            }
+            <p>${money(i.precio)} c/u</p>
 
             ${
               i.notas
-                ? `<p>Nota: ${i.notas}</p>`
+                ? `<p>Nota: ${escapeHtml(i.notas)}</p>`
                 : ''
             }
 
+          </div>
+
+          <label class="cart-item-quantity">
+            <span>Cantidad</span>
+            <input
+              type="number"
+              min="1"
+              step="1"
+              value="${i.cantidad}"
+              data-cart-quantity="${i.cartItemId}"
+              aria-label="Cantidad de ${escapeAttr(i.nombre)}"
+            >
+          </label>
+
+          <div class="cart-item-designs">
+            <p class="cart-item-designs-title">Diseño por unidad (opcional)</p>
+            ${i.unidades.slice(0, 20).map((unidad, index) => `
+              <label class="cart-unit-design">
+                <span>Unidad ${index + 1}</span>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg"
+                  data-unit-design="${i.cartItemId}:${index}"
+                  aria-label="Diseño para ${escapeAttr(i.nombre)}, unidad ${index + 1}"
+                >
+                <small>${unidad.archivo ? escapeHtml(unidad.archivo.name) : 'Sin archivo seleccionado'}</small>
+              </label>
+            `).join('')}
+            ${i.cantidad > 20 ? '<small>Por pedido se permiten diseños para un máximo de 20 unidades.</small>' : ''}
+            <small>PNG o JPEG, máximo 5 MB por imagen. Se conservan hasta 7 días desde el inicio de producción.</small>
           </div>
 
           <button
@@ -681,6 +541,69 @@
   );
 
   cartItemsList.addEventListener(
+    'change',
+    (e) => {
+      const quantityInput = e.target.closest('[data-cart-quantity]');
+
+      if (!quantityInput) return;
+
+      const item = cartItems.find(
+        (cartItem) => cartItem.cartItemId === quantityInput.dataset.cartQuantity
+      );
+
+      if (!item) return;
+
+      item.cantidad = Math.max(1, Math.floor(Number(quantityInput.value) || 1));
+      item.unidades = Array.from({ length: item.cantidad }, (_, index) =>
+        item.unidades[index] || { archivo: null, notas: '' }
+      );
+      renderCart();
+    }
+  );
+
+  cartItemsList.addEventListener('change', (e) => {
+    const input = e.target.closest('[data-unit-design]');
+    if (!input) return;
+    const divider = input.dataset.unitDesign.lastIndexOf(':');
+    const cartItemId = input.dataset.unitDesign.slice(0, divider);
+    const unitIndex = Number(input.dataset.unitDesign.slice(divider + 1));
+    const item = cartItems.find((cartItem) => cartItem.cartItemId === cartItemId);
+    if (!item || !Number.isInteger(unitIndex) || !item.unidades[unitIndex]) return;
+
+    const archivo = input.files?.[0] || null;
+    if (archivo && archivo.size > 5 * 1024 * 1024) {
+      input.value = '';
+      showToast('Cada diseño debe pesar como máximo 5 MB.');
+      return;
+    }
+    if (archivo && !['image/png', 'image/jpeg'].includes(archivo.type)) {
+      input.value = '';
+      showToast('Adjuntá una imagen PNG o JPEG.');
+      return;
+    }
+    if (archivo) {
+      const archivosActuales = cartItems.flatMap((cartItem) =>
+        cartItem.unidades.map((unit) => unit.archivo).filter(Boolean)
+      );
+      const totalAdjuntos = archivosActuales.length;
+      if (totalAdjuntos - (item.unidades[unitIndex].archivo ? 1 : 0) >= 20) {
+        input.value = '';
+        showToast('Se permiten hasta 20 diseños por pedido.');
+        return;
+      }
+      const pesoTotal = archivosActuales.reduce((total, file) => total + file.size, 0)
+        - (item.unidades[unitIndex].archivo?.size || 0) + archivo.size;
+      if (pesoTotal > 20 * 1024 * 1024) {
+        input.value = '';
+        showToast('Los diseños no pueden superar 20 MB en total.');
+        return;
+      }
+    }
+    item.unidades[unitIndex].archivo = archivo;
+    renderCart();
+  });
+
+  cartItemsList.addEventListener(
     'click',
     (e) => {
       const btn =
@@ -712,8 +635,10 @@
       <ul class="order-summary-list">
         ${cartItems.map((i) => `
           <li>
-            ${i.cantidad} × ${i.nombre} — ${money(i.cantidad * i.precio)}
-            ${i.diseñoLabel ? `<span>Diseño: ${i.diseñoLabel}</span>` : ''}
+            ${i.cantidad} × ${escapeHtml(i.nombre)} — ${money(i.cantidad * i.precio)}
+            ${i.unidades.some((unit) => unit.archivo)
+              ? `<small> · ${i.unidades.filter((unit) => unit.archivo).length} diseño(s) adjunto(s)</small>`
+              : ''}
           </li>
         `).join('')}
       </ul>
@@ -764,7 +689,7 @@
     openOrderForm
   );
 
-  orderForm.addEventListener('submit', (e) => {
+  orderForm.addEventListener('submit', async (e) => {
     e.preventDefault();
 
     const nombre = document.getElementById('orderNombre').value.trim();
@@ -787,51 +712,83 @@
     }
 
     orderSubmitBtn.disabled = true;
+    const whatsappWindow = window.open('', '_blank');
 
-    const lineas = cartItems.map((i) => {
-      let linea = `• ${i.cantidad} x ${i.nombre} — ${money(i.cantidad * i.precio)}`;
+    try {
+      const archivos = [];
+      const items = cartItems.map((item) => ({
+        productoId: item.productId,
+        cantidad: item.cantidad,
+        notas: item.notas,
+        unidades: item.unidades.map((unit) => {
+          const disenoArchivoIndex = unit.archivo ? archivos.push(unit.archivo) - 1 : null;
+          return { disenoArchivoIndex, notas: unit.notas };
+        })
+      }));
+      const formData = new FormData();
+      formData.append('pedido', new Blob([JSON.stringify({
+        nombre,
+        telefono,
+        email,
+        formaEntrega: entrega,
+        direccionEntrega: direccion,
+        notas,
+        items
+      })], { type: 'application/json' }));
+      archivos.forEach((archivo) => formData.append('disenos', archivo, archivo.name));
 
-      if (i.diseñoLabel) linea += ` (Diseño: ${i.diseñoLabel})`;
-      if (i.notas) linea += ` [Nota: ${i.notas}]`;
+      const response = await fetch('/api/publico/pedidos', {
+        method: 'POST',
+        body: formData
+      });
 
-      return linea;
-    }).join('\n');
+      const pedido = await response.json();
 
-    const mensaje =
-      `Hola! Quiero hacer este pedido:\n\n` +
-      lineas +
-      `\n\nTotal estimado: ${money(cartTotal())}\n\n` +
-      `Mis datos:\n` +
-      `Nombre: ${nombre}\n` +
-      `Teléfono: ${telefono}\n` +
-      (email ? `Email: ${email}\n` : '') +
-      `Entrega: ${entrega === 'envio' ? 'Envío a domicilio' : 'Retiro en Resistencia'}\n` +
-      (entrega === 'envio' ? `Dirección: ${direccion}\n` : '') +
-      (notas ? `Notas: ${notas}\n` : '') +
-      (
-        cartItems.some((i) => i.diseñoLabel && /^Archivo subido/.test(i.diseñoLabel))
-          ? `\n(Voy a mandar el/los archivo/s de diseño acá mismo por WhatsApp)`
-          : ''
-      );
+      if (!response.ok) {
+        throw new Error(pedido.error || 'No se pudo registrar el pedido.');
+      }
 
-    const whatsappUrl =
-      `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(mensaje)}`;
+      const lineas = cartItems.map((item) => {
+        let linea = `• ${item.cantidad} x ${item.nombre} — ${money(item.cantidad * item.precio)}`;
+        if (item.notas) linea += ` [Nota: ${item.notas}]`;
+        return linea;
+      }).join('\n');
 
-    // TODO backend: acá se puede reemplazar/sumar un POST real a algo como
-    // /api/pedidos con { cliente: { nombre, telefono, email, entrega, direccion },
-    // items: cartItems, notas, total: cartTotal() } para guardar el pedido en el sistema.
+      const mensaje =
+        `Hola! Quiero confirmar el pedido #${pedido.pedidoId}:\n\n` +
+        lineas +
+        `\n\nTotal estimado: ${money(pedido.total)}\n\n` +
+        `Mis datos:\n` +
+        `Nombre: ${nombre}\n` +
+        `Teléfono: ${telefono}\n` +
+        (email ? `Email: ${email}\n` : '') +
+        `Entrega: ${entrega === 'envio' ? 'Envío a domicilio' : 'Retiro en Resistencia'}\n` +
+        (entrega === 'envio' ? `Dirección: ${direccion}\n` : '') +
+        (notas ? `Notas: ${notas}\n` : '');
+      const whatsappUrl =
+        `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(mensaje)}`;
 
-    window.open(whatsappUrl, '_blank', 'noopener');
+      if (whatsappWindow) {
+        whatsappWindow.location.href = whatsappUrl;
+      } else {
+        window.location.href = whatsappUrl;
+      }
 
-    orderMsg.style.color = '#12A6B0';
-    orderMsg.textContent = '¡Pedido armado! Te llevamos a WhatsApp para confirmarlo.';
+      orderMsg.style.color = '#12A6B0';
+      orderMsg.textContent = `Pedido #${pedido.pedidoId} registrado. Te llevamos a WhatsApp para confirmarlo.`;
 
-    cartItems = [];
-    renderCart();
-
-    orderSubmitBtn.disabled = false;
-
-    setTimeout(closeOrderForm, 900);
+      cartItems = [];
+      renderCart();
+      setTimeout(closeOrderForm, 900);
+    } catch (error) {
+      if (whatsappWindow) {
+        whatsappWindow.close();
+      }
+      orderMsg.style.color = '#D6336C';
+      orderMsg.textContent = error.message || 'No se pudo registrar el pedido. Intentá nuevamente.';
+    } finally {
+      orderSubmitBtn.disabled = false;
+    }
   });
 
   renderCart();
@@ -1637,12 +1594,18 @@
                 : ''
             }
 
-            <a
-              href="/perfil"
-              class="user-menu-item"
-            >
-              👤 Mi perfil
-            </a>
+            ${
+              user.rol === 'CLIENTE'
+                ? `
+                  <a
+                    href="/perfil"
+                    class="user-menu-item"
+                  >
+                    👤 Mi perfil
+                  </a>
+                `
+                : ''
+            }
 
             <button
               type="button"

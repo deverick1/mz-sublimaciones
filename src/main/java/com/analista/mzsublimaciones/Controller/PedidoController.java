@@ -5,13 +5,18 @@ import com.analista.mzsublimaciones.Model.Insumo;
 import com.analista.mzsublimaciones.Model.Pedido;
 import com.analista.mzsublimaciones.Repository.ClienteRepository;
 import com.analista.mzsublimaciones.Repository.InsumoRepository;
-import com.analista.mzsublimaciones.Repository.PagoRepository;
 import com.analista.mzsublimaciones.Repository.PedidoRepository;
+import com.analista.mzsublimaciones.Service.PedidoService;
+import com.analista.mzsublimaciones.Service.DisenoService;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @RestController
@@ -19,17 +24,25 @@ import java.util.Optional;
 @CrossOrigin(origins = "*")
 public class PedidoController {
 
-    @Autowired
-    private PedidoRepository pedidoRepository;
+    private final PedidoRepository pedidoRepository;
+    private final ClienteRepository clienteRepository;
+    private final InsumoRepository insumoRepository;
+    private final PedidoService pedidoService;
+    private final DisenoService disenoService;
 
-    @Autowired
-    private ClienteRepository clienteRepository;
-
-    @Autowired
-    private InsumoRepository insumoRepository;
-
-    @Autowired
-    private PagoRepository pagoRepository;
+    public PedidoController(
+            PedidoRepository pedidoRepository,
+            ClienteRepository clienteRepository,
+            InsumoRepository insumoRepository,
+            PedidoService pedidoService,
+            DisenoService disenoService
+    ) {
+        this.pedidoRepository = pedidoRepository;
+        this.clienteRepository = clienteRepository;
+        this.insumoRepository = insumoRepository;
+        this.pedidoService = pedidoService;
+        this.disenoService = disenoService;
+    }
 
     // Listar todos los pedidos
     @GetMapping
@@ -43,10 +56,53 @@ public class PedidoController {
         return pedidoRepository.findById(id);
     }
 
+    @PostMapping("/{id}/confirmar")
+    public Pedido confirmarPedido(@PathVariable Integer id) {
+        return pedidoService.confirmar(id);
+    }
+
+    @PostMapping("/{id}/cancelar")
+    public Pedido cancelarPedido(@PathVariable Integer id) {
+        return pedidoService.cancelar(id);
+    }
+
+    @PostMapping("/{id}/terminar")
+    public Pedido terminarPedido(@PathVariable Integer id) {
+        return pedidoService.marcarTerminado(id);
+    }
+
+    @PostMapping("/{id}/entregar")
+    public Pedido entregarPedido(@PathVariable Integer id) {
+        return pedidoService.marcarEntregado(id);
+    }
+
+    @GetMapping("/{pedidoId}/items/{itemId}/disenos/{disenoId}")
+    public ResponseEntity<byte[]> obtenerDiseno(
+            @PathVariable int pedidoId,
+            @PathVariable int itemId,
+            @PathVariable int disenoId
+    ) {
+        DisenoService.ArchivoAlmacenado archivo = disenoService.leerDiseno(pedidoId, itemId, disenoId);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(archivo.tipoContenido()))
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + archivo.nombreArchivo() + "\"")
+                .body(archivo.contenido());
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<Map<String, String>> manejarErrorDePedido(ResponseStatusException exception) {
+        return ResponseEntity.status(exception.getStatusCode())
+                .body(Map.of("error", exception.getReason() == null
+                        ? "No se pudo actualizar el pedido."
+                        : exception.getReason()));
+    }
+
     // Crear un pedido
     @PostMapping
     public Pedido guardarPedido(@RequestBody Pedido pedido) {
         vincularClienteYProducto(pedido);
+        pedido.setEstado("pendiente");
+        pedido.setFotoDiseno(null);
         return pedidoRepository.save(pedido);
     }
 
@@ -56,54 +112,26 @@ public class PedidoController {
             @PathVariable Integer id,
             @RequestBody Pedido pedidoActualizado) {
 
-        Pedido pedido = pedidoRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Pedido no encontrado"));
-
         vincularClienteYProducto(pedidoActualizado);
-
-        pedido.setCliente(pedidoActualizado.getCliente());
-        pedido.setProducto(pedidoActualizado.getProducto());
-        pedido.setDetalle(pedidoActualizado.getDetalle());
-        pedido.setCantidad(pedidoActualizado.getCantidad());
-        pedido.setFechaEntrega(pedidoActualizado.getFechaEntrega());
-        pedido.setMonto(pedidoActualizado.getMonto());
-        pedido.setEstado(pedidoActualizado.getEstado());
-        pedido.setPagado(pedidoActualizado.isPagado());
-        pedido.setFotoDiseno(pedidoActualizado.getFotoDiseno());
-
-        return pedidoRepository.save(pedido);
+        return pedidoService.actualizarDatos(
+                id,
+                pedidoActualizado,
+                pedidoActualizado.getCliente(),
+                pedidoActualizado.getProducto()
+        );
     }
 
     // Eliminar un pedido
     @DeleteMapping("/{id}")
     public String eliminarPedido(@PathVariable Integer id) {
-
-        Pedido pedido = pedidoRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Pedido no encontrado"));
-
-        pagoRepository.findByPedidoId(id).forEach(pago -> {
-            pago.setPedido(null);
-            pagoRepository.save(pago);
-        });
-
-        pedidoRepository.delete(pedido);
-
+        pedidoService.eliminar(id);
         return "Pedido eliminado correctamente";
     }
 
     // Vaciar todos los pedidos
     @DeleteMapping
     public String vaciarPedidos() {
-
-        pagoRepository.findAll().forEach(pago -> {
-            if (pago.getPedido() != null) {
-                pago.setPedido(null);
-                pagoRepository.save(pago);
-            }
-        });
-
-        pedidoRepository.deleteAll();
-
+        pedidoService.eliminarTodos();
         return "Todos los pedidos fueron eliminados";
     }
 

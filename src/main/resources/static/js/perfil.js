@@ -154,6 +154,16 @@
     return;
   }
 
+  if (user.rol === 'ADMIN') {
+    window.location.replace('/admin');
+    return;
+  }
+
+  if (user.rol !== 'CLIENTE') {
+    window.location.replace('/');
+    return;
+  }
+
   // =====================================================
   // ESTRUCTURA DEL PERFIL
   // =====================================================

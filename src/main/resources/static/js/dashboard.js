@@ -69,7 +69,12 @@ async function apiRequest(path, options, mensajeError) {
   }
 
   if (!res.ok) {
-    throw new Error(mensajeError + ' ' + path);
+    const contentType = res.headers.get('content-type') || '';
+    const responseBody = contentType.includes('json') ? await res.json() : await res.text();
+    const detalle = typeof responseBody === 'object'
+      ? responseBody.message || responseBody.error
+      : responseBody;
+    throw new Error(detalle || (mensajeError + ' ' + path));
   }
 
   return res;
@@ -169,6 +174,15 @@ document.querySelectorAll('.nav-item[data-view]').forEach(item => {
    HELPERS
    ============================================================ */
 function fmtMoney(n) { return '$' + Number(n || 0).toLocaleString('es-AR'); }
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, character => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[character]);
+}
 function fmtFecha(iso) {
   if (!iso) return '—';
   const [y, m, d] = iso.split('-');
@@ -182,12 +196,18 @@ function nombreCompleto(c) {
 function initials(name) {
   return (name || '—').split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 }
-const estadoLabel = { pendiente: 'Pendiente', produccion: 'Producción', terminado: 'Terminado', entregado: 'Entregado' };
+const estadoLabel = { pendiente: 'Pendiente', produccion: 'Producción', terminado: 'Terminado', entregado: 'Entregado', cancelado: 'Cancelado' };
 
 function detailRow(label, value) {
   return `<div class="detail-row"><span class="dl">${label}</span><span class="dv">${value}</span></div>`;
 }
 function productoLabel(pedido) {
+  if (Array.isArray(pedido.items) && pedido.items.length > 0) {
+    return pedido.items
+      .map(item => `${item.nombreProducto} ×${item.cantidad}`)
+      .join(', ');
+  }
+
   const partes = [];
   if (pedido.producto && pedido.producto.nombre) partes.push(pedido.producto.nombre);
   if (pedido.detalle) partes.push(pedido.detalle);
