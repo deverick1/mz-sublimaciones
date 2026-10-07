@@ -290,6 +290,8 @@
       nombre: product.name,
       precio: product.price,
       icon: product.icon,
+      foto: product.photo,
+      cat: product.cat,
       cantidad: 1,
       notas: '',
       unidades: [{ archivo: null, notas: '' }]
@@ -337,23 +339,14 @@
         productNotas.value.trim();
 
       addToCart({
-        cartItemId:
-          `${currentProduct.id}-${Date.now()}`,
-
-        productId:
-          currentProduct.id,
-
-        nombre:
-          currentProduct.name,
-
-        precio:
-          currentProduct.price,
-
-        icon:
-          currentProduct.icon,
-
+        cartItemId: `${currentProduct.id}-${Date.now()}`,
+        productId: currentProduct.id,
+        nombre: currentProduct.name,
+        precio: currentProduct.price,
+        icon: currentProduct.icon,
+        foto: currentProduct.photo,
+        cat: currentProduct.cat,
         cantidad: 1,
-
         notas,
         unidades: [{ archivo: null, notas: '' }]
       });
@@ -442,7 +435,7 @@
         <div class="cart-item">
 
           <div class="cart-item-thumb">
-            ${ICONS[i.icon] || ''}
+            ${i.foto ? `<img src="${escapeAttr(i.foto)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:8px;">` : (ICONS[i.icon] || '')}
           </div>
 
           <div class="cart-item-info">
@@ -459,35 +452,60 @@
 
           </div>
 
-          <label class="cart-item-quantity">
-            <span>Cantidad</span>
-            <input
-              type="number"
-              min="1"
-              step="1"
-              value="${i.cantidad}"
-              data-cart-quantity="${i.cartItemId}"
-              aria-label="Cantidad de ${escapeAttr(i.nombre)}"
-            >
-          </label>
-
-          <div class="cart-item-designs">
-            <p class="cart-item-designs-title">Diseño por unidad (opcional)</p>
-            ${i.unidades.slice(0, 20).map((unidad, index) => `
-              <label class="cart-unit-design">
-                <span>Unidad ${index + 1}</span>
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg"
-                  data-unit-design="${i.cartItemId}:${index}"
-                  aria-label="Diseño para ${escapeAttr(i.nombre)}, unidad ${index + 1}"
-                >
-                <small>${unidad.archivo ? escapeHtml(unidad.archivo.name) : 'Sin archivo seleccionado'}</small>
-              </label>
-            `).join('')}
-            ${i.cantidad > 20 ? '<small>Por pedido se permiten diseños para un máximo de 20 unidades.</small>' : ''}
-            <small>PNG o JPEG, máximo 5 MB por imagen. Se conservan hasta 7 días desde el inicio de producción.</small>
+          <div class="cart-item-stepper-wrap">
+            <span class="stepper-label">Cantidad</span>
+            <div class="cart-item-stepper">
+              <button type="button" class="stepper-btn stepper-minus" data-stepper-action="minus" data-cart-id="${i.cartItemId}">-</button>
+              <input
+                type="number"
+                min="1"
+                step="1"
+                value="${i.cantidad}"
+                data-cart-quantity="${i.cartItemId}"
+                aria-label="Cantidad"
+              >
+              <button type="button" class="stepper-btn stepper-plus" data-stepper-action="plus" data-cart-id="${i.cartItemId}">+</button>
+            </div>
           </div>
+
+          ${i.cat === 'insumo' ? `
+          <div class="cart-item-designs">
+            ${i.unidades.slice(0, 20).map((unidad, index) => {
+              const esRemera = i.nombre.toLowerCase().includes('remera');
+              if (esRemera) {
+                return `
+                  <div class="cart-unit-row cart-unit-row-multiple">
+                    <span class="cart-unit-label">Unidad ${index + 1}</span>
+                    <div class="cart-unit-faces">
+                        <button type="button" class="cart-unit-btn ${unidad.previewFrente ? 'has-design' : ''}" data-open-editor="${i.cartItemId}:${index}:FRENTE" data-producto-nombre="${escapeAttr(i.nombre)}" title="Frente">
+                        ${unidad.previewFrente 
+                            ? `<img src="${unidad.previewFrente}" class="cart-unit-thumb" alt="Frente"> <span class="cart-unit-status">Frente</span>` 
+                            : `<span class="cart-unit-add">+ Frente</span>`}
+                        </button>
+                        <button type="button" class="cart-unit-btn ${unidad.previewEspalda ? 'has-design' : ''}" data-open-editor="${i.cartItemId}:${index}:ESPALDA" data-producto-nombre="${escapeAttr(i.nombre)}" title="Espalda">
+                        ${unidad.previewEspalda 
+                            ? `<img src="${unidad.previewEspalda}" class="cart-unit-thumb" alt="Espalda"> <span class="cart-unit-status">Espalda</span>` 
+                            : `<span class="cart-unit-add">+ Espalda</span>`}
+                        </button>
+                    </div>
+                  </div>
+                `;
+              } else {
+                return `
+                  <div class="cart-unit-row">
+                    <span class="cart-unit-label">Unidad ${index + 1}</span>
+                    <button type="button" class="cart-unit-btn ${unidad.preview ? 'has-design' : ''}" data-open-editor="${i.cartItemId}:${index}:FRENTE" data-producto-nombre="${escapeAttr(i.nombre)}" title="Hacer clic para editar el diseño">
+                      ${unidad.preview 
+                        ? `<img src="${unidad.preview}" class="cart-unit-thumb" alt="Preview"> <span class="cart-unit-status">Diseño listo</span>` 
+                        : `<span class="cart-unit-add">+ Añadir diseño</span>`}
+                    </button>
+                  </div>
+                `;
+              }
+            }).join('')}
+            ${i.cantidad > 20 ? '<small class="cart-designs-limit">Máximo 20 diseños por pedido.</small>' : ''}
+          </div>
+          ` : ''}
 
           <button
             type="button"
@@ -561,46 +579,103 @@
     }
   );
 
-  cartItemsList.addEventListener('change', (e) => {
-    const input = e.target.closest('[data-unit-design]');
-    if (!input) return;
-    const divider = input.dataset.unitDesign.lastIndexOf(':');
-    const cartItemId = input.dataset.unitDesign.slice(0, divider);
-    const unitIndex = Number(input.dataset.unitDesign.slice(divider + 1));
+  cartItemsList.addEventListener('click', (e) => {
+    // Stepper buttons for quantity
+    const stepperBtn = e.target.closest('[data-stepper-action]');
+    if (stepperBtn) {
+      const cartItemId = stepperBtn.dataset.cartId;
+      const item = cartItems.find((i) => i.cartItemId === cartItemId);
+      if (item) {
+        if (stepperBtn.dataset.stepperAction === 'plus') {
+          item.cantidad++;
+        } else if (stepperBtn.dataset.stepperAction === 'minus' && item.cantidad > 1) {
+          item.cantidad--;
+        }
+        item.unidades = Array.from({ length: item.cantidad }, (_, index) =>
+          item.unidades[index] || { archivo: null, notas: '' }
+        );
+        renderCart();
+      }
+      return;
+    }
+
+    const removeBtn = e.target.closest('.cart-item-remove');
+    if (removeBtn) {
+      removeFromCart(removeBtn.dataset.cartId);
+      return;
+    }
+    const btnEditor = e.target.closest('[data-open-editor]');
+    if (!btnEditor) return;
+    
+    const parts = btnEditor.dataset.openEditor.split(':');
+    const cartItemId = parts[0];
+    const unitIndex = Number(parts[1]);
+    const cara = parts[2] || 'FRENTE';
+    const productName = btnEditor.dataset.productoNombre;
+    
     const item = cartItems.find((cartItem) => cartItem.cartItemId === cartItemId);
     if (!item || !Number.isInteger(unitIndex) || !item.unidades[unitIndex]) return;
 
-    const archivo = input.files?.[0] || null;
-    if (archivo && archivo.size > 5 * 1024 * 1024) {
-      input.value = '';
-      showToast('Cada diseño debe pesar como máximo 5 MB.');
-      return;
+    const esRemera = productName.toLowerCase().includes('remera');
+    const propArchivo = esRemera ? (cara === 'ESPALDA' ? 'archivoEspalda' : 'archivoFrente') : 'archivo';
+    const propPreview = esRemera ? (cara === 'ESPALDA' ? 'previewEspalda' : 'previewFrente') : 'preview';
+    const propTransform = esRemera ? (cara === 'ESPALDA' ? 'transformDataEspalda' : 'transformDataFrente') : 'transformData';
+    const propDpi = esRemera ? (cara === 'ESPALDA' ? 'dpiEspalda' : 'dpiFrente') : 'dpi';
+
+    if (window.abrirEditorDiseno) {
+        window.abrirEditorDiseno({
+            productoNombre: productName,
+            mostrarOpcionMultiples: item.cantidad > 1,
+            cara: cara
+        }, (resultado) => {
+            const archivo = resultado.archivo;
+            if (archivo) {
+                if (archivo.size > 5 * 1024 * 1024) {
+                    showToast('Cada diseño debe pesar como máximo 5 MB.');
+                    return;
+                }
+                const archivosActuales = cartItems.flatMap((cartItem) => {
+                    const esRemItem = cartItem.nombre.toLowerCase().includes('remera');
+                    return cartItem.unidades.flatMap((unit) => {
+                        if (esRemItem) return [unit.archivoFrente, unit.archivoEspalda].filter(Boolean);
+                        return [unit.archivo].filter(Boolean);
+                    });
+                });
+                const totalAdjuntos = archivosActuales.length;
+                if (totalAdjuntos - (item.unidades[unitIndex][propArchivo] ? 1 : 0) >= 20) {
+                    showToast('Se permiten hasta 20 diseños por pedido.');
+                    return;
+                }
+                const pesoTotal = archivosActuales.reduce((total, file) => total + file.size, 0)
+                    - (item.unidades[unitIndex][propArchivo]?.size || 0) + archivo.size;
+                if (pesoTotal > 20 * 1024 * 1024) {
+                    showToast('Los diseños no pueden superar 20 MB en total.');
+                    return;
+                }
+            }
+
+            // Guardar resultado
+            if (resultado.aplicarATodos) {
+                item.unidades.forEach(u => {
+                    u[propArchivo] = archivo;
+                    u[propPreview] = resultado.preview;
+                    u[propTransform] = JSON.stringify(resultado.transform);
+                    u[propDpi] = resultado.dpi;
+                });
+                showToast(`Diseño aplicado a todas las unidades (${cara.toLowerCase()}).`);
+            } else {
+                item.unidades[unitIndex][propArchivo] = archivo;
+                item.unidades[unitIndex][propPreview] = resultado.preview;
+                item.unidades[unitIndex][propTransform] = JSON.stringify(resultado.transform);
+                item.unidades[unitIndex][propDpi] = resultado.dpi;
+                showToast('Diseño guardado en el carrito.');
+            }
+            
+            renderCart();
+        });
+    } else {
+        showToast('El editor no está disponible temporalmente.');
     }
-    if (archivo && !['image/png', 'image/jpeg'].includes(archivo.type)) {
-      input.value = '';
-      showToast('Adjuntá una imagen PNG o JPEG.');
-      return;
-    }
-    if (archivo) {
-      const archivosActuales = cartItems.flatMap((cartItem) =>
-        cartItem.unidades.map((unit) => unit.archivo).filter(Boolean)
-      );
-      const totalAdjuntos = archivosActuales.length;
-      if (totalAdjuntos - (item.unidades[unitIndex].archivo ? 1 : 0) >= 20) {
-        input.value = '';
-        showToast('Se permiten hasta 20 diseños por pedido.');
-        return;
-      }
-      const pesoTotal = archivosActuales.reduce((total, file) => total + file.size, 0)
-        - (item.unidades[unitIndex].archivo?.size || 0) + archivo.size;
-      if (pesoTotal > 20 * 1024 * 1024) {
-        input.value = '';
-        showToast('Los diseños no pueden superar 20 MB en total.');
-        return;
-      }
-    }
-    item.unidades[unitIndex].archivo = archivo;
-    renderCart();
   });
 
   cartItemsList.addEventListener(

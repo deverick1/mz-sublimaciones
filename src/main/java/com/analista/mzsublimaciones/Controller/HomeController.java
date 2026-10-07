@@ -9,6 +9,18 @@ public class HomeController {
     // Página principal / tienda
     @GetMapping("/")
     public String inicio() {
+        return "public/home";
+    }
+
+    // Panel de administración
+    @GetMapping("/admin")
+    public String admin() {
         return "productos/dashboard";
+    }
+
+    // Perfil del cliente
+    @GetMapping("/perfil")
+    public String perfil() {
+        return "public/perfil";
     }
 }

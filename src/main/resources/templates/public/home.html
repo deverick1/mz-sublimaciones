@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" th:href="@{/css/tienda.css}">
+<link rel="stylesheet" th:href="@{/css/editor-diseno.css}">
 <link rel="icon" th:href="@{/img/logo-mz.jpg}" href="img/logo-mz.jpg" type="image/jpg">
 
 
@@ -319,6 +320,61 @@
   </div>
 </div>
 
+<!-- ===== MODAL EDITOR DE DISEÑO ===== -->
+<dialog id="editorDialog" class="editor-dialog">
+  <div class="editor-layout">
+    <div class="editor-canvas-container">
+      <div class="canvas-wrapper">
+        <canvas id="editorCanvas"></canvas>
+      </div>
+    </div>
+    
+    <div class="editor-sidebar">
+      <div class="editor-header">
+        <h2>Personalizar Diseño</h2>
+        <button type="button" class="modal-close" id="btnCerrarEditor" aria-label="Cerrar editor" style="position: static; font-size: 1.2rem; background: none; border: none; cursor: pointer; color: var(--ink-500);">✕</button>
+      </div>
+
+      <div class="editor-controls">
+        <label class="file-upload-wrapper btn btn-ghost">
+          <span class="btn-icon">📁 Subir Imagen</span>
+          <input type="file" id="editorFileInput" accept="image/png,image/jpeg,image/jpg" aria-label="Subir imagen">
+        </label>
+        
+        <div id="qualityBadge" class="quality-badge">
+          Sube una imagen para analizar su calidad de impresión
+        </div>
+
+        <div class="editor-actions">
+          <button type="button" class="btn btn-ghost" id="btnAjustar">
+            ⛶ Ajustar al área
+          </button>
+          <button type="button" class="btn btn-ghost" id="btnCentrar">
+            ⌖ Centrar
+          </button>
+        </div>
+        
+        <button type="button" class="btn btn-ghost" id="btnEliminar" style="color: #c92a2a; border-color: #ffe3e3;">
+          🗑️ Eliminar Imagen
+        </button>
+      </div>
+
+      <div class="editor-footer" style="flex-direction: column; align-items: stretch; gap: 15px;">
+        <div id="editorOpcionesMultiples" style="display: none; background: #f8f9fa; padding: 10px; border-radius: var(--radius-s); border: 1px solid var(--cream-dim);">
+          <label style="display: flex; align-items: center; gap: 8px; font-size: 0.9rem; cursor: pointer; color: var(--ink-700); margin: 0;">
+            <input type="checkbox" id="chkAplicarATodos" style="width: 18px; height: 18px;">
+            Aplicar este diseño a todas las unidades
+          </label>
+        </div>
+        <button type="button" class="btn btn-primary" id="btnGuardarDiseno">Guardar Diseño</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<!-- Fabric.js desde CDN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
+<script th:src="@{/js/editor-diseno.js}" src="../../static/js/editor-diseno.js"></script>
 <script th:src="@{/js/script.js}" src="../../static/js/script.js"></script>
 </body>
 </html>

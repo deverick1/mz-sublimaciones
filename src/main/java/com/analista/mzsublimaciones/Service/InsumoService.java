@@ -107,6 +107,11 @@ public class InsumoService {
 
     public String eliminarInsumo(Integer id) {
         Insumo insumo = obtenerInsumo(id);
+        
+        // Buscar y eliminar el producto espejo del catálogo público
+        Optional<producto> existenteOpt = productoRepository.findByNombreIgnoreCase(insumo.getNombre());
+        existenteOpt.ifPresent(productoRepository::delete);
+        
         insumoRepository.delete(insumo);
         return "Insumo eliminado correctamente";
     }
