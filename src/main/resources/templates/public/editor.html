@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Editor de Diseño — MZ Sublimaciones</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" th:href="@{/css/tienda.css}">
+<link rel="stylesheet" th:href="@{/css/editor-diseno.css}">
+<link rel="icon" th:href="@{/img/logo-mz.jpg}" href="img/logo-mz.jpg" type="image/jpg">
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+    height: 100vh;
+    overflow: hidden;
+  }
+  .editor-layout {
+    height: 100vh;
+    max-height: 100vh;
+    border-radius: 0;
+  }
+</style>
+</head>
+<body>
+
+<dialog id="editorDialog" class="editor-dialog" style="border: none; margin: 0; padding: 0; width: 100vw; height: 100vh; max-width: 100vw; max-height: 100vh;">
+  <div class="editor-layout">
+    <div class="editor-canvas-container">
+      <div class="canvas-wrapper">
+        <canvas id="editorCanvas"></canvas>
+      </div>
+    </div>
+    
+    <div class="editor-sidebar">
+      <div class="editor-header">
+        <h2>Personalizar Diseño</h2>
+        <button type="button" class="modal-close" id="btnCerrarEditor" aria-label="Volver" style="position: static; font-size: 1.2rem; background: none; border: none; cursor: pointer; color: var(--ink-500);">✕</button>
+      </div>
+
+      <div class="editor-controls">
+        <label class="file-upload-wrapper btn btn-ghost">
+          <span class="btn-icon">📁 Subir Imagen</span>
+          <input type="file" id="editorFileInput" accept="image/png,image/jpeg,image/jpg" aria-label="Subir imagen">
+        </label>
+        
+        <div id="qualityBadge" class="quality-badge">
+          Sube una imagen para analizar su calidad de impresión
+        </div>
+
+        <div class="editor-actions">
+          <button type="button" class="btn btn-ghost" id="btnAjustar">
+            ⛶ Ajustar al área
+          </button>
+          <button type="button" class="btn btn-ghost" id="btnCentrar">
+            ⌖ Centrar
+          </button>
+        </div>
+        
+        <button type="button" class="btn btn-ghost" id="btnEliminar" style="color: #c92a2a; border-color: #ffe3e3;">
+          🗑️ Eliminar Imagen
+        </button>
+      </div>
+
+      <div class="editor-footer" style="flex-direction: column; align-items: stretch; gap: 15px;">
+        <div id="editorOpcionesMultiples" style="display: none; background: #f8f9fa; padding: 10px; border-radius: var(--radius-s); border: 1px solid var(--cream-dim);">
+          <label style="display: flex; align-items: center; gap: 8px; font-size: 0.9rem; cursor: pointer; color: var(--ink-700); margin: 0;">
+            <input type="checkbox" id="chkAplicarATodos" style="width: 18px; height: 18px;">
+            Aplicar este diseño a todas las unidades
+          </label>
+        </div>
+        <button type="button" class="btn btn-primary" id="btnGuardarDiseno">Terminar y ver carrito</button>
+      </div>
+    </div>
+</div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<!-- Fabric.js desde CDN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
+<script th:src="@{/js/script.js}"></script>
+<script th:src="@{/js/editor-diseno.js}"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    // Cuando la página del editor se carga, leemos los parámetros de la URL
+    const urlParams = new URLSearchParams(window.location.search);
+    const cartItemId = urlParams.get('item');
+    const cara = urlParams.get('cara') || 'FRENTE';
+    
+    if (!cartItemId) {
+      window.location.href = '/tienda';
+      return;
+    }
+
+    const savedCart = localStorage.getItem('mz_cart');
+    let cartItems = savedCart ? JSON.parse(savedCart) : [];
+    const item = cartItems.find(i => i.cartItemId === cartItemId);
+
+    if (!item) {
+      window.location.href = '/tienda';
+      return;
+    }
+
+    const esRemera = item.nombre.toLowerCase().includes('remera');
+    const propArchivoClave = esRemera ? (cara === 'ESPALDA' ? 'archivoClaveEspalda' : 'archivoClaveFrente') : 'archivoClave';
+    const propArchivoNombre = esRemera ? (cara === 'ESPALDA' ? 'archivoNombreEspalda' : 'archivoNombreFrente') : 'archivoNombre';
+    const propPreview = esRemera ? (cara === 'ESPALDA' ? 'previewEspalda' : 'previewFrente') : 'preview';
+    const propTransform = esRemera ? (cara === 'ESPALDA' ? 'transformDataEspalda' : 'transformDataFrente') : 'transformData';
+    const propDpi = esRemera ? (cara === 'ESPALDA' ? 'dpiEspalda' : 'dpiFrente') : 'dpi';
+
+    // Asegurarse de que `abrirEditorDiseno` ya está disponible (es parte de editor-diseno.js)
+    if (window.abrirEditorDiseno) {
+      window.abrirEditorDiseno({
+          productoNombre: item.nombre,
+          mostrarOpcionMultiples: item.cantidad > 1,
+          cara: cara
+      }, (resultado) => {
+          // Callback de guardado
+          const archivoClave = resultado.archivoClave;
+          const archivoNombre = resultado.archivoNombre;
+
+          if (resultado.aplicarATodos) {
+              item.unidades.forEach(u => {
+                  if (archivoClave) {
+                      u[propArchivoClave] = archivoClave;
+                      u[propArchivoNombre] = archivoNombre;
+                  }
+                  u[propPreview] = resultado.preview;
+                  u[propTransform] = JSON.stringify(resultado.transform);
+                  u[propDpi] = resultado.dpi;
+              });
+          } else {
+              if (archivoClave) {
+                  item.unidades[0][propArchivoClave] = archivoClave;
+                  item.unidades[0][propArchivoNombre] = archivoNombre;
+              }
+              item.unidades[0][propPreview] = resultado.preview;
+              item.unidades[0][propTransform] = JSON.stringify(resultado.transform);
+              item.unidades[0][propDpi] = resultado.dpi;
+          }
+          
+          localStorage.setItem('mz_cart', JSON.stringify(cartItems));
+          
+          // Redirigir al carrito
+          window.location.href = '/carrito';
+      });
+    }
+
+    // Comportamiento del botón cerrar
+    document.getElementById('btnCerrarEditor').addEventListener('click', () => {
+      // Si cancela, removemos el item incompleto del carrito
+      const updatedCart = cartItems.filter(i => i.cartItemId !== cartItemId);
+      localStorage.setItem('mz_cart', JSON.stringify(updatedCart));
+      window.location.href = '/tienda';
+    });
+  });
+</script>
+</body>
+</html>

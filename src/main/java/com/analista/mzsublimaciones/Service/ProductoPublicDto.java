@@ -15,6 +15,10 @@ public class ProductoPublicDto {
     private String nombre;
     private Double precio;
     private String categoria;
+    private Boolean personalizable;
+    private Boolean basico;
+    private Boolean disenoListo;
+
     private String descripcion;
     private Integer stock;
     private String foto;

@@ -11,7 +11,73 @@
 <link rel="stylesheet" th:href="@{/css/editor-diseno.css}">
 <link rel="icon" th:href="@{/img/logo-mz.jpg}" href="img/logo-mz.jpg" type="image/jpg">
 
-
+<style>
+  .categorias-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 2rem;
+    padding: 2rem 0;
+  }
+  .cat-card-hub {
+    position: relative;
+    border-radius: var(--radius-m);
+    overflow: hidden;
+    text-decoration: none;
+    display: flex;
+    flex-direction: column;
+    background: #000;
+    transition: transform 0.3s ease;
+  }
+  .cat-card-hub:hover {
+    transform: translateY(-5px);
+  }
+  .cat-card-img-wrap {
+    height: 350px;
+    width: 100%;
+    overflow: hidden;
+  }
+  .cat-card-img-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.85;
+    transition: opacity 0.3s ease;
+  }
+  .cat-card-hub:hover .cat-card-img-wrap img {
+    opacity: 1;
+  }
+  .cat-card-content {
+    padding: 1.5rem;
+    background: #000;
+    color: #fff;
+    min-height: 120px;
+  }
+  .cat-card-content.bg-yellow {
+    background: #F2A93B;
+    color: #000;
+  }
+  .cat-card-title {
+    font-family: var(--font-title);
+    font-size: 1.5rem;
+    margin-bottom: 0.5rem;
+    text-transform: uppercase;
+  }
+  .cat-card-desc {
+    font-size: 1rem;
+    opacity: 0.9;
+  }
+  .cat-card-num {
+    position: absolute;
+    top: 1rem;
+    left: 1rem;
+    background: rgba(0,0,0,0.6);
+    color: #F2A93B;
+    font-family: var(--font-title);
+    padding: 0.2rem 0.6rem;
+    border-radius: 20px;
+    font-size: 0.9rem;
+  }
+</style>
 </head>
 <body>
 
@@ -24,8 +90,7 @@
     </a>
 
     <nav class="main-nav" id="mainNav">
-      <a href="#categorias">Categorías</a>
-      <a href="#productos">Productos</a>
+      <a href="/catalogo-personalizado" class="nav-pill">PERSONALIZAR</a>
       <a href="#proceso">Cómo sublimamos</a>
       <a href="#contacto">Contacto</a>
     </nav>
@@ -34,10 +99,10 @@
       <div class="nav-auth" id="navAuth">
         <button class="btn-nav-register" id="registerBtn">Iniciar sesión</button>
       </div>
-      <button class="cart-btn" id="cartBtn" aria-label="Carrito">
+      <a href="/carrito" class="cart-btn" id="cartBtn" aria-label="Carrito">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8a2 2 0 0 0 2-1.6L21 8H6"/></svg>
         <span class="cart-count" id="cartCount">0</span>
-      </button>
+      </a>
       <button class="nav-toggle" id="navToggle" aria-label="Abrir menú" aria-expanded="false">
         <span></span><span></span><span></span>
       </button>
@@ -47,82 +112,55 @@
 
 <main id="top">
 
-  <!-- ===== HERO ===== -->
-  <section class="hero">
-    <div class="wrap hero-inner">
-      <div class="hero-copy">
-        <p class="hero-eyebrow">Insumos &amp; blancos para sublimación</p>
-        <h1>Tu blanco.<br>Nuestro color.</h1>
-        <p class="hero-sub">Tazas, remeras, platos, llaveros, papel y tinta: todo lo que necesitás para transformar un blanco en un producto único, con calor y presión.</p>
-        <div class="hero-actions">
-          <a href="#productos" class="btn btn-primary">Ver catálogo</a>
-          <a href="#proceso" class="btn btn-ghost">Cómo funciona</a>
+  <!-- ===== CATEGORÍAS (Reemplaza al antiguo hero) ===== -->
+  <section class="wrap" style="padding-top: 100px; padding-bottom: 60px;">
+    <h1 class="section-title">Elige qué estás buscando</h1>
+    <div class="categorias-grid">
+      
+      <a href="/catalogo-personalizado" class="cat-card-hub">
+        <span class="cat-card-num">01</span>
+        <div class="cat-card-img-wrap">
+          <img th:src="@{/img/personalizar.jpg}" src="img/personalizar.jpg" alt="Personalizar" onerror="this.src='https://images.unsplash.com/photo-1562157873-818bc0726f68?q=80&w=1000&auto=format&fit=crop'">
         </div>
-      </div>
-
-      <div class="hero-visual" aria-hidden="true">
-        <div class="split-mug">
-          <svg viewBox="0 0 240 220" class="mug-svg">
-            <defs>
-              <clipPath id="rightHalf">
-                <rect x="120" y="0" width="120" height="220"/>
-              </clipPath>
-            </defs>
-            <!-- blank half -->
-            <g class="mug-blank">
-              <path d="M55 40 h130 v100 a65 65 0 0 1 -130 0 z" fill="none" stroke="#8E9A98" stroke-width="4"/>
-              <path d="M185 70 h20 a24 24 0 0 1 0 48 h-20" fill="none" stroke="#8E9A98" stroke-width="4"/>
-            </g>
-            <!-- sublimated half, clipped to right side -->
-            <g clip-path="url(#rightHalf)">
-              <path d="M55 40 h130 v100 a65 65 0 0 1 -130 0 z" fill="#173238" stroke="none"/>
-              <path d="M55 40 h130 v100 a65 65 0 0 1 -130 0 z" fill="none" stroke="#F2A93B" stroke-width="4"/>
-              <path d="M185 70 h20 a24 24 0 0 1 0 48 h-20" fill="none" stroke="#F2A93B" stroke-width="4"/>
-              <circle cx="150" cy="95" r="22" fill="#D6336C"/>
-              <circle cx="150" cy="95" r="22" fill="none" stroke="#12A6B0" stroke-width="3" stroke-dasharray="4 5"/>
-            </g>
-            <line x1="120" y1="30" x2="120" y2="215" stroke="#F4EEE1" stroke-width="1" stroke-opacity=".25" stroke-dasharray="3 6"/>
-          </svg>
-          <span class="split-label split-label--left">blanco</span>
-          <span class="split-label split-label--right">sublimado</span>
+        <div class="cat-card-content bg-yellow">
+          <h2 class="cat-card-title">PERSONALIZAR</h2>
+          <p class="cat-card-desc">Tu diseño sobre la prenda</p>
         </div>
-      </div>
-    </div>
-  </section>
+      </a>
 
-  <!-- ===== CATEGORÍAS ===== -->
-  <section class="categorias" id="categorias">
-    <div class="wrap">
-      <h2 class="section-title">Líneas de producto</h2>
-      <div class="cat-strip">
-
-        <button class="cat-card" data-filter="papeleria" style="--tag:#12A6B0">
-          <svg viewBox="0 0 48 48" class="cat-icon"><path d="M12 7h18l7 7v27H12z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M30 7v8h7M18 23h13M18 29h13M18 35h8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
-          <span class="cat-name">Papelería</span>
-        </button>
-
-        <button class="cat-card" data-filter="insumo" style="--tag:#D6336C">
-          <svg viewBox="0 0 48 48" class="cat-icon"><rect x="10" y="8" width="20" height="32" rx="2" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M30 14h8v22a4 4 0 0 1-8 0z" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>
-          <span class="cat-name">Sublimación</span>
-        </button>
-
-      </div>
-    </div>
-  </section>
-
-  <!-- ===== PRODUCTOS ===== -->
-  <section class="productos" id="productos">
-    <div class="wrap">
-      <div class="section-head">
-        <h2 class="section-title">Catálogo</h2>
-        <div class="filter-bar" id="filterBar">
-          <button class="chip is-active" data-filter="todos">Todos</button>
-          <button class="chip" data-filter="papeleria">Papelería</button>
-          <button class="chip" data-filter="insumo">Sublimación</button>
+      <a href="/catalogo-personalizado" class="cat-card-hub">
+        <span class="cat-card-num">02</span>
+        <div class="cat-card-img-wrap">
+          <img th:src="@{/img/basicos.jpg}" src="img/basicos.jpg" alt="Básicos" onerror="this.src='https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?q=80&w=1000&auto=format&fit=crop'">
         </div>
-      </div>
+        <div class="cat-card-content">
+          <h2 class="cat-card-title">BÁSICOS</h2>
+          <p class="cat-card-desc">Prendas lisas, sin estampa</p>
+        </div>
+      </a>
 
-      <div class="product-grid" id="productGrid"><!-- generado por JS --></div>
+      <a href="/catalogo-personalizado" class="cat-card-hub">
+        <span class="cat-card-num">03</span>
+        <div class="cat-card-img-wrap">
+          <img th:src="@{/img/basicos-tazas.jpg}" src="img/basicos-tazas.jpg" alt="Básicos Tazas" onerror="this.src='https://images.unsplash.com/photo-1514228742587-6b1558fcca3d?q=80&w=1000&auto=format&fit=crop'">
+        </div>
+        <div class="cat-card-content bg-yellow">
+          <h2 class="cat-card-title">BÁSICOS (TAZAS)</h2>
+          <p class="cat-card-desc">Tazas, vasos y rígidos sin estampa</p>
+        </div>
+      </a>
+
+      <a href="/catalogo-general" class="cat-card-hub">
+        <span class="cat-card-num">04</span>
+        <div class="cat-card-img-wrap">
+          <img th:src="@{/img/listos.jpg}" src="img/listos.jpg" alt="Diseños Listos" onerror="this.src='https://images.unsplash.com/photo-1529374255404-311a2a4f1fd9?q=80&w=1000&auto=format&fit=crop'">
+        </div>
+        <div class="cat-card-content">
+          <h2 class="cat-card-title">DISEÑOS LISTOS</h2>
+          <p class="cat-card-desc">Prendas ya estampadas y papelería</p>
+        </div>
+      </a>
+
     </div>
   </section>
 
@@ -155,24 +193,7 @@
     </div>
   </section>
 
-  <!-- ===== POR QUÉ ELEGIRNOS ===== -->
-  <section class="porque">
-    <div class="wrap porque-inner">
-      <div class="porque-item">
-        <h3>Stock permanente</h3>
-        <p>Blancos e insumos disponibles todo el mes, sin esperar importación.</p>
-      </div>
-      <div class="porque-item">
-        <h3>Asesoramos el diseño</h3>
-        <p>Te decimos qué tamaño y resolución necesita tu arte antes de imprimir.</p>
-      </div>
-      <div class="porque-item">
-        <h3>Retiro en Resistencia</h3>
-        <p>Coordinamos entrega en el día o envío a todo Chaco y alrededores.</p>
-      </div>
-    </div>
-  </section>
-
+  <!-- ===== POR QUÉ ELEGIRNOS (removido por decisión de diseño minimalista) ===== -->
   <!-- ===== CONTACTO ===== -->
   <section class="contacto" id="contacto">
     <div class="wrap contacto-inner">
@@ -234,31 +255,7 @@
   </div>
 </div>
 
-<!-- ===== MODAL DETALLE DE PRODUCTO ===== -->
-<div class="modal-overlay" id="productOverlay" hidden>
-  <div class="modal modal--product" role="dialog" aria-modal="true" aria-labelledby="productTitle">
-    <button class="modal-close" id="productClose" aria-label="Cerrar">✕</button>
-
-    <div class="product-detail">
-      <div class="product-detail-visual" id="productDetailVisual"><!-- icono grande, JS --></div>
-
-      <div class="product-detail-info">
-        <span class="product-cat-tag" id="productDetailCat"></span>
-        <h2 id="productTitle"></h2>
-        <p id="productDetailDesc"></p>
-        <p class="product-detail-price" id="productDetailPrice"></p>
-
-        <form id="productForm" class="product-form" novalidate>
-          <label for="productNotas">Notas para tu pedido (opcional)</label>
-          <textarea id="productNotas" rows="2" placeholder="Ej: quiero el logo en la parte de atrás, en negro"></textarea>
-
-          <p class="modal-msg" id="productFormMsg" role="status"></p>
-          <button type="submit" class="btn btn-primary product-form-submit">Agregar al carrito</button>
-        </form>
-      </div>
-    </div>
-  </div>
-</div>
+<!-- Modal productOverlay y script de editor removidos -->
 
 <!-- ===== PANEL DE CARRITO ===== -->
 <div class="cart-overlay" id="cartOverlay" hidden>
@@ -320,61 +317,10 @@
   </div>
 </div>
 
-<!-- ===== MODAL EDITOR DE DISEÑO ===== -->
-<dialog id="editorDialog" class="editor-dialog">
-  <div class="editor-layout">
-    <div class="editor-canvas-container">
-      <div class="canvas-wrapper">
-        <canvas id="editorCanvas"></canvas>
-      </div>
-    </div>
-    
-    <div class="editor-sidebar">
-      <div class="editor-header">
-        <h2>Personalizar Diseño</h2>
-        <button type="button" class="modal-close" id="btnCerrarEditor" aria-label="Cerrar editor" style="position: static; font-size: 1.2rem; background: none; border: none; cursor: pointer; color: var(--ink-500);">✕</button>
-      </div>
 
-      <div class="editor-controls">
-        <label class="file-upload-wrapper btn btn-ghost">
-          <span class="btn-icon">📁 Subir Imagen</span>
-          <input type="file" id="editorFileInput" accept="image/png,image/jpeg,image/jpg" aria-label="Subir imagen">
-        </label>
-        
-        <div id="qualityBadge" class="quality-badge">
-          Sube una imagen para analizar su calidad de impresión
-        </div>
-
-        <div class="editor-actions">
-          <button type="button" class="btn btn-ghost" id="btnAjustar">
-            ⛶ Ajustar al área
-          </button>
-          <button type="button" class="btn btn-ghost" id="btnCentrar">
-            ⌖ Centrar
-          </button>
-        </div>
-        
-        <button type="button" class="btn btn-ghost" id="btnEliminar" style="color: #c92a2a; border-color: #ffe3e3;">
-          🗑️ Eliminar Imagen
-        </button>
-      </div>
-
-      <div class="editor-footer" style="flex-direction: column; align-items: stretch; gap: 15px;">
-        <div id="editorOpcionesMultiples" style="display: none; background: #f8f9fa; padding: 10px; border-radius: var(--radius-s); border: 1px solid var(--cream-dim);">
-          <label style="display: flex; align-items: center; gap: 8px; font-size: 0.9rem; cursor: pointer; color: var(--ink-700); margin: 0;">
-            <input type="checkbox" id="chkAplicarATodos" style="width: 18px; height: 18px;">
-            Aplicar este diseño a todas las unidades
-          </label>
-        </div>
-        <button type="button" class="btn btn-primary" id="btnGuardarDiseno">Guardar Diseño</button>
-      </div>
-    </div>
-  </div>
-</dialog>
 
 <!-- Fabric.js desde CDN -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
-<script th:src="@{/js/editor-diseno.js}" src="../../static/js/editor-diseno.js"></script>
 <script th:src="@{/js/script.js}" src="../../static/js/script.js"></script>
 </body>
 </html>

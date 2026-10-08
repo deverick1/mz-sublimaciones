@@ -47,6 +47,9 @@ public class InsumoService {
         insumo.setMinimo(valorEntero(request.getMinimo(), 0));
         insumo.setUnidad(normalizarTexto(request.getUnidad()));
         insumo.setCategoria(normalizarTexto(request.getCategoria(), "Papelería"));
+        insumo.setPersonalizable(Boolean.TRUE.equals(request.getPersonalizable()));
+        insumo.setBasico(Boolean.TRUE.equals(request.getBasico()));
+        insumo.setDisenoListo(Boolean.TRUE.equals(request.getDisenoListo()));
         insumo.setPrecio(valorDecimal(request.getPrecio(), 0));
         insumo.setProveedor(normalizarTexto(request.getProveedor()));
         insumo.setFoto(normalizarTexto(request.getFoto()));
@@ -96,6 +99,9 @@ public class InsumoService {
         insumo.setMinimo(valorEntero(request.getMinimo(), insumo.getMinimo()));
         insumo.setUnidad(normalizarTexto(request.getUnidad(), insumo.getUnidad()));
         insumo.setCategoria(normalizarTexto(request.getCategoria(), insumo.getCategoria() != null ? insumo.getCategoria() : "Papelería"));
+        insumo.setPersonalizable(Boolean.TRUE.equals(request.getPersonalizable()));
+        insumo.setBasico(Boolean.TRUE.equals(request.getBasico()));
+        insumo.setDisenoListo(Boolean.TRUE.equals(request.getDisenoListo()));
         insumo.setPrecio(valorDecimal(request.getPrecio(), insumo.getPrecio()));
         insumo.setProveedor(normalizarTexto(request.getProveedor(), insumo.getProveedor()));
         insumo.setFoto(normalizarTexto(request.getFoto(), insumo.getFoto()));
@@ -149,6 +155,9 @@ public class InsumoService {
         productoPublico.setCategoria(insumo.getCategoria() != null && !insumo.getCategoria().isBlank()
                 ? insumo.getCategoria()
                 : "Papelería");
+        productoPublico.setPersonalizable(insumo.isPersonalizable());
+        productoPublico.setBasico(insumo.isBasico());
+        productoPublico.setDisenoListo(insumo.isDisenoListo());
         productoPublico.setDescripcion(armarDescripcionPublica(insumo));
         productoPublico.setFoto(insumo.getFoto() != null ? insumo.getFoto() : "");
 

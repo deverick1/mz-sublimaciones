@@ -139,6 +139,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
     btnCerrar.addEventListener('click', () => dialog.close());
 
+    dialog.addEventListener('close', () => {
+        // Restaurar modo SPA normal al cerrar
+        const header = document.querySelector('.site-header');
+        if(header && header.style.display === 'none') {
+            header.style.display = '';
+            document.querySelector('main').style.display = '';
+            document.querySelector('.site-footer').style.display = '';
+            history.pushState(null, '', '/');
+        }
+    });
+
     // Subir imagen
     inputFile.addEventListener('change', function(e) {
         const file = e.target.files[0];
@@ -261,7 +272,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // Guardar
-    btnGuardar.addEventListener('click', () => {
+    btnGuardar.addEventListener('click', async () => {
         if (!currentImage) {
             alert('Debes subir una imagen para el diseño.');
             return;
@@ -277,31 +288,60 @@ document.addEventListener('DOMContentLoaded', () => {
             quality: 0.8
         });
 
-        // Enviar resultados al script de carrito
-        if (currentCallback) {
-            const file = inputFile.files[0];
-            
-            // Recalcular el DPI final para enviarlo
-            const mockupScale = 500 / 1024;
-            const percentageOfZona = currentImage.getScaledWidth() / (currentConfig.zona.w * mockupScale);
-            const actualWidthInches = (currentConfig.cmAncho * percentageOfZona) / 2.54;
-            const dpi = Math.round(currentImage.originalW / actualWidthInches);
-            
-            currentCallback({
-                archivo: file,
-                preview: previewDataUrl,
-                dpi: dpi,
-                aplicarATodos: chkAplicarATodos ? chkAplicarATodos.checked : false,
-                transform: {
-                    left: currentImage.left,
-                    top: currentImage.top,
-                    scaleX: currentImage.scaleX,
-                    scaleY: currentImage.scaleY,
-                    angle: currentImage.angle
-                }
-            });
+        // Subir archivo al backend
+        const file = inputFile.files[0];
+        if(!file) {
+            alert('No se encontró el archivo original.');
+            return;
         }
         
-        dialog.close();
+        btnGuardar.disabled = true;
+        btnGuardar.textContent = 'Guardando...';
+
+        try {
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            const uploadRes = await fetch('/api/publico/disenos/upload', {
+                method: 'POST',
+                body: formData
+            });
+            
+            if(!uploadRes.ok) throw new Error('Error al subir diseño');
+            
+            const uploadData = await uploadRes.json();
+
+            // Enviar resultados al script de carrito
+            if (currentCallback) {
+                // Recalcular el DPI final para enviarlo
+                const mockupScale = 500 / 1024;
+                const percentageOfZona = currentImage.getScaledWidth() / (currentConfig.zona.w * mockupScale);
+                const actualWidthInches = (currentConfig.cmAncho * percentageOfZona) / 2.54;
+                const dpi = Math.round(currentImage.originalW / actualWidthInches);
+                
+                currentCallback({
+                    archivoClave: uploadData.clave,
+                    archivoNombre: uploadData.nombre,
+                    preview: previewDataUrl,
+                    dpi: dpi,
+                    aplicarATodos: chkAplicarATodos ? chkAplicarATodos.checked : false,
+                    transform: {
+                        left: currentImage.left,
+                        top: currentImage.top,
+                        scaleX: currentImage.scaleX,
+                        scaleY: currentImage.scaleY,
+                        angle: currentImage.angle
+                    }
+                });
+            }
+            
+            dialog.close();
+        } catch(e) {
+            console.error(e);
+            alert('Hubo un error al guardar el diseño. Intenta de nuevo.');
+        } finally {
+            btnGuardar.disabled = false;
+            btnGuardar.textContent = 'Guardar Diseño';
+        }
     });
 });

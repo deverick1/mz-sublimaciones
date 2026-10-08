@@ -17,6 +17,6 @@ public record CheckoutPedidoRequest(
         }
     }
 
-    public record Unidad(Integer disenoArchivoIndex, String notas) {
+    public record Unidad(String archivoClave, String archivoNombre, String notas) {
     }
 }

@@ -382,6 +382,7 @@
             <input type="text" id="insUnidad" required placeholder="unid. / resmas / cartuchos">
           </div>
         </div>
+        
         <div class="field-row">
           <div class="field">
             <label for="insCategoria">Categoría</label>
@@ -395,6 +396,25 @@
             <input type="number" id="insMinimo" min="0" step="1" required placeholder="0">
           </div>
         </div>
+
+        <div class="field" style="margin-top: 5px; margin-bottom: 15px; background: #f9fafb; padding: 12px; border-radius: 6px; border: 1px solid #e5e7eb;">
+          <label style="font-weight: 600; margin-bottom: 8px; display: block; color: var(--magenta);">Etiquetas (Filtros en la tienda)</label>
+          <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 500; font-size: 14px;">
+              <input type="checkbox" id="insPersonalizable" style="width: 18px; height: 18px; cursor: pointer;">
+              Personalizable
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 500; font-size: 14px;">
+              <input type="checkbox" id="insBasico" style="width: 18px; height: 18px; cursor: pointer;">
+              Básica
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 500; font-size: 14px;">
+              <input type="checkbox" id="insDisenoListo" style="width: 18px; height: 18px; cursor: pointer;">
+              Diseño Listo
+            </label>
+          </div>
+        </div>
+  
         <div class="field-row">
           <div class="field">
             <label for="insPrecio">Precio individual ($)</label>
@@ -408,8 +428,8 @@
         </div>
         <div class="field">
           <label for="insPublicar">Publicación</label>
-          <label style="display:flex; align-items:center; gap:10px; font-size:14px; color:#1f2937; font-weight:600; margin-top:4px;">
-            <input type="checkbox" id="insPublicar" checked>
+          <label style="display:flex; align-items:center; gap:10px; font-size:14px; color:#1f2937; font-weight:500; margin-top:4px; cursor: pointer;">
+            <input type="checkbox" id="insPublicar" checked style="width: 18px; height: 18px; cursor: pointer;">
             Publicar este producto en la tienda
           </label>
         </div>

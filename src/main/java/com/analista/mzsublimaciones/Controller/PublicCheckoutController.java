@@ -8,8 +8,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.bind.annotation.RequestPart;
-import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.http.HttpStatus;
@@ -27,12 +26,11 @@ public class PublicCheckoutController {
         this.checkoutService = checkoutService;
     }
 
-    @PostMapping(consumes = "multipart/form-data")
+    @PostMapping
     public ResponseEntity<CheckoutPedidoResponse> crearPedido(
-            @RequestPart("pedido") CheckoutPedidoRequest request,
-            @RequestPart(value = "disenos", required = false) List<MultipartFile> disenos
+            @RequestBody CheckoutPedidoRequest request
     ) {
-        return ResponseEntity.status(201).body(checkoutService.registrarPedido(request, disenos));
+        return ResponseEntity.status(201).body(checkoutService.registrarPedido(request));
     }
 
     @ExceptionHandler(ResponseStatusException.class)

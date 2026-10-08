@@ -121,14 +121,6 @@ class CheckoutServiceTest {
 
     @Test
     void guardaElDisenoYLasNotasAsociadasACadaUnidad() {
-        List<MultipartFile> archivos = List.of(
-                mock(MultipartFile.class),
-                mock(MultipartFile.class)
-        );
-        when(disenoService.validarArchivos(archivos)).thenReturn(List.of(
-                new DisenoService.ArchivoValidado(new byte[] {1}, ".png", "image/png", "uno.png"),
-                new DisenoService.ArchivoValidado(new byte[] {2}, ".jpg", "image/jpeg", "dos.jpg")
-        ));
         CheckoutPedidoRequest request = new CheckoutPedidoRequest(
                 "Ana Pérez",
                 "3624000000",
@@ -141,13 +133,13 @@ class CheckoutServiceTest {
                         2,
                         "",
                         List.of(
-                                new CheckoutPedidoRequest.Unidad(0, "Diseño frente"),
-                                new CheckoutPedidoRequest.Unidad(1, "Diseño dorso")
+                                new CheckoutPedidoRequest.Unidad("clave1.jpg", "uno.jpg", "Diseño frente"),
+                                new CheckoutPedidoRequest.Unidad("clave2.jpg", "dos.jpg", "Diseño dorso")
                         )
                 ))
         );
 
-        checkoutService.registrarPedido(request, archivos);
+        checkoutService.registrarPedido(request);
 
         var captor = org.mockito.ArgumentCaptor.forClass(PedidoItemDiseno.class);
         verify(disenoService, org.mockito.Mockito.times(2)).guardarDiseno(captor.capture(), any());
