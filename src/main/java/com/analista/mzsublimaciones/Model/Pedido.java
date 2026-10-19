@@ -1,6 +1,7 @@
 package com.analista.mzsublimaciones.Model;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -9,10 +10,13 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Lob;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.OneToMany;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
-import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -20,7 +24,6 @@ import lombok.NoArgsConstructor;
 @Table(name = "pedidos")
 @Data
 @NoArgsConstructor
-@AllArgsConstructor
 public class Pedido {
 
     @Id
@@ -52,9 +55,38 @@ public class Pedido {
     // pendiente | produccion | terminado | entregado
     private String estado;
 
+    private LocalDateTime fechaInicioProduccion;
+
     private boolean pagado;
 
     @Lob
     @Column(columnDefinition = "LONGTEXT")
     private String fotoDiseno;
+
+    private String emailContacto;
+
+    private String formaEntrega;
+
+    private String direccionEntrega;
+
+    @Column(length = 2000)
+    private String notas;
+
+    @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<PedidoItem> items = new ArrayList<>();
+
+    public Pedido(int id, Cliente cliente, Insumo producto, String detalle, int cantidad,
+                  LocalDate fechaEntrega, double monto, String estado, boolean pagado,
+                  String fotoDiseno) {
+        this.id = id;
+        this.cliente = cliente;
+        this.producto = producto;
+        this.detalle = detalle;
+        this.cantidad = cantidad;
+        this.fechaEntrega = fechaEntrega;
+        this.monto = monto;
+        this.estado = estado;
+        this.pagado = pagado;
+        this.fotoDiseno = fotoDiseno;
+    }
 }

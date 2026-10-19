@@ -305,6 +305,9 @@
     const precio = Number(document.getElementById('insPrecio').value);
     const proveedor = document.getElementById('insProveedor').value.trim();
     const publicarEnTienda = document.getElementById('insPublicar')?.checked === true;
+    const personalizable = document.getElementById('insPersonalizable')?.checked === true;
+    const basico = document.getElementById('insBasico')?.checked === true;
+    const disenoListo = document.getElementById('insDisenoListo')?.checked === true;
     const fotoFile = document.getElementById('insFoto')?.files?.[0] || null;
 
     if (!nombre || !unidad || !categoria) return;
@@ -321,7 +324,7 @@
         foto = (wrap && wrap.style.display !== 'none' && img?.src) ? img.src : null;
       }
 
-      const payload = { nombre, cantidad, minimo, unidad, categoria, precio, proveedor, foto, publicarEnTienda };
+      const payload = { nombre, cantidad, minimo, unidad, categoria, precio, proveedor, foto, publicarEnTienda, personalizable, basico, disenoListo };
 
       if (insumoEditId) {
         await apiPut(`/api/insumos/${insumoEditId}`, payload);

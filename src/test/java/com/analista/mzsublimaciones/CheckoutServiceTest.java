@@ -1,0 +1,161 @@
+package com.analista.mzsublimaciones;
+
+import com.analista.mzsublimaciones.Dto.CheckoutPedidoRequest;
+import com.analista.mzsublimaciones.Dto.CheckoutPedidoResponse;
+import com.analista.mzsublimaciones.Model.Cliente;
+import com.analista.mzsublimaciones.Model.Pedido;
+import com.analista.mzsublimaciones.Model.PedidoItem;
+import com.analista.mzsublimaciones.Model.PedidoItemDiseno;
+import com.analista.mzsublimaciones.Model.producto;
+import com.analista.mzsublimaciones.Repository.ClienteRepository;
+import com.analista.mzsublimaciones.Repository.PedidoRepository;
+import com.analista.mzsublimaciones.Repository.ProductoRepository;
+import com.analista.mzsublimaciones.Service.CheckoutService;
+import com.analista.mzsublimaciones.Service.DisenoService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+class CheckoutServiceTest {
+
+    private ClienteRepository clienteRepository;
+    private PedidoRepository pedidoRepository;
+    private ProductoRepository productoRepository;
+    private DisenoService disenoService;
+    private CheckoutService checkoutService;
+
+    @BeforeEach
+    void setUp() {
+        clienteRepository = mock(ClienteRepository.class);
+        pedidoRepository = mock(PedidoRepository.class);
+        productoRepository = mock(ProductoRepository.class);
+        disenoService = mock(DisenoService.class);
+        when(disenoService.validarArchivos(any())).thenReturn(List.of());
+        when(disenoService.guardarDiseno(any(), any())).thenAnswer(invocation -> invocation.getArgument(0));
+        checkoutService = new CheckoutService(
+                clienteRepository,
+                pedidoRepository,
+                productoRepository,
+                disenoService
+        );
+
+        when(clienteRepository.findByEmailIgnoreCase("cliente@example.com"))
+                .thenReturn(Optional.empty());
+        when(clienteRepository.findFirstByTelefonoOrderByIdAsc("3624000000"))
+                .thenReturn(Optional.empty());
+        when(clienteRepository.save(any(Cliente.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(pedidoRepository.save(any(Pedido.class))).thenAnswer(invocation -> {
+            Pedido pedido = invocation.getArgument(0);
+            pedido.setId(42);
+            return pedido;
+        });
+        when(productoRepository.findById(7))
+                .thenReturn(Optional.of(productoPublicado()));
+    }
+
+    @Test
+    void registraPedidoConPreciosDelCatalogoYVariasUnidades() {
+        CheckoutPedidoRequest request = new CheckoutPedidoRequest(
+                "Ana Pérez",
+                "3624000000",
+                "cliente@example.com",
+                "retiro",
+                "",
+                "Avisar antes de retirar",
+                List.of(new CheckoutPedidoRequest.Item(7, 3, "Un diseño distinto por taza"))
+        );
+
+        CheckoutPedidoResponse response = checkoutService.registrarPedido(request);
+
+        assertEquals(42, response.pedidoId());
+        assertEquals("pendiente", response.estado());
+        assertEquals(1, response.cantidadItems());
+        assertEquals(15000.0, response.total());
+
+        var captor = org.mockito.ArgumentCaptor.forClass(Pedido.class);
+        verify(pedidoRepository).save(captor.capture());
+        Pedido pedido = captor.getValue();
+        assertEquals(3, pedido.getCantidad());
+        assertEquals("pendiente", pedido.getEstado());
+        assertEquals(1, pedido.getItems().size());
+        PedidoItem item = pedido.getItems().get(0);
+        assertEquals(7, item.getProductoId());
+        assertEquals("Taza", item.getNombreProducto());
+        assertEquals(3, item.getCantidad());
+        assertEquals("Un diseño distinto por taza", item.getNotas());
+        assertEquals("Avisar antes de retirar", pedido.getNotas());
+
+        verify(productoRepository, never()).save(any(producto.class));
+    }
+
+    @Test
+    void rechazaPedidoQueSuperaElStockSinGuardarlo() {
+        CheckoutPedidoRequest request = new CheckoutPedidoRequest(
+                "Ana Pérez",
+                "3624000000",
+                "cliente@example.com",
+                "retiro",
+                "",
+                "",
+                List.of(new CheckoutPedidoRequest.Item(7, 21, ""))
+        );
+
+        assertThrows(ResponseStatusException.class,
+                () -> checkoutService.registrarPedido(request));
+
+        verify(pedidoRepository, never()).save(any(Pedido.class));
+    }
+
+    @Test
+    void guardaElDisenoYLasNotasAsociadasACadaUnidad() {
+        CheckoutPedidoRequest request = new CheckoutPedidoRequest(
+                "Ana Pérez",
+                "3624000000",
+                "cliente@example.com",
+                "retiro",
+                "",
+                "",
+                List.of(new CheckoutPedidoRequest.Item(
+                        7,
+                        2,
+                        "",
+                        List.of(
+                                new CheckoutPedidoRequest.Unidad("clave1.jpg", "uno.jpg", "Diseño frente"),
+                                new CheckoutPedidoRequest.Unidad("clave2.jpg", "dos.jpg", "Diseño dorso")
+                        )
+                ))
+        );
+
+        checkoutService.registrarPedido(request);
+
+        var captor = org.mockito.ArgumentCaptor.forClass(PedidoItemDiseno.class);
+        verify(disenoService, org.mockito.Mockito.times(2)).guardarDiseno(captor.capture(), any());
+        assertEquals(1, captor.getAllValues().get(0).getNumeroUnidad());
+        assertEquals("Diseño frente", captor.getAllValues().get(0).getNotas());
+        assertEquals(2, captor.getAllValues().get(1).getNumeroUnidad());
+        assertEquals("Diseño dorso", captor.getAllValues().get(1).getNotas());
+    }
+
+    private producto productoPublicado() {
+        producto producto = new producto();
+        producto.setId(7);
+        producto.setNombre("Taza");
+        producto.setPrecio(5000);
+        producto.setStock(20);
+        producto.setPublicado(true);
+        return producto;
+    }
+}

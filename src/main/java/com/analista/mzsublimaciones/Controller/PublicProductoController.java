@@ -33,6 +33,9 @@ public class PublicProductoController {
         dto.setNombre(productoPublico.getNombre());
         dto.setPrecio(productoPublico.getPrecio());
         dto.setCategoria(productoPublico.getCategoria());
+        dto.setPersonalizable(productoPublico.isPersonalizable());
+        dto.setBasico(productoPublico.isBasico());
+        dto.setDisenoListo(productoPublico.isDisenoListo());
         dto.setDescripcion(productoPublico.getDescripcion());
         dto.setStock(productoPublico.getStock());
         dto.setFoto(productoPublico.getFoto());

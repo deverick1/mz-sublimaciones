@@ -25,8 +25,8 @@
       const tr = document.createElement('tr');
       tr.className = 'clickable client-row';
       tr.innerHTML = `
-        <td class="client-name-cell"><span class="avatar">${initials(nombreCompleto(c))}</span>${nombreCompleto(c)}</td>
-        <td>${c.telefono || '—'}</td>
+        <td class="client-name-cell"><span class="avatar">${escapeHtml(initials(nombreCompleto(c)))}</span>${escapeHtml(nombreCompleto(c))}</td>
+        <td>${escapeHtml(c.telefono || '—')}</td>
         <td class="mono">${pedidos.length}</td>
         <td>${ultimo ? fmtFecha(ultimo.fechaEntrega) : '—'}</td>
         <td>${saldo > 0 ? `<span class="debt-tag">${fmtMoney(saldo)}</span>` : '<span style="color:var(--success);font-weight:700;">Al día</span>'}</td>
@@ -58,9 +58,9 @@
     if (since) since.textContent = c.fechaAlta ? ('Cliente desde ' + fmtFecha(c.fechaAlta)) : 'Fecha de alta no registrada';
     if (contact) {
       contact.innerHTML = `
-        <div class="contact-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.3 1.8.6 2.7a2 2 0 0 1-.4 2.1L8 9.9a16 16 0 0 0 6 6l1.4-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.5 2.7.6a2 2 0 0 1 1.8 2Z"/></svg>${c.telefono || '—'}</div>
-        <div class="contact-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 7 10 6 10-6"/></svg>${c.email || 'Sin email registrado'}</div>
-        <div class="contact-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>${c.direccion || 'Sin dirección registrada'}</div>
+        <div class="contact-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.3 1.8.6 2.7a2 2 0 0 1-.4 2.1L8 9.9a16 16 0 0 0 6 6l1.4-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.5 2.7.6a2 2 0 0 1 1.8 2Z"/></svg>${escapeHtml(c.telefono || '—')}</div>
+        <div class="contact-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 7 10 6 10-6"/></svg>${escapeHtml(c.email || 'Sin email registrado')}</div>
+        <div class="contact-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>${escapeHtml(c.direccion || 'Sin dirección registrada')}</div>
       `;
     }
 
@@ -78,7 +78,7 @@
               <span class="id-cell">#${p.id}</span>
               <span class="status ${p.estado}">${estadoLabel[p.estado] || p.estado}</span>
             </div>
-            <div class="hist-prod">${productoLabel(p)}</div>
+            <div class="hist-prod">${escapeHtml(productoLabel(p))}</div>
             <div class="hist-meta">
               <span>${fmtFecha(p.fechaEntrega)} · ${p.cantidad} unid. · ${fmtMoney(p.monto)}</span>
               <span class="pay-flag ${p.pagado ? 'si' : 'no'}">${p.pagado ? 'Pagado' : 'Pendiente de pago'}</span>

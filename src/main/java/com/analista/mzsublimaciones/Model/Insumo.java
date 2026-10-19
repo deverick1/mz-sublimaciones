@@ -34,6 +34,15 @@ public class Insumo {
 
     private String categoria = "Papelería";
 
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean personalizable;
+
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean basico;
+
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean disenoListo;
+
     private double precio;
 
     private String proveedor;

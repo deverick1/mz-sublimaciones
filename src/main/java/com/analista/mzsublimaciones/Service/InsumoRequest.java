@@ -16,6 +16,10 @@ public class InsumoRequest {
     private Integer minimo;
     private String unidad;
     private String categoria;
+    private Boolean personalizable;
+    private Boolean basico;
+    private Boolean disenoListo;
+
     private Double precio;
     private String proveedor;
     private String foto;

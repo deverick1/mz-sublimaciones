@@ -6,10 +6,38 @@ import org.springframework.web.bind.annotation.GetMapping;
 @Controller
 public class HomeController {
 
-    // Página principal / tienda
+    // Página principal (Landing)
     @GetMapping("/")
     public String inicio() {
-        return "productos/Index";
+        return "public/home";
+    }
+
+
+    @GetMapping("/catalogo-personalizado")
+    public String catalogoPersonalizado() {
+        return "public/tienda";
+    }
+
+    @GetMapping("/catalogo-general")
+    public String catalogoGeneral() {
+        return "public/tienda";
+    }
+
+    @GetMapping("/tienda")
+    public String tienda() {
+        return "redirect:/catalogo-personalizado";
+    }
+
+    // Carrito de compras (Paso 3)
+    @GetMapping("/carrito")
+    public String carrito() {
+        return "public/carrito";
+    }
+
+    // Editor online (Paso 2)
+    @GetMapping("/editor")
+    public String editor() {
+        return "public/editor";
     }
 
     // Panel de administración
@@ -21,6 +49,6 @@ public class HomeController {
     // Perfil del cliente
     @GetMapping("/perfil")
     public String perfil() {
-        return "productos/perfil";
+        return "public/perfil";
     }
 }

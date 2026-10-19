@@ -23,8 +23,8 @@
         tr.className = 'clickable';
         tr.innerHTML = `
           <td class="id-cell">#${p.id}</td>
-          <td>${nombreCompleto(p.cliente)}</td>
-          <td>${productoLabel(p)}</td>
+          <td>${escapeHtml(nombreCompleto(p.cliente))}</td>
+          <td>${escapeHtml(productoLabel(p))}</td>
           <td class="mono">${p.cantidad}</td>
           <td>${fmtFecha(p.fechaEntrega)}</td>
           <td class="mono">${fmtMoney(p.monto)}</td>
@@ -45,7 +45,7 @@
     if (production) production.textContent = pedidosData.filter(p => p.estado === 'produccion').length;
     if (finished) finished.textContent = pedidosData.filter(p => p.estado === 'terminado').length;
     if (delivered) delivered.textContent = pedidosData.filter(p => p.estado === 'entregado').length;
-    if (badge) badge.textContent = pedidosData.filter(p => p.estado !== 'entregado').length;
+    if (badge) badge.textContent = pedidosData.filter(p => !['entregado', 'cancelado'].includes(p.estado)).length;
   }
 
   document.getElementById('pedidosSearch')?.addEventListener('input', e => {
@@ -66,12 +66,39 @@
   const pedidoDrawer = document.getElementById('pedidoDrawer');
   const pedidoDrawerOverlay = document.getElementById('pedidoDrawerOverlay');
   let pedidoDrawerActualId = null;
+  let pedidoDisenoObjectUrls = [];
+
+  function liberarPreviewsDiseno() {
+    pedidoDisenoObjectUrls.forEach(url => URL.revokeObjectURL(url));
+    pedidoDisenoObjectUrls = [];
+  }
+
+  async function cargarPreviewsDiseno() {
+    const images = pedidoDrawer?.querySelectorAll('[data-diseno-url]') || [];
+    await Promise.all([...images].map(async image => {
+      try {
+        const response = await apiRequest(image.dataset.disenoUrl, {}, 'Error al cargar el diseño');
+        const previewUrl = URL.createObjectURL(await response.blob());
+        if (!image.isConnected) {
+          URL.revokeObjectURL(previewUrl);
+          return;
+        }
+        pedidoDisenoObjectUrls.push(previewUrl);
+        image.src = previewUrl;
+        image.addEventListener('click', () => openLightbox(previewUrl), { once: true });
+      } catch (error) {
+        if (image.isConnected) {
+          image.alt = 'No se pudo cargar el archivo de diseño';
+          image.closest('.pedido-unit-design')?.classList.add('is-unavailable');
+        }
+      }
+    }));
+  }
 
   function actualizarFotoPedidoUI(p) {
     const fotoWrap = document.getElementById('pedidoDrawerFotoWrap');
     const fotoImg = document.getElementById('pedidoDrawerFoto');
     const fotoEmpty = document.getElementById('pedidoDrawerFotoEmpty');
-    const fotoEliminar = document.getElementById('pedidoFotoEliminar');
 
     if (p.fotoDiseno && fotoWrap && fotoImg) {
       fotoImg.src = p.fotoDiseno;
@@ -79,14 +106,10 @@
 
       if (fotoEmpty) fotoEmpty.style.display = 'none';
 
-      if (fotoEliminar) fotoEliminar.style.display = 'inline-flex';
-
       fotoImg.onclick = () => openLightbox(p.fotoDiseno);
     } else {
       if (fotoWrap) fotoWrap.style.display = 'none';
       if (fotoEmpty) fotoEmpty.style.display = 'block';
-
-      if (fotoEliminar) fotoEliminar.style.display = 'none';
 
       if (fotoImg) {
         fotoImg.src = '';
@@ -99,6 +122,7 @@
     const p = pedidosData.find(x => x.id === Number(pedidoId));
     if (!p) return;
 
+    liberarPreviewsDiseno();
     pedidoDrawerActualId = p.id;
     const precioUnitario = p.cantidad > 0 ? Math.round(p.monto / p.cantidad) : p.monto;
 
@@ -117,25 +141,73 @@
     }
 
     if (detalle) {
+      const items = Array.isArray(p.items) ? p.items : [];
+      const itemsDetalle = items.map(item => {
+        const notas = item.notas
+          ? `<span>${escapeHtml(item.notas)}</span>`
+          : '';
+        const unidades = Array.isArray(item.disenos) ? item.disenos : [];
+        const detallesUnidad = unidades.map(unidad => `
+          <div class="pedido-unit-design">
+            <span>Unidad ${unidad.numeroUnidad}${unidad.notas ? ` — ${escapeHtml(unidad.notas)}` : ''}</span>
+            ${unidad.disponible
+              ? `<img data-diseno-url="/api/pedidos/${p.id}/items/${item.id}/disenos/${unidad.id}" alt="Diseño unidad ${unidad.numeroUnidad}">`
+              : `<small>${unidad.nombreArchivo ? 'Diseño eliminado por vencimiento' : 'Sin archivo adjunto'}</small>`}
+            ${unidad.fechaExpiracion
+              ? `<small>Retención hasta ${escapeHtml(new Date(unidad.fechaExpiracion).toLocaleString('es-AR'))}</small>`
+              : ''}
+          </div>
+        `).join('');
+        return `${item.cantidad} × ${escapeHtml(item.nombreProducto)} — ${fmtMoney(item.precioUnitario * item.cantidad)}${notas}${detallesUnidad}`;
+      }).join('<br>');
+
       detalle.innerHTML =
-        detailRow('Producto / detalle', productoLabel(p)) +
+        detailRow('Producto / detalle', escapeHtml(productoLabel(p))) +
+        (itemsDetalle ? detailRow('Artículos del pedido', itemsDetalle) : '') +
         detailRow('Cantidad', `${p.cantidad} unid.`) +
         detailRow('Precio unitario', fmtMoney(precioUnitario)) +
         detailRow('Precio total', fmtMoney(p.monto)) +
         detailRow('Fecha de entrega', fmtFecha(p.fechaEntrega)) +
-        detailRow('Cliente', nombreCompleto(p.cliente)) +
-        detailRow('Teléfono', p.cliente ? (p.cliente.telefono || '—') : '—') +
+        (p.formaEntrega ? detailRow(
+          'Forma de entrega',
+          p.formaEntrega === 'envio' ? 'Envío a domicilio' : 'Retiro en Resistencia'
+        ) : '') +
+        (p.direccionEntrega ? detailRow('Dirección', escapeHtml(p.direccionEntrega)) : '') +
+        (p.notas ? detailRow('Notas del pedido', escapeHtml(p.notas)) : '') +
+        detailRow('Cliente', escapeHtml(nombreCompleto(p.cliente))) +
+        detailRow('Teléfono', escapeHtml(p.cliente ? (p.cliente.telefono || '—') : '—')) +
         detailRow('Estado del pedido', estadoLabel[p.estado] || p.estado) +
         detailRow('Pago', p.pagado ? '<span class="pay-flag si">Pagado</span>' : '<span class="pay-flag no">Pendiente de pago</span>');
     }
 
+    const confirmar = document.getElementById('pedidoConfirmar');
+    const avanzar = document.getElementById('pedidoAvanzar');
+    const cancelar = document.getElementById('pedidoCancelar');
+    if (confirmar) {
+      confirmar.style.display = p.estado === 'pendiente' ? 'inline-flex' : 'none';
+    }
+    if (avanzar) {
+      const siguiente = {
+        produccion: { label: 'Marcar como terminado', endpoint: 'terminar' },
+        terminado: { label: 'Marcar como entregado', endpoint: 'entregar' }
+      }[p.estado];
+      avanzar.textContent = siguiente?.label || '';
+      avanzar.dataset.endpoint = siguiente?.endpoint || '';
+      avanzar.style.display = siguiente ? 'inline-flex' : 'none';
+    }
+    if (cancelar) {
+      cancelar.style.display = ['pendiente', 'produccion'].includes(p.estado) ? 'inline-flex' : 'none';
+    }
+
     actualizarFotoPedidoUI(p);
+    cargarPreviewsDiseno();
 
     pedidoDrawer?.classList.add('open');
     pedidoDrawerOverlay?.classList.add('open');
   }
 
   function closePedidoDrawer() {
+    liberarPreviewsDiseno();
     pedidoDrawer?.classList.remove('open');
     pedidoDrawerOverlay?.classList.remove('open');
   }
@@ -143,90 +215,66 @@
   document.getElementById('pedidoDrawerClose')?.addEventListener('click', closePedidoDrawer);
   pedidoDrawerOverlay?.addEventListener('click', closePedidoDrawer);
 
-  /* Subida manual de la foto de diseño (mientras no esté conectado el envío desde Clientes) */
-  document.getElementById('pedidoFotoUploadBtn')?.addEventListener('click', () => {
-    document.getElementById('pedidoFotoUpload')?.click();
-  });
-
-  document.getElementById('pedidoFotoUpload')?.addEventListener('change', async (e) => {
-    const file = e.target.files && e.target.files[0];
-    if (!file || pedidoDrawerActualId === null) return;
-
-    const p = pedidosData.find(x => x.id === pedidoDrawerActualId);
-    if (!p) return;
-
-    try {
-      const fotoDiseno = await fileToBase64(file);
-
-      const payload = {
-        cliente: p.cliente ? { id: p.cliente.id } : null,
-        producto: p.producto ? { id: p.producto.id } : null,
-        detalle: p.detalle,
-        cantidad: p.cantidad,
-        fechaEntrega: p.fechaEntrega,
-        monto: p.monto,
-        estado: p.estado,
-        pagado: p.pagado,
-        fotoDiseno
-      };
-
-      await apiPut(`/api/pedidos/${p.id}`, payload);
-      await recargarTodo();
-
-      // Reabrir el drawer del mismo pedido ya con la foto actualizada
-      openPedidoDrawer(p.id);
-    } catch (err) {
-      alert('No se pudo subir la imagen de diseño. Revisá que exista el endpoint PUT /api/pedidos/{id}.');
-    } finally {
-      e.target.value = '';
-    }
-  });
-
-  /* Eliminar imagen de diseño */
-  document.getElementById('pedidoFotoEliminar')?.addEventListener('click', async () => {
+  document.getElementById('pedidoConfirmar')?.addEventListener('click', async () => {
     if (!pedidoDrawerActualId) return;
-
-    const p = pedidosData.find(x => x.id === pedidoDrawerActualId);
-    if (!p) return;
-
-    if (!p.fotoDiseno) {
-      alert('Este pedido no tiene una imagen de diseño.');
-      return;
-    }
-
-    const ok = window.confirm(`¿Eliminar la imagen de diseño del pedido #${p.id}?`);
+    const pedidoId = pedidoDrawerActualId;
+    const pedido = pedidosData.find(p => p.id === pedidoId);
+    const tieneArticulosCatalogo = pedido && Array.isArray(pedido.items) && pedido.items.length > 0;
+    const ok = window.confirm(
+      tieneArticulosCatalogo
+        ? `¿Confirmar el pedido #${pedidoId}? Se validará y descontará el stock de sus productos.`
+        : `¿Iniciar la producción del pedido #${pedidoId}? Este pedido no tiene artículos vinculados al stock del catálogo.`
+    );
     if (!ok) return;
 
     try {
-      const payload = {
-        cliente: p.cliente ? { id: p.cliente.id } : null,
-        producto: p.producto ? { id: p.producto.id } : null,
-        detalle: p.detalle,
-        cantidad: p.cantidad,
-        fechaEntrega: p.fechaEntrega,
-        monto: p.monto,
-        estado: p.estado,
-        pagado: p.pagado,
-        fotoDiseno: null
-      };
-
-      await apiPut(`/api/pedidos/${p.id}`, payload);
+      await apiPost(`/api/pedidos/${pedidoId}/confirmar`, {});
       await recargarTodo();
-
-      const pedidoActualizado = pedidosData.find(x => x.id === p.id);
-
-      if (pedidoActualizado) {
-        actualizarFotoPedidoUI(pedidoActualizado);
-      } else {
-        actualizarFotoPedidoUI({
-          ...p,
-          fotoDiseno: null
-        });
-      }
-
+      openPedidoDrawer(pedidoId);
     } catch (err) {
-      console.error(err);
-      alert('No se pudo eliminar la imagen de diseño. Revisá la conexión con el servidor.');
+      alert(err.message || 'No se pudo confirmar el pedido.');
+    }
+  });
+
+  document.getElementById('pedidoAvanzar')?.addEventListener('click', async e => {
+    if (!pedidoDrawerActualId) return;
+    const button = e.currentTarget;
+    const endpoint = button.dataset.endpoint;
+    if (!endpoint) return;
+
+    const pedidoId = pedidoDrawerActualId;
+    const esEntrega = endpoint === 'entregar';
+    const confirmacion = esEntrega
+      ? `¿Marcar el pedido #${pedidoId} como entregado?`
+      : `¿Marcar el pedido #${pedidoId} como terminado?`;
+    if (!window.confirm(confirmacion)) return;
+
+    try {
+      await apiPost(`/api/pedidos/${pedidoId}/${endpoint}`, {});
+      await recargarTodo();
+      openPedidoDrawer(pedidoId);
+    } catch (err) {
+      alert(err.message || 'No se pudo avanzar el estado del pedido.');
+    }
+  });
+
+  document.getElementById('pedidoCancelar')?.addEventListener('click', async () => {
+    if (!pedidoDrawerActualId) return;
+    const pedidoId = pedidoDrawerActualId;
+    const pedido = pedidosData.find(p => p.id === pedidoId);
+    if (!pedido) return;
+
+    const mensaje = pedido.estado === 'produccion'
+      ? `¿Cancelar el pedido #${pedidoId}? El stock descontado será repuesto.`
+      : `¿Cancelar el pedido #${pedidoId}?`;
+    if (!window.confirm(mensaje)) return;
+
+    try {
+      await apiPost(`/api/pedidos/${pedidoId}/cancelar`, {});
+      await recargarTodo();
+      openPedidoDrawer(pedidoId);
+    } catch (err) {
+      alert(err.message || 'No se pudo cancelar el pedido.');
     }
   });
 
@@ -240,7 +288,7 @@
       closePedidoDrawer();
       await recargarTodo();
     } catch (err) {
-      alert('No se pudo eliminar el pedido. Revisá la conexión con el servidor.');
+      alert(err.message || 'No se pudo eliminar el pedido.');
     }
   });
 
@@ -253,7 +301,7 @@
       await apiDelete('/api/pedidos');
       await recargarTodo();
     } catch (err) {
-      alert('No se pudieron vaciar los pedidos.');
+      alert(err.message || 'No se pudieron vaciar los pedidos.');
     }
   });
 
@@ -267,14 +315,14 @@
     if (selCliente) {
       const actual = selCliente.value;
       selCliente.innerHTML = '<option value="">Seleccionar cliente...</option>' +
-        clientesData.map(c => `<option value="${c.id}">${nombreCompleto(c)}</option>`).join('');
+        clientesData.map(c => `<option value="${c.id}">${escapeHtml(nombreCompleto(c))}</option>`).join('');
       if (actual) selCliente.value = actual;
     }
 
     if (selProducto) {
       const actual = selProducto.value;
       selProducto.innerHTML = '<option value="">Sin producto de stock asociado</option>' +
-        insumosData.map(i => `<option value="${i.id}">${i.nombre}</option>`).join('');
+        insumosData.map(i => `<option value="${i.id}">${escapeHtml(i.nombre)}</option>`).join('');
       if (actual) selProducto.value = actual;
     }
   }
@@ -303,15 +351,11 @@
     const cantidad = Number(document.getElementById('pedCantidad').value);
     const monto = Number(document.getElementById('pedMonto').value);
     const fechaEntrega = document.getElementById('pedFechaEntrega').value;
-    const estado = document.getElementById('pedEstado').value;
     const pagado = document.getElementById('pedPagado').checked;
-    const fotoFile = document.getElementById('pedFotoDiseno')?.files?.[0] || null;
 
     if (!clienteId || !cantidad || !monto || !fechaEntrega) return;
 
     try {
-      const fotoDiseno = await fileToBase64(fotoFile);
-
       await apiPost('/api/pedidos', {
         cliente: { id: Number(clienteId) },
         producto: productoId ? { id: Number(productoId) } : null,
@@ -319,9 +363,7 @@
         cantidad,
         fechaEntrega,
         monto,
-        estado,
-        pagado,
-        fotoDiseno
+        pagado
       });
 
       await recargarTodo();
@@ -334,7 +376,6 @@
       }
 
       e.target.reset();
-      document.getElementById('pedFotoDisenoPreviewWrap').style.display = 'none';
       setTimeout(closeAddPedidoModal, 700);
     } catch (err) {
       alert('No se pudo guardar el pedido. Revisá la conexión con el servidor.');
