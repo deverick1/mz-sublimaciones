@@ -25,7 +25,7 @@ public class HomeController {
 
     @GetMapping("/tienda")
     public String tienda() {
-        return "redirect:/categorias";
+        return "redirect:/catalogo-personalizado";
     }
 
     // Carrito de compras (Paso 3)

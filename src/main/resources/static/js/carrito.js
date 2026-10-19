@@ -9,86 +9,109 @@ document.addEventListener('DOMContentLoaded', () => {
   window.renderCartPage = function(cartItems) {
     if (!listContainer) return;
 
-    let totalQ = 0;
-    let totalP = 0;
+    try {
+      // Fallback functions in case script.js failed to load or export them
+      const money = window.money || function(m) {
+        if (m === undefined || m === null) return "$0";
+        return "$" + Number(m).toLocaleString('es-AR');
+      };
+      const escapeAttr = window.escapeAttr || function(value) {
+        return String(value == null ? '' : value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+      };
+      const escapeHtml = window.escapeHtml || function(value) {
+        return String(value == null ? '' : value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      };
 
-    if (cartItems.length === 0) {
-      listContainer.innerHTML = '<p style="text-align:center; padding: 2rem;">Tu carrito está vacío.</p>';
-      updateSummary(0, 0);
-      return;
-    }
+      let totalQ = 0;
+      let totalP = 0;
 
-    const html = cartItems.map(item => {
-      const isRemera = item.nombre.toLowerCase().includes('remera');
-      
-      // Intentar obtener la preview de la primera unidad
-      let previewImg = item.foto || '';
-      if (item.unidades && item.unidades.length > 0) {
-        if (isRemera) {
-            previewImg = item.unidades[0].previewFrente || item.unidades[0].previewEspalda || previewImg;
-        } else {
-            previewImg = item.unidades[0].preview || previewImg;
+      if (cartItems.length === 0) {
+        listContainer.innerHTML = '<p style="text-align:center; padding: 2rem;">Tu carrito está vacío.</p>';
+        updateSummary(0, 0);
+        return;
+      }
+
+      const html = cartItems.map(item => {
+        const isRemera = item.nombre ? item.nombre.toLowerCase().includes('remera') : false;
+        
+        // Intentar obtener la preview de la primera unidad
+        let previewImg = item.foto || '';
+        if (item.unidades && item.unidades.length > 0) {
+          if (isRemera) {
+              previewImg = item.unidades[0].previewFrente || item.unidades[0].previewEspalda || previewImg;
+          } else {
+              previewImg = item.unidades[0].preview || previewImg;
+          }
         }
-      }
 
-      totalQ += item.cantidad;
-      const priceForThis = item.cantidad * item.precio;
-      totalP += priceForThis;
+        totalQ += item.cantidad;
+        const priceForThis = item.cantidad * item.precio;
+        totalP += priceForThis;
 
-      // Calcular descuento sugerido falso (para UI igual al screenshot)
-      let priceLabel = `<p class="cart-item-price">${window.money(item.precio)}</p>`;
-      if (item.cantidad >= 10) {
-         priceLabel += `<div class="cart-item-discount-badge">Desde 10 un.:<br>${window.money(item.precio * 0.9)} c/u</div>`;
-      }
+        // Calcular descuento sugerido falso (para UI igual al screenshot)
+        let priceLabel = `<p class="cart-item-price">${money(item.precio)}</p>`;
+        if (item.cantidad >= 10) {
+           priceLabel += `<div class="cart-item-discount-badge">Desde 10 un.:<br>${money(item.precio * 0.9)} c/u</div>`;
+        }
 
-      return `
-        <div class="cart-item-card">
-          <div class="cart-item-img-wrapper">
-            <img src="${window.escapeAttr(previewImg)}" class="cart-item-img" alt="${window.escapeAttr(item.nombre)}">
-          </div>
-
-          <div class="cart-item-details">
-            <h3 class="cart-item-title">${window.escapeHtml(item.nombre)}</h3>
-            <p class="cart-item-subtitle">${item.color || 'BLANCO'} &bull; TALLE ${item.talle || 'L'}</p>
-            <div class="cart-item-badges">
-              ${isRemera && item.unidades[0] && item.unidades[0].previewFrente ? '<span class="cart-item-badge">FRENTE: IMAGEN</span>' : ''}
-              ${isRemera && item.unidades[0] && item.unidades[0].previewEspalda ? '<span class="cart-item-badge">ESPALDA: IMAGEN</span>' : ''}
-              ${!isRemera && item.unidades[0] && item.unidades[0].preview ? '<span class="cart-item-badge">IMAGEN: SÍ</span>' : ''}
-            </div>
-          </div>
-
-          <div class="cart-item-actions">
-            <div class="qty-selector">
-              <button class="qty-btn" onclick="mzCart.updateQuantity('${item.cartItemId}', -1)">-</button>
-              <input type="text" class="qty-input" value="${item.cantidad}" readonly>
-              <button class="qty-btn" onclick="mzCart.updateQuantity('${item.cartItemId}', 1)">+</button>
-            </div>
-            
-            <div class="cart-item-price-col">
-              ${priceLabel}
+        return `
+          <div class="cart-item-card">
+            <div class="cart-item-img-wrapper">
+              <img src="${escapeAttr(previewImg)}" class="cart-item-img" alt="${escapeAttr(item.nombre || '')}">
             </div>
 
-            <button class="btn-delete-item" onclick="mzCart.removeFromCart('${item.cartItemId}')" aria-label="Eliminar">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="3 6 5 6 21 6"></polyline>
-                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                <line x1="10" y1="11" x2="10" y2="17"></line>
-                <line x1="14" y1="11" x2="14" y2="17"></line>
-              </svg>
-            </button>
-          </div>
-        </div>
-      `;
-    }).join('');
+            <div class="cart-item-details">
+              <h3 class="cart-item-title">${escapeHtml(item.nombre || 'Producto sin nombre')}</h3>
+              <p class="cart-item-subtitle">${item.color || 'BLANCO'} &bull; TALLE ${item.talle || 'L'}</p>
+              <div class="cart-item-badges">
+                ${isRemera && item.unidades[0] && item.unidades[0].previewFrente ? '<span class="cart-item-badge">FRENTE: IMAGEN</span>' : ''}
+                ${isRemera && item.unidades[0] && item.unidades[0].previewEspalda ? '<span class="cart-item-badge">ESPALDA: IMAGEN</span>' : ''}
+                ${!isRemera && item.unidades[0] && item.unidades[0].preview ? '<span class="cart-item-badge">IMAGEN: SÍ</span>' : ''}
+              </div>
+              ${(item.cat === 'insumo' || item.personalizable || item.basico) ? `<a href="/editor?item=${item.cartItemId}&cara=FRENTE" class="cart-item-edit" style="font-size: 0.8rem; text-decoration: underline; color: var(--ink-500); display: inline-block; margin-top: 5px;">Editar diseño</a>` : ''}
+            </div>
 
-    listContainer.innerHTML = html;
-    updateSummary(totalQ, totalP);
+            <div class="cart-item-actions">
+              <div class="qty-selector">
+                <button class="qty-btn" onclick="mzCart.updateQuantity('${item.cartItemId}', -1)">-</button>
+                <input type="text" class="qty-input" value="${item.cantidad}" readonly>
+                <button class="qty-btn" onclick="mzCart.updateQuantity('${item.cartItemId}', 1)">+</button>
+              </div>
+              
+              <div class="cart-item-price-col">
+                ${priceLabel}
+              </div>
+
+              <button class="btn-delete-item" onclick="mzCart.removeFromCart('${item.cartItemId}')" aria-label="Eliminar">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="3 6 5 6 21 6"></polyline>
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                  <line x1="10" y1="11" x2="10" y2="17"></line>
+                  <line x1="14" y1="11" x2="14" y2="17"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      listContainer.innerHTML = html;
+      updateSummary(totalQ, totalP);
+    } catch (e) {
+      alert('Error rendering cart: ' + e.message);
+      console.error(e);
+      listContainer.innerHTML = '<p style="text-align:center; padding: 2rem; color: red;">Error al cargar el carrito.</p>';
+    }
   };
 
   function updateSummary(q, p) {
+    const formatMoney = window.money || function(m) {
+      if (m === undefined || m === null) return "$0";
+      return "$" + Number(m).toLocaleString('es-AR');
+    };
     if(sumUnits) sumUnits.textContent = `Subtotal (${q} unidad${q !== 1 ? 'es' : ''})`;
-    if(sumSubtotal) sumSubtotal.textContent = window.money(p);
-    if(sumTotal) sumTotal.textContent = window.money(p);
+    if(sumSubtotal) sumSubtotal.textContent = formatMoney(p);
+    if(sumTotal) sumTotal.textContent = formatMoney(p);
   }
 
   // Helper local para usar directamente los botones +/-
@@ -111,9 +134,16 @@ document.addEventListener('DOMContentLoaded', () => {
     window.mzCart.renderCart();
   };
 
-  // Renderizar al cargar si los items ya están
+  // Renderizar al cargar
   if (window.mzCart && window.mzCart.items) {
     window.renderCartPage(window.mzCart.items);
+  } else {
+    try {
+        const savedCart = localStorage.getItem('mz_cart');
+        if (savedCart) {
+            window.renderCartPage(JSON.parse(savedCart));
+        }
+    } catch(e) {}
   }
 
 });

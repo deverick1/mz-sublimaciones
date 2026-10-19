@@ -5,6 +5,12 @@
 (function () {
   'use strict';
 
+  window.onerror = function(msg, url, line, col, error) {
+    if (url && url.includes('script.js')) {
+      alert(`CRASH in script.js line ${line}: ${msg}`);
+    }
+  };
+
   /* ---------- datos de productos (desde el backend) ---------- */
 
   const CATEGORY_LABELS = {
@@ -16,6 +22,16 @@
     papeleria: '#12A6B0',
     insumo: '#D6336C'
   };
+
+  // Pre-export helpers so they are available even if the script crashes later
+  window.mzCart = window.mzCart || {};
+  window.mzCart.items = [];
+  
+  function money(m) {
+    if (m === undefined || m === null) return "$0";
+    return "$" + Number(m).toLocaleString('es-AR');
+  }
+  window.money = money;
 
   const ICONS = {
     mug: '<svg viewBox="0 0 48 48" fill="none" stroke="#F4EEE1" stroke-width="2.5"><path d="M10 10h22v18a11 11 0 0 1-22 0z"/><path d="M32 16h4a6 6 0 0 1 0 12h-4"/></svg>',
@@ -38,6 +54,7 @@
       .replace(/"/g, '&quot;')
       .replace(/</g, '&lt;');
   }
+  window.escapeAttr = escapeAttr;
 
   function escapeHtml(value) {
     return String(value == null ? '' : value)
@@ -47,6 +64,7 @@
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
   }
+  window.escapeHtml = escapeHtml;
 
   /* La foto la sube el admin en el panel; si el producto no tiene,
      se cae al ícono de la categoría como antes. */
@@ -76,7 +94,10 @@
     // Backward compatibility for old categories
     const categoryName = String(product.categoria || '').trim().toLowerCase();
     const isInsumo = categoryName === 'insumo' || categoryName === 'blancos' || categoryName === 'blanco';
-    const category = isInsumo ? 'insumo' : 'general';
+    
+    // Si es personalizable o insumo, la categoría principal para la lógica es 'insumo'
+    const isPersonalizableProduct = personalizable || basico || isInsumo;
+    const category = isPersonalizableProduct ? 'insumo' : 'general';
 
     const nameLower = String(product.nombre || '').toLowerCase();
     
@@ -255,6 +276,7 @@
       toast.classList.remove('is-visible');
     }, 2200);
   }
+  window.showToast = showToast;
 
   /* ---------- modal de detalle de producto ---------- */
 
@@ -294,12 +316,12 @@
     productDetailPrice.textContent =
       money(product.price);
 
-    const isCustomizable = product.isCustomizable === true;
+    const esPersonalizable = product.personalizable || product.basico || product.cat === 'insumo';
     const esRemera = product.name.toLowerCase().includes('remera');
     
     document.getElementById('productVariants').hidden = !esRemera;
     const btnSubmit = document.getElementById('productSubmitBtn');
-    btnSubmit.textContent = isCustomizable ? 'Confirmar y diseñar' : 'Agregar al carrito';
+    btnSubmit.textContent = esPersonalizable ? 'Confirmar y diseñar' : 'Agregar al carrito';
 
     productForm.reset();
     productFormMsg.textContent = '';
@@ -384,22 +406,24 @@
   }
 
   if (productForm) {
-    if (productForm) productForm.addEventListener(
-      'submit',
-      (e) => {
-        e.preventDefault();
+    productForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      try {
+        if (!currentProduct) {
+          alert('No hay un producto seleccionado.');
+          return;
+        }
 
-        if (!currentProduct) return;
-
-        const addedProductName = currentProduct.name;
         const notasValue = productNotas ? productNotas.value.trim() : '';
         const esRemera = currentProduct.name.toLowerCase().includes('remera');
         
         let varianteText = '';
         if (esRemera) {
-          const color = document.getElementById('productColor').value;
-          const talle = document.getElementById('productTalle').value;
-          varianteText = `(Color: ${color}, Talle: ${talle})`;
+          const elColor = document.getElementById('productColor');
+          const elTalle = document.getElementById('productTalle');
+          if (elColor && elTalle) {
+             varianteText = `(Color: ${elColor.value}, Talle: ${elTalle.value})`;
+          }
         }
         const notasFinales = varianteText ? `${varianteText}\n${notasValue}`.trim() : notasValue;
 
@@ -417,19 +441,25 @@
           unidades: [{ archivoClave: null, archivoNombre: null, notas: '' }]
         });
 
+        const cat = currentProduct.cat;
+        const personalizable = currentProduct.personalizable;
+        const basico = currentProduct.basico;
+
         closeProductDetail();
 
-        if (currentProduct.cat === 'insumo') {
-          // Guardar el carrito actualizado con el item en blanco y redirigir
+        if (cat === 'insumo' || personalizable || basico) {
           saveCart();
           const caraInicial = esRemera ? 'FRENTE' : 'FRENTE';
           window.location.href = `/editor?item=${cartItemId}&cara=${caraInicial}`;
         } else {
-          openCart();
-          showToast(`${addedProductName} agregada al carrito`);
+          saveCart();
+          window.location.href = '/carrito';
         }
+      } catch (err) {
+        alert('Hubo un error al agregar al carrito: ' + err.message);
+        console.error(err);
       }
-    );
+    });
   }
 
   /* ---------- carrito ---------- */
@@ -464,6 +494,7 @@
     window.mzCart.items = cartItems;
     localStorage.setItem('mz_cart', JSON.stringify(cartItems));
   }
+  window.mzCart.saveCart = saveCart;
 
   function addToCart(item) {
     item.unidades = Array.from({ length: item.cantidad }, (_, index) =>
@@ -473,6 +504,7 @@
     saveCart();
     renderCart();
   }
+  window.mzCart.addToCart = addToCart;
 
   function removeFromCart(cartItemId) {
     cartItems =
@@ -482,6 +514,7 @@
     saveCart();
     renderCart();
   }
+  window.mzCart.removeFromCart = removeFromCart;
 
   function cartTotal() {
     return cartItems.reduce(
@@ -490,6 +523,7 @@
     );
   }
 
+  window.mzCart.renderCart = renderCart;
   function renderCart() {
     const totalCantidad =
       cartItems.reduce(
@@ -497,7 +531,9 @@
         0
       );
 
-    cartCountEl.textContent = totalCantidad;
+    if (cartCountEl) {
+      cartCountEl.textContent = totalCantidad;
+    }
 
     if (cartTotalEl) {
       cartTotalEl.textContent = money(cartTotal());
@@ -558,18 +594,18 @@
           ${i.cat === 'insumo' ? `
           <div class="cart-item-designs">
             ${i.unidades.slice(0, 20).map((unidad, index) => {
-              const esRemera = i.nombre.toLowerCase().includes('remera');
+              const esRemera = i.nombre ? i.nombre.toLowerCase().includes('remera') : false;
               if (esRemera) {
                 return `
                   <div class="cart-unit-row cart-unit-row-multiple">
                     <span class="cart-unit-label">Unidad ${index + 1}</span>
                     <div class="cart-unit-faces">
-                        <button type="button" class="cart-unit-btn ${unidad.previewFrente ? 'has-design' : ''}" data-open-editor="${i.cartItemId}:${index}:FRENTE" data-producto-nombre="${escapeAttr(i.nombre)}" title="Frente">
+                        <button type="button" class="cart-unit-btn ${unidad.previewFrente ? 'has-design' : ''}" data-open-editor="${i.cartItemId}:${index}:FRENTE" data-producto-nombre="${escapeAttr(i.nombre || 'Producto')}" title="Frente">
                         ${unidad.previewFrente 
                             ? `<img src="${unidad.previewFrente}" class="cart-unit-thumb" alt="Frente"> <span class="cart-unit-status">Frente</span>` 
                             : `<span class="cart-unit-add">+ Frente</span>`}
                         </button>
-                        <button type="button" class="cart-unit-btn ${unidad.previewEspalda ? 'has-design' : ''}" data-open-editor="${i.cartItemId}:${index}:ESPALDA" data-producto-nombre="${escapeAttr(i.nombre)}" title="Espalda">
+                        <button type="button" class="cart-unit-btn ${unidad.previewEspalda ? 'has-design' : ''}" data-open-editor="${i.cartItemId}:${index}:ESPALDA" data-producto-nombre="${escapeAttr(i.nombre || 'Producto')}" title="Espalda">
                         ${unidad.previewEspalda 
                             ? `<img src="${unidad.previewEspalda}" class="cart-unit-thumb" alt="Espalda"> <span class="cart-unit-status">Espalda</span>` 
                             : `<span class="cart-unit-add">+ Espalda</span>`}
@@ -581,7 +617,7 @@
                 return `
                   <div class="cart-unit-row">
                     <span class="cart-unit-label">Unidad ${index + 1}</span>
-                    <button type="button" class="cart-unit-btn ${unidad.preview ? 'has-design' : ''}" data-open-editor="${i.cartItemId}:${index}:FRENTE" data-producto-nombre="${escapeAttr(i.nombre)}" title="Hacer clic para editar el diseño">
+                    <button type="button" class="cart-unit-btn ${unidad.preview ? 'has-design' : ''}" data-open-editor="${i.cartItemId}:${index}:FRENTE" data-producto-nombre="${escapeAttr(i.nombre || 'Producto')}" title="Hacer clic para editar el diseño">
                       ${unidad.preview 
                         ? `<img src="${unidad.preview}" class="cart-unit-thumb" alt="Preview"> <span class="cart-unit-status">Diseño listo</span>` 
                         : `<span class="cart-unit-add">+ Añadir diseño</span>`}

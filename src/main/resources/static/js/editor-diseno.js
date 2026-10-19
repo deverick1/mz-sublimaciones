@@ -27,9 +27,6 @@ document.addEventListener('DOMContentLoaded', () => {
     let currentConfig = null;
     let currentCallback = null;
 
-    const dialog = document.getElementById('editorDialog');
-    if (!dialog) return; // Si no estamos en la página del carrito/tienda, salir
-
     const btnCerrar = document.getElementById('btnCerrarEditor');
     const btnGuardar = document.getElementById('btnGuardarDiseno');
     const btnCentrar = document.getElementById('btnCentrar');
@@ -42,7 +39,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Inicializar Fabric canvas
     function initCanvas() {
-        if (!canvas) {
+        if (!canvas && document.getElementById('editorCanvas')) {
             canvas = new fabric.Canvas('editorCanvas', {
                 width: 500, // Escala de visualización
                 height: 500,
@@ -68,7 +65,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Método global para abrir el editor
     window.abrirEditorDiseno = function(opciones, callback) {
-        // opciones puede ser un string (tipoProducto) por compatibilidad o un objeto
         let tipoProducto = typeof opciones === 'string' ? opciones : opciones.productoNombre;
         let cara = typeof opciones === 'object' ? (opciones.cara || 'FRENTE') : 'FRENTE';
         let showApplyToAll = typeof opciones === 'object' ? (opciones.mostrarOpcionMultiples || false) : false;
@@ -82,14 +78,13 @@ document.addEventListener('DOMContentLoaded', () => {
         currentCallback = callback;
         
         // Controlar checkbox de aplicar a todos
-        if (showApplyToAll) {
+        if (showApplyToAll && opcionesMultiples) {
             opcionesMultiples.style.display = 'block';
-            chkAplicarATodos.checked = false;
-        } else {
+            if (chkAplicarATodos) chkAplicarATodos.checked = false;
+        } else if (opcionesMultiples) {
             opcionesMultiples.style.display = 'none';
         }
 
-        dialog.showModal();
         initCanvas();
         
         // Limpiar lienzo previo
@@ -99,13 +94,18 @@ document.addEventListener('DOMContentLoaded', () => {
         qualityBadge.className = 'quality-badge';
         inputFile.value = '';
 
-        // Cargar fondo (mockup)
-        fabric.Image.fromURL(currentConfig.imagen, function(img) {
+        // Cargar fondo (mockup o preview guardado)
+        const previewUrl = typeof opciones === 'object' ? opciones.preview : null;
+        const imageUrl = previewUrl ? previewUrl : currentConfig.imagen;
+        
+        fabric.Image.fromURL(imageUrl, function(img) {
+            if (!img) return; // fail safe
+            
             // Escalar mockup para que encaje en 500x500 (resolución base 1024)
             const scale = 500 / 1024;
             img.set({
-                scaleX: scale,
-                scaleY: scale,
+                scaleX: previewUrl ? 1 : scale,
+                scaleY: previewUrl ? 1 : scale,
                 originX: 'left',
                 originY: 'top',
                 selectable: false,
@@ -113,42 +113,28 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             canvas.setBackgroundImage(img, canvas.renderAll.bind(canvas));
             
-            // Dibujar zona imprimible como guía visual punteada
-            const zonaVisual = new fabric.Rect({
-                left: currentConfig.zona.x * scale,
-                top: currentConfig.zona.y * scale,
-                width: currentConfig.zona.w * scale,
-                height: currentConfig.zona.h * scale,
-                fill: 'transparent',
-                stroke: 'rgba(12, 142, 118, 0.5)',
-                strokeWidth: 2,
-                strokeDashArray: [5, 5],
-                selectable: false,
-                evented: false
-            });
-            canvas.add(zonaVisual);
+            if (!previewUrl) {
+                // Solo dibujar la guía si es el mockup limpio
+                const zonaVisual = new fabric.Rect({
+                    left: currentConfig.zona.x * scale,
+                    top: currentConfig.zona.y * scale,
+                    width: currentConfig.zona.w * scale,
+                    height: currentConfig.zona.h * scale,
+                    fill: 'transparent',
+                    stroke: 'rgba(12, 142, 118, 0.5)',
+                    strokeWidth: 2,
+                    strokeDashArray: [5, 5],
+                    selectable: false,
+                    evented: false
+                });
+                canvas.add(zonaVisual);
+            }
         });
     };
 
-    // Cerrar dialog (light dismiss)
-    dialog.addEventListener('click', (e) => {
-        if (e.target === dialog) {
-            dialog.close();
-        }
-    });
+    // Cerrar editor manejado por editor.html
+    // Ya no dependemos de dialog ni de history.pushState en este script
 
-    btnCerrar.addEventListener('click', () => dialog.close());
-
-    dialog.addEventListener('close', () => {
-        // Restaurar modo SPA normal al cerrar
-        const header = document.querySelector('.site-header');
-        if(header && header.style.display === 'none') {
-            header.style.display = '';
-            document.querySelector('main').style.display = '';
-            document.querySelector('.site-footer').style.display = '';
-            history.pushState(null, '', '/');
-        }
-    });
 
     // Subir imagen
     inputFile.addEventListener('change', function(e) {
@@ -334,8 +320,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                 });
             }
-            
-            dialog.close();
         } catch(e) {
             console.error(e);
             alert('Hubo un error al guardar el diseño. Intenta de nuevo.');
