@@ -41,15 +41,26 @@ public class InsumoService {
             throw new IllegalArgumentException("El nombre del insumo es obligatorio");
         }
 
+        boolean personalizable = Boolean.TRUE.equals(request.getPersonalizable());
+        boolean basico = Boolean.TRUE.equals(request.getBasico());
+        boolean disenoListo = Boolean.TRUE.equals(request.getDisenoListo());
+
+        if (request.getPersonalizable() == null && request.getBasico() == null && request.getDisenoListo() == null) {
+            // Compatibilidad para requests legados o pruebas unitarias
+            personalizable = true;
+        } else if (!personalizable && !basico && !disenoListo) {
+            throw new IllegalArgumentException("Debe seleccionar al menos una etiqueta para el producto (Personalizable, Básica o Diseño Listo)");
+        }
+
         Insumo insumo = new Insumo();
         insumo.setNombre(nombre);
         insumo.setCantidad(valorEntero(request.getCantidad(), 0));
         insumo.setMinimo(valorEntero(request.getMinimo(), 0));
         insumo.setUnidad(normalizarTexto(request.getUnidad()));
         insumo.setCategoria(normalizarTexto(request.getCategoria(), "Papelería"));
-        insumo.setPersonalizable(Boolean.TRUE.equals(request.getPersonalizable()));
-        insumo.setBasico(Boolean.TRUE.equals(request.getBasico()));
-        insumo.setDisenoListo(Boolean.TRUE.equals(request.getDisenoListo()));
+        insumo.setPersonalizable(personalizable);
+        insumo.setBasico(basico);
+        insumo.setDisenoListo(disenoListo);
         insumo.setPrecio(valorDecimal(request.getPrecio(), 0));
         insumo.setProveedor(normalizarTexto(request.getProveedor()));
         insumo.setFoto(normalizarTexto(request.getFoto()));
@@ -78,6 +89,11 @@ public class InsumoService {
             if (!insumo.getFoto().isBlank()) {
                 existente.setFoto(insumo.getFoto());
             }
+            if (request.getPersonalizable() != null || request.getBasico() != null || request.getDisenoListo() != null) {
+                existente.setPersonalizable(personalizable);
+                existente.setBasico(basico);
+                existente.setDisenoListo(disenoListo);
+            }
             guardado = insumoRepository.save(existente);
         } else {
             guardado = insumoRepository.save(insumo);
@@ -99,9 +115,19 @@ public class InsumoService {
         insumo.setMinimo(valorEntero(request.getMinimo(), insumo.getMinimo()));
         insumo.setUnidad(normalizarTexto(request.getUnidad(), insumo.getUnidad()));
         insumo.setCategoria(normalizarTexto(request.getCategoria(), insumo.getCategoria() != null ? insumo.getCategoria() : "Papelería"));
-        insumo.setPersonalizable(Boolean.TRUE.equals(request.getPersonalizable()));
-        insumo.setBasico(Boolean.TRUE.equals(request.getBasico()));
-        insumo.setDisenoListo(Boolean.TRUE.equals(request.getDisenoListo()));
+
+        if (request.getPersonalizable() != null || request.getBasico() != null || request.getDisenoListo() != null) {
+            boolean personalizable = Boolean.TRUE.equals(request.getPersonalizable());
+            boolean basico = Boolean.TRUE.equals(request.getBasico());
+            boolean disenoListo = Boolean.TRUE.equals(request.getDisenoListo());
+            if (!personalizable && !basico && !disenoListo) {
+                throw new IllegalArgumentException("Debe seleccionar al menos una etiqueta para el producto (Personalizable, Básica o Diseño Listo)");
+            }
+            insumo.setPersonalizable(personalizable);
+            insumo.setBasico(basico);
+            insumo.setDisenoListo(disenoListo);
+        }
+
         insumo.setPrecio(valorDecimal(request.getPrecio(), insumo.getPrecio()));
         insumo.setProveedor(normalizarTexto(request.getProveedor(), insumo.getProveedor()));
         insumo.setFoto(normalizarTexto(request.getFoto(), insumo.getFoto()));

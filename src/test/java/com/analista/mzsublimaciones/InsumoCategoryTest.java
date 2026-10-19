@@ -13,6 +13,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
@@ -65,5 +66,48 @@ class InsumoCategoryTest {
                         && producto.isPublicado()
                         && producto.getStock() == 12
         ));
+    }
+
+    @Test
+    void deberiaRechazarInsumoSiTodasLasEtiquetasSonFalsas() {
+        InsumoRepository insumoRepository = mock(InsumoRepository.class);
+        ProductoRepository productoRepository = mock(ProductoRepository.class);
+        InsumoService insumoService = new InsumoService(insumoRepository, productoRepository);
+
+        InsumoRequest request = new InsumoRequest();
+        request.setNombre("Remera lisa");
+        request.setPersonalizable(false);
+        request.setBasico(false);
+        request.setDisenoListo(false);
+
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> {
+            insumoService.guardarInsumo(request);
+        });
+    }
+
+    @Test
+    void deberiaGuardarInsumoConEtiquetasPersonalizableYBasico() {
+        InsumoRepository insumoRepository = mock(InsumoRepository.class);
+        ProductoRepository productoRepository = mock(ProductoRepository.class);
+        InsumoService insumoService = new InsumoService(insumoRepository, productoRepository);
+
+        InsumoRequest request = new InsumoRequest();
+        request.setNombre("Taza blanca");
+        request.setCantidad(10);
+        request.setPersonalizable(true);
+        request.setBasico(true);
+        request.setDisenoListo(false);
+        request.setPublicarEnTienda(true);
+
+        when(insumoRepository.findByNombreIgnoreCase("Taza blanca")).thenReturn(Optional.empty());
+        when(insumoRepository.save(any(Insumo.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(productoRepository.findByNombreIgnoreCase("Taza blanca")).thenReturn(Optional.empty());
+
+        Insumo guardado = insumoService.guardarInsumo(request);
+
+        assertTrue(guardado.isPersonalizable());
+        assertTrue(guardado.isBasico());
+        assertFalse(guardado.isDisenoListo());
+        verify(productoRepository).save(argThat(p -> p.isPersonalizable() && p.isBasico() && !p.isDisenoListo()));
     }
 }

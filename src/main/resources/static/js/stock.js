@@ -150,6 +150,9 @@
             precio: i.precio,
             proveedor: i.proveedor || '',
             foto: i.foto || '',
+            personalizable: i.personalizable,
+            basico: i.basico,
+            disenoListo: i.disenoListo,
             publicarEnTienda: toggle.checked
           });
 
@@ -205,12 +208,27 @@
     // Refleja si el producto está hoy a la venta, en lugar del default del HTML.
     const checkPublicar = document.getElementById('insPublicar');
     if (checkPublicar) checkPublicar.checked = publicacionPorInsumo.get(i.id) === true;
+
+    // Refleja las etiquetas del producto
+    const checkPers = document.getElementById('insPersonalizable');
+    const checkBasico = document.getElementById('insBasico');
+    const checkDiseno = document.getElementById('insDisenoListo');
+    if (checkPers) checkPers.checked = i.personalizable === true;
+    if (checkBasico) checkBasico.checked = i.basico === true;
+    if (checkDiseno) checkDiseno.checked = i.disenoListo === true;
   }
 
   function resetInsumoForm() {
     document.getElementById('addInsumoForm')?.reset();
     const wrap = document.getElementById('insFotoPreviewWrap');
     if (wrap) wrap.style.display = 'none';
+
+    const checkPers = document.getElementById('insPersonalizable');
+    const checkBasico = document.getElementById('insBasico');
+    const checkDiseno = document.getElementById('insDisenoListo');
+    if (checkPers) checkPers.checked = false;
+    if (checkBasico) checkBasico.checked = false;
+    if (checkDiseno) checkDiseno.checked = false;
   }
 
   function openAddInsumoModal(idToEdit) {
@@ -311,6 +329,11 @@
     const fotoFile = document.getElementById('insFoto')?.files?.[0] || null;
 
     if (!nombre || !unidad || !categoria) return;
+
+    if (!personalizable && !basico && !disenoListo) {
+      alert('Debés seleccionar al menos una etiqueta para el producto (Personalizable, Básica o Diseño Listo).');
+      return;
+    }
 
     try {
       let foto;
