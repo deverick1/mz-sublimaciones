@@ -146,6 +146,12 @@
         const notas = item.notas
           ? `<span>${escapeHtml(item.notas)}</span>`
           : '';
+        let badgeVariante = '';
+        if (item.talle && item.color) {
+          badgeVariante = ` <span class="badge-item-variante" style="display:inline-block; font-size:0.75rem; font-weight:600; padding:2px 6px; border-radius:4px; background:#eef2f6; color:#334155; margin-left:6px;">${escapeHtml(item.color)} • TALLE ${escapeHtml(item.talle)}</span>`;
+        } else if (item.color) {
+          badgeVariante = ` <span class="badge-item-variante" style="display:inline-block; font-size:0.75rem; font-weight:600; padding:2px 6px; border-radius:4px; background:#eef2f6; color:#334155; margin-left:6px;">${escapeHtml(item.color)}</span>`;
+        }
         const unidades = Array.isArray(item.disenos) ? item.disenos : [];
         const detallesUnidad = unidades.map(unidad => `
           <div class="pedido-unit-design">
@@ -158,7 +164,7 @@
               : ''}
           </div>
         `).join('');
-        return `${item.cantidad} × ${escapeHtml(item.nombreProducto)} — ${fmtMoney(item.precioUnitario * item.cantidad)}${notas}${detallesUnidad}`;
+        return `${item.cantidad} × ${escapeHtml(item.nombreProducto)}${badgeVariante} — ${fmtMoney(item.precioUnitario * item.cantidad)}${notas}${detallesUnidad}`;
       }).join('<br>');
 
       detalle.innerHTML =

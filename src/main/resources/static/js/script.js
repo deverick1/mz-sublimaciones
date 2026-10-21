@@ -427,6 +427,11 @@
         }
         const notasFinales = varianteText ? `${varianteText}\n${notasValue}`.trim() : notasValue;
 
+        const elColor = esRemera ? document.getElementById('productColor') : null;
+        const elTalle = esRemera ? document.getElementById('productTalle') : null;
+        const colorVal = elColor ? elColor.value : (esRemera ? 'BLANCO' : 'BLANCA');
+        const talleVal = elTalle ? elTalle.value : (esRemera ? 'M' : null);
+
         const cartItemId = `${currentProduct.id}-${Date.now()}`;
         addToCart({
           cartItemId: cartItemId,
@@ -437,6 +442,8 @@
           foto: currentProduct.photo,
           cat: currentProduct.cat,
           cantidad: 1,
+          talle: talleVal,
+          color: colorVal,
           notas: notasFinales,
           unidades: [{ archivoClave: null, archivoNombre: null, notas: '' }]
         });
@@ -911,10 +918,17 @@
       const items = cartItems.map((item) => ({
         productoId: item.productId,
         cantidad: item.cantidad,
+        talle: item.talle || null,
+        color: item.color || null,
         notas: item.notas,
-        unidades: item.unidades.map((unit) => {
+        unidades: (item.unidades || []).map((unit) => {
           const disenoArchivoIndex = unit.archivo ? archivos.push(unit.archivo) - 1 : null;
-          return { disenoArchivoIndex, notas: unit.notas };
+          return {
+            disenoArchivoIndex,
+            archivoClave: unit.archivoClave || null,
+            archivoNombre: unit.archivoNombre || null,
+            notas: unit.notas || ''
+          };
         })
       }));
       const formData = new FormData();
@@ -941,7 +955,13 @@
       }
 
       const lineas = cartItems.map((item) => {
-        let linea = `• ${item.cantidad} x ${item.nombre} — ${money(item.cantidad * item.precio)}`;
+        let varianteStr = '';
+        if (item.talle && item.color) {
+          varianteStr = ` [${item.color}, Talle ${item.talle}]`;
+        } else if (item.color) {
+          varianteStr = ` [${item.color}]`;
+        }
+        let linea = `• ${item.cantidad} x ${item.nombre}${varianteStr} — ${money(item.cantidad * item.precio)}`;
         if (item.notas) linea += ` [Nota: ${item.notas}]`;
         return linea;
       }).join('\n');

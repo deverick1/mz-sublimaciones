@@ -46,6 +46,12 @@ public class PedidoItem {
     @Column(nullable = false)
     private int cantidad;
 
+    @Column(length = 50)
+    private String talle;
+
+    @Column(length = 50)
+    private String color;
+
     @Column(length = 1000)
     private String notas;
 

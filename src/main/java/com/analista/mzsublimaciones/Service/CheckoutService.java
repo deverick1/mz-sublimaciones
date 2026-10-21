@@ -14,7 +14,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -126,7 +125,9 @@ public class CheckoutService {
                     .multiply(BigDecimal.valueOf(item.cantidad()));
             total = total.add(subtotal);
             totalQuantity += item.cantidad();
-            resolvedItems.add(new ResolvedItem(productoActual, item.cantidad(), itemNotes, resolvedUnits));
+            String itemTalle = textoOpcional(item.talle());
+            String itemColor = textoOpcional(item.color());
+            resolvedItems.add(new ResolvedItem(productoActual, item.cantidad(), itemTalle, itemColor, itemNotes, resolvedUnits));
         }
 
         for (Map.Entry<Integer, Integer> requested : requestedByProduct.entrySet()) {
@@ -168,6 +169,8 @@ public class CheckoutService {
             pedidoItem.setNombreProducto(resolved.producto().getNombre());
             pedidoItem.setPrecioUnitario(resolved.producto().getPrecio());
             pedidoItem.setCantidad(resolved.cantidad());
+            pedidoItem.setTalle(resolved.talle().isBlank() ? null : resolved.talle());
+            pedidoItem.setColor(resolved.color().isBlank() ? null : resolved.color());
             pedidoItem.setNotas(resolved.notas().isBlank() ? null : resolved.notas());
             pedido.getItems().add(pedidoItem);
         }
@@ -287,6 +290,8 @@ public class CheckoutService {
     private record ResolvedItem(
             producto producto,
             int cantidad,
+            String talle,
+            String color,
             String notas,
             List<ResolvedUnit> unidades
     ) {

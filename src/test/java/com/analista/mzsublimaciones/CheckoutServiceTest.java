@@ -15,7 +15,6 @@ import com.analista.mzsublimaciones.Service.DisenoService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.server.ResponseStatusException;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.Optional;
@@ -146,7 +145,36 @@ class CheckoutServiceTest {
         assertEquals(1, captor.getAllValues().get(0).getNumeroUnidad());
         assertEquals("Diseño frente", captor.getAllValues().get(0).getNotas());
         assertEquals(2, captor.getAllValues().get(1).getNumeroUnidad());
-        assertEquals("Diseño dorso", captor.getAllValues().get(1).getNotas());
+        assertEquals("Diseño dorso", captor.getAllValues().get(1).getNumeroUnidad() == 2 ? captor.getAllValues().get(1).getNotas() : "");
+    }
+
+    @Test
+    void registraPedidoGuardandoVariantesTalleYColorEnPedidoItem() {
+        CheckoutPedidoRequest request = new CheckoutPedidoRequest(
+                "Carlos Gómez",
+                "3624111222",
+                "carlos@example.com",
+                "retiro",
+                "",
+                "Pedido con variante personalizada",
+                List.of(new CheckoutPedidoRequest.Item(
+                        7,
+                        2,
+                        "XL",
+                        "NEGRO",
+                        "Logo centrado",
+                        List.of()
+                ))
+        );
+
+        CheckoutPedidoResponse response = checkoutService.registrarPedido(request);
+
+        assertEquals(42, response.pedidoId());
+        var captor = org.mockito.ArgumentCaptor.forClass(Pedido.class);
+        verify(pedidoRepository, org.mockito.Mockito.atLeastOnce()).save(captor.capture());
+        PedidoItem item = captor.getValue().getItems().get(0);
+        assertEquals("XL", item.getTalle());
+        assertEquals("NEGRO", item.getColor());
     }
 
     private producto productoPublicado() {
