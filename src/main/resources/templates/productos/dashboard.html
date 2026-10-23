@@ -295,13 +295,13 @@
 
 <!-- ============ DRAWER: DETALLE DE PEDIDO ============ -->
 <div class="drawer-overlay" id="pedidoDrawerOverlay"></div>
-<aside class="drawer" id="pedidoDrawer">
+<aside class="drawer admin-detail-drawer" id="pedidoDrawer">
   <div class="drawer-head">
     <div>
       <h3 id="pedidoDrawerTitulo">Pedido #—</h3>
       <div class="client-since" id="pedidoDrawerCliente">—</div>
     </div>
-    <button class="drawer-close" id="pedidoDrawerClose">
+    <button type="button" class="drawer-close" id="pedidoDrawerClose" aria-label="Cerrar">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
     </button>
   </div>
@@ -317,46 +317,49 @@
     <div id="pedidoDrawerDetalle"></div>
 
     <h4>Diseño enviado por el cliente</h4>
- <div class="drawer-photo-section">
-  <div class="drawer-photo" id="pedidoDrawerFotoWrap" style="display:none;">
-    <img id="pedidoDrawerFoto" alt="Diseño enviado por el cliente">
+    <div class="drawer-photo-section">
+      <div class="drawer-photo" id="pedidoDrawerFotoWrap" style="display:none;">
+        <img id="pedidoDrawerFoto" alt="Diseño enviado por el cliente">
+      </div>
+
+      <div class="foto-empty" id="pedidoDrawerFotoEmpty">
+        El cliente todavía no envió una imagen de diseño.
+      </div>
+
+      <input type="file" id="pedidoFotoUpload" accept="image/*" style="display:none;">
+
+      <div class="pedido-design-actions">
+        <button type="button" class="btn secondary" id="pedidoFotoUploadBtn">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 16V4m0 0L7 9m5-5 5 5"/>
+            <path d="M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"/>
+          </svg>
+          Subir imagen de diseño
+        </button>
+
+        <button type="button" class="btn danger" id="pedidoFotoEliminar" aria-label="Eliminar imagen">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"/>
+          </svg>
+          Eliminar imagen
+        </button>
+      </div>
+    </div>
   </div>
-
-  <div class="foto-empty" id="pedidoDrawerFotoEmpty">
-    El cliente todavía no envió una imagen de diseño.
-  </div>
-
-  <input type="file" id="pedidoFotoUpload" accept="image/*" style="display:none;">
-
-  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;">
-    <button type="button"
-            class="btn secondary"
-            id="pedidoFotoUploadBtn">
-      Subir imagen de diseño
-    </button>
-
-    <button type="button"
-            class="btn danger"
-            id="pedidoFotoEliminar"
-            style="display:none;">
-      🗑️ Eliminar imagen
-    </button>
-  </div>
-</div>
-
-    <button class="btn danger block" id="pedidoDrawerEliminar" style="margin-top:20px;">Eliminar pedido</button>
+  <div class="admin-drawer-actions">
+    <button type="button" class="btn danger block" id="pedidoDrawerEliminar">Eliminar pedido</button>
   </div>
 </aside>
 
 <!-- ============ DRAWER: DETALLE DE INSUMO ============ -->
 <div class="drawer-overlay" id="insumoDrawerOverlay"></div>
-<aside class="drawer" id="insumoDrawer">
+<aside class="drawer admin-detail-drawer" id="insumoDrawer">
   <div class="drawer-head">
     <div>
       <h3 id="insumoDrawerNombre">—</h3>
       <div class="client-since" id="insumoDrawerUnidad">—</div>
     </div>
-    <button class="drawer-close" id="insumoDrawerClose">
+    <button type="button" class="drawer-close" id="insumoDrawerClose" aria-label="Cerrar">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
     </button>
   </div>
@@ -366,6 +369,7 @@
         <div class="dh-amount" id="insumoDrawerValorTotal">$0</div>
         <div class="dh-label">Valor total en stock</div>
       </div>
+      <span class="pay-flag si" id="insumoDrawerEstado">—</span>
     </div>
 
     <div class="drawer-photo-section">
@@ -378,79 +382,87 @@
 
     <h4>Detalle</h4>
     <div id="insumoDrawerDetalle"></div>
-    <div class="field" style="margin-top:18px;">
-      <label>Venta pública</label>
-      <label style="display:flex; align-items:center; gap:10px; font-size:14px; color:#1f2937; font-weight:600; margin-top:4px;">
+    <div class="field drawer-publication-field">
+      <label class="drawer-field-label" for="insumoPublicarToggle">Venta pública</label>
+      <label class="check-row">
         <input type="checkbox" id="insumoPublicarToggle">
         Producto disponible para la tienda
       </label>
     </div>
-    <button class="btn secondary block" id="insumoDrawerEditar" style="margin-top:20px;">✏️ Editar producto</button>
-    <button class="btn danger block" id="insumoDrawerEliminar" style="margin-top:10px;">Eliminar insumo</button>
+  </div>
+  <div class="admin-drawer-actions">
+    <button type="button" class="btn secondary block" id="insumoDrawerEditar">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m16 4 4 4M4 20l4.5-1 11-11a2.1 2.1 0 0 0-4-4l-11 11L4 20Z"/>
+        <path d="M13.5 6.5 17.5 10.5"/>
+      </svg>
+      Editar producto
+    </button>
+    <button type="button" class="btn danger block" id="insumoDrawerEliminar">Eliminar insumo</button>
   </div>
 </aside>
 
 <!-- ============ MODAL: AGREGAR / EDITAR INSUMO ============ -->
-<div class="modal-overlay" id="addInsumoOverlay">
-  <div class="modal-card">
+<div class="modal-overlay admin-form-modal" id="addInsumoOverlay">
+  <div class="modal-card admin-form-card">
     <div class="modal-head">
       <h3 id="addInsumoTitle">Agregar insumo</h3>
-      <button class="drawer-close" id="addInsumoClose">
+      <button type="button" class="drawer-close" id="addInsumoClose" aria-label="Cerrar">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
     </div>
     <div class="modal-body">
       <form id="addInsumoForm">
         <div class="field">
-          <label for="insNombre">Nombre del insumo</label>
+          <label for="insNombre">Nombre del insumo <span class="required-mark">*</span></label>
           <input type="text" id="insNombre" required placeholder="Ej: Tazas blancas 11oz">
         </div>
         <div class="field-row">
           <div class="field">
-            <label for="insCantidad">Cantidad que ingresa</label>
+            <label for="insCantidad">Cantidad que ingresa <span class="required-mark">*</span></label>
             <input type="number" id="insCantidad" min="0" step="1" required placeholder="0">
           </div>
           <div class="field">
-            <label for="insUnidad">Unidad</label>
+            <label for="insUnidad">Unidad <span class="required-mark">*</span></label>
             <input type="text" id="insUnidad" required placeholder="unid. / resmas / cartuchos">
           </div>
         </div>
         
         <div class="field-row">
           <div class="field">
-            <label for="insCategoria">Categoría</label>
+            <label for="insCategoria">Categoría <span class="required-mark">*</span></label>
             <select id="insCategoria" required>
               <option value="Papelería">Papelería</option>
               <option value="Sublimación">Sublimación</option>
             </select>
           </div>
           <div class="field">
-            <label for="insMinimo">Stock mínimo</label>
+            <label for="insMinimo">Stock mínimo <span class="required-mark">*</span></label>
             <input type="number" id="insMinimo" min="0" step="1" required placeholder="0">
           </div>
         </div>
 
-        <div class="field" style="margin-top: 5px; margin-bottom: 15px; background: #f9fafb; padding: 12px; border-radius: 6px; border: 1px solid #e5e7eb;">
-          <label style="font-weight: 600; margin-bottom: 8px; display: block; color: var(--magenta);">Etiquetas para la tienda <span style="color:#e11d48;">*</span> <span style="font-size:12px; font-weight:normal; color:#6b7280;">(Obligatorio: seleccioná al menos una)</span></label>
-          <div style="display: flex; gap: 20px; flex-wrap: wrap;">
-            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 500; font-size: 14px;">
-              <input type="checkbox" id="insPersonalizable" style="width: 18px; height: 18px; cursor: pointer;">
-              Personalizable
+        <div class="field tag-field">
+          <div class="field-label">Etiquetas para la tienda <span class="required-mark">*</span> <span class="field-hint">(Obligatorio: seleccioná al menos una)</span></div>
+          <div class="tag-options">
+            <label class="tag-chip">
+              <input type="checkbox" id="insPersonalizable">
+              <span>Personalizable</span>
             </label>
-            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 500; font-size: 14px;">
-              <input type="checkbox" id="insBasico" style="width: 18px; height: 18px; cursor: pointer;">
-              Básica
+            <label class="tag-chip">
+              <input type="checkbox" id="insBasico">
+              <span>Básica</span>
             </label>
-            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 500; font-size: 14px;">
-              <input type="checkbox" id="insDisenoListo" style="width: 18px; height: 18px; cursor: pointer;">
-              Diseño Listo
+            <label class="tag-chip">
+              <input type="checkbox" id="insDisenoListo">
+              <span>Diseño Listo</span>
             </label>
           </div>
         </div>
   
         <div class="field-row">
           <div class="field">
-            <label for="insPrecio">Precio individual ($)</label>
+            <label for="insPrecio">Precio individual ($) <span class="required-mark">*</span></label>
             <input type="number" id="insPrecio" min="0" step="1" required placeholder="0">
           </div>
           <div class="field"></div>
@@ -460,9 +472,9 @@
           <input type="text" id="insProveedor" placeholder="Ej: Distribuidora Chaco">
         </div>
         <div class="field">
-          <label for="insPublicar">Publicación</label>
-          <label style="display:flex; align-items:center; gap:10px; font-size:14px; color:#1f2937; font-weight:500; margin-top:4px; cursor: pointer;">
-            <input type="checkbox" id="insPublicar" checked style="width: 18px; height: 18px; cursor: pointer;">
+          <label class="field-label" for="insPublicar">Publicación</label>
+          <label class="check-row">
+            <input type="checkbox" id="insPublicar" checked>
             Publicar este producto en la tienda
           </label>
         </div>
@@ -471,11 +483,13 @@
           <input type="file" id="insFoto" accept="image/*">
           <div class="foto-preview-wrap" id="insFotoPreviewWrap" style="display:none;">
             <img id="insFotoPreview" class="foto-preview" alt="Vista previa">
-            <button type="button" class="foto-remove" id="insFotoRemove">✕</button>
+            <button type="button" class="foto-remove" id="insFotoRemove" aria-label="Quitar foto del producto">✕</button>
           </div>
         </div>
-        <button type="submit" class="btn block" id="addInsumoSubmitBtn">Agregar al stock</button>
-        <div class="toast" id="insumoToast">Insumo agregado correctamente.</div>
+        <div class="admin-form-footer">
+          <div class="toast" id="insumoToast">Insumo agregado correctamente.</div>
+          <button type="submit" class="btn block" id="addInsumoSubmitBtn">Agregar al stock</button>
+        </div>
       </form>
     </div>
   </div>
@@ -524,18 +538,18 @@
 </div>
 
 <!-- ============ MODAL: NUEVO PEDIDO ============ -->
-<div class="modal-overlay" id="addPedidoOverlay">
-  <div class="modal-card">
+<div class="modal-overlay admin-form-modal" id="addPedidoOverlay">
+  <div class="modal-card admin-form-card">
     <div class="modal-head">
       <h3>Nuevo pedido</h3>
-      <button class="drawer-close" id="addPedidoClose">
+      <button type="button" class="drawer-close" id="addPedidoClose" aria-label="Cerrar">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
     </div>
     <div class="modal-body">
       <form id="addPedidoForm">
         <div class="field">
-          <label for="pedCliente">Cliente</label>
+          <label for="pedCliente">Cliente <span class="required-mark">*</span></label>
           <select id="pedCliente" required>
             <option value="">Seleccionar cliente...</option>
           </select>
@@ -552,17 +566,17 @@
         </div>
         <div class="field-row">
           <div class="field">
-            <label for="pedCantidad">Cantidad</label>
+            <label for="pedCantidad">Cantidad <span class="required-mark">*</span></label>
             <input type="number" id="pedCantidad" min="1" step="1" required placeholder="1">
           </div>
           <div class="field">
-            <label for="pedMonto">Monto total ($)</label>
+            <label for="pedMonto">Monto total ($) <span class="required-mark">*</span></label>
             <input type="number" id="pedMonto" min="0" step="100" required placeholder="0">
           </div>
         </div>
         <div class="field-row">
           <div class="field">
-            <label for="pedFechaEntrega">Fecha de entrega</label>
+            <label for="pedFechaEntrega">Fecha de entrega <span class="required-mark">*</span></label>
             <input type="date" id="pedFechaEntrega" required>
           </div>
           <div class="field">
@@ -576,8 +590,8 @@
           </div>
         </div>
         <div class="field">
-          <label style="display:flex;align-items:center;gap:8px;font-weight:400;text-transform:none;letter-spacing:normal;">
-            <input type="checkbox" id="pedPagado" style="width:auto;">
+          <label class="check-row">
+            <input type="checkbox" id="pedPagado">
             Ya está pagado
           </label>
         </div>
@@ -586,11 +600,13 @@
           <input type="file" id="pedFotoDiseno" accept="image/*">
           <div class="foto-preview-wrap" id="pedFotoDisenoPreviewWrap" style="display:none;">
             <img id="pedFotoDisenoPreview" class="foto-preview" alt="Vista previa del diseño">
-            <button type="button" class="foto-remove" id="pedFotoDisenoRemove">✕</button>
+            <button type="button" class="foto-remove" id="pedFotoDisenoRemove" aria-label="Quitar imagen de diseño">✕</button>
           </div>
         </div>
-        <button type="submit" class="btn block">Guardar pedido</button>
-        <div class="toast" id="pedidoToast">Pedido agregado correctamente.</div>
+        <div class="admin-form-footer">
+          <div class="toast" id="pedidoToast">Pedido agregado correctamente.</div>
+          <button type="submit" class="btn block">Guardar pedido</button>
+        </div>
       </form>
     </div>
   </div>

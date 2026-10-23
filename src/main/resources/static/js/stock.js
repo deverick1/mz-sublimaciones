@@ -90,10 +90,12 @@
 
     insumoDrawerActualId = i.id;
     const valorTotal = (i.precio || 0) * i.cantidad;
+    const stockBajo = i.cantidad < i.minimo;
 
     const nombreEl = document.getElementById('insumoDrawerNombre');
     const unidadEl = document.getElementById('insumoDrawerUnidad');
     const valorEl = document.getElementById('insumoDrawerValorTotal');
+    const estadoEl = document.getElementById('insumoDrawerEstado');
     const detalle = document.getElementById('insumoDrawerDetalle');
     const fotoWrap = document.getElementById('insumoDrawerFotoWrap');
     const fotoImg = document.getElementById('insumoDrawerFoto');
@@ -103,6 +105,10 @@
     if (nombreEl) nombreEl.textContent = i.nombre;
     if (unidadEl) unidadEl.textContent = `Se mide en ${i.unidad}`;
     if (valorEl) valorEl.textContent = fmtMoney(valorTotal);
+    if (estadoEl) {
+      estadoEl.className = `pay-flag ${stockBajo ? 'no' : 'si'}`;
+      estadoEl.textContent = stockBajo ? 'Bajo mínimo' : 'Con Stock';
+    }
 
     if (i.foto && fotoWrap && fotoImg) {
       fotoImg.src = i.foto;
@@ -119,7 +125,6 @@
         detailRow('Precio individual', fmtMoney(i.precio || 0)) +
         detailRow('Cantidad en stock', `${i.cantidad} ${i.unidad}`) +
         detailRow('Stock mínimo', `${i.minimo} ${i.unidad}`) +
-        detailRow('Estado', i.cantidad < i.minimo ? '<span class="pay-flag no">Bajo mínimo</span>' : '<span class="pay-flag si">Con Stock</span>') +
         detailRow('Proveedor', i.proveedor || 'Sin especificar') +
         detailRow('Valor total en stock', fmtMoney(valorTotal));
     }
