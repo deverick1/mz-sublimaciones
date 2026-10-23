@@ -49,9 +49,9 @@ document.addEventListener('DOMContentLoaded', () => {
             // Personalizar controles de Fabric
             fabric.Object.prototype.set({
                 transparentCorners: false,
-                cornerColor: '#0c8e76',
-                cornerStrokeColor: '#096e5b',
-                borderColor: '#0c8e76',
+                cornerColor: '#0E5A6B',
+                cornerStrokeColor: '#0E5A6B',
+                borderColor: '#0E5A6B',
                 cornerSize: 12,
                 padding: 10,
                 cornerStyle: 'circle'
@@ -121,7 +121,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     width: currentConfig.zona.w * scale,
                     height: currentConfig.zona.h * scale,
                     fill: 'transparent',
-                    stroke: 'rgba(12, 142, 118, 0.5)',
+                    stroke: 'rgba(14, 90, 107, 0.6)',
                     strokeWidth: 2,
                     strokeDashArray: [5, 5],
                     selectable: false,
