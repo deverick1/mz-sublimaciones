@@ -146,10 +146,10 @@
 
       if (pathname === '/catalogo-personalizado') {
          if (titleEl) titleEl.textContent = 'Personalizar';
-         if (subEl) subEl.textContent = 'Elegí el producto liso y creá tu propio diseño.';
+         if (subEl) subEl.textContent = 'Elegí la prenda, subí tu diseño y mirá cómo queda antes de pedir.';
          if (filterBarEl) {
              const insumoBtn = filterBarEl.querySelector('[data-filter="insumo"]');
-             if (insumoBtn) insumoBtn.textContent = 'Otros blancos';
+             if (insumoBtn) insumoBtn.textContent = 'Otros';
          }
       } else if (pathname === '/catalogo-general') {
          if (titleEl) titleEl.textContent = 'Catálogo General';
@@ -198,7 +198,7 @@
         class="product-card"
         data-id="${p.id}"
         tabindex="0"
-        aria-label="Ver detalle de ${escapeAttr(p.name)}"
+        role="button"
       >
         <div class="product-icon-wrap">${productVisual(p)}</div>
 

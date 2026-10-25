@@ -6,25 +6,12 @@
 <title>Editor de Diseño — MZ Sublimaciones</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" th:href="@{/css/tienda.css}">
 <link rel="stylesheet" th:href="@{/css/editor-diseno.css}">
 <link rel="icon" th:href="@{/img/logo-mz.jpg}" href="img/logo-mz.jpg" type="image/jpg">
-<style>
-  body {
-    margin: 0;
-    padding: 0;
-    height: 100vh;
-    overflow: hidden;
-  }
-  .editor-layout {
-    height: 100vh;
-    max-height: 100vh;
-    border-radius: 0;
-  }
-</style>
 </head>
-<body>
+<body class="editor-page">
 
 <div class="editor-layout">
     <div class="editor-canvas-container">
@@ -35,18 +22,28 @@
     
     <div class="editor-sidebar">
       <div class="editor-header">
-        <h2>Personalizar Diseño</h2>
-        <button type="button" class="modal-close" id="btnCerrarEditor" aria-label="Volver" style="position: static; font-size: 1.2rem; background: none; border: none; cursor: pointer; color: var(--ink-500);">✕</button>
+        <div class="editor-header-copy">
+          <h2>Personalizar Diseño</h2>
+          <p>Subí tu diseño y ubicalo en el área de impresión</p>
+        </div>
+        <button type="button" class="modal-close" id="btnCerrarEditor" aria-label="Volver">×</button>
       </div>
 
-      <div class="editor-tabs" id="editorTabs" style="display: none; border-bottom: 1px solid var(--cream-dim); margin-bottom: 10px;">
-        <button type="button" class="tab-btn active" data-cara="FRENTE" style="background:none; border:none; padding: 10px; font-weight: 600; cursor:pointer; color: var(--ink-800); border-bottom: 2px solid var(--ink-800);">Frente</button>
-        <button type="button" class="tab-btn" data-cara="ESPALDA" style="background:none; border:none; padding: 10px; font-weight: 600; cursor:pointer; color: var(--ink-500); border-bottom: 2px solid transparent;">Espalda</button>
+      <div class="editor-tabs" id="editorTabs">
+        <button type="button" class="tab-btn active" data-cara="FRENTE">Frente</button>
+        <button type="button" class="tab-btn" data-cara="ESPALDA">Espalda</button>
       </div>
 
       <div class="editor-controls">
         <label class="file-upload-wrapper btn btn-ghost">
-          <span class="btn-icon">📁 Subir Imagen</span>
+          <span class="btn-icon">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3.5 7.5h6l2 2h9v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>
+              <path d="M3.5 7.5v-2a2 2 0 0 1 2-2h4l2 2h4"/>
+              <path d="M12 12v5m-2-2 2 2 2-2"/>
+            </svg>
+            Subir imagen
+          </span>
           <input type="file" id="editorFileInput" accept="image/png,image/jpeg,image/jpg" aria-label="Subir imagen">
         </label>
         
@@ -56,28 +53,39 @@
 
         <div class="editor-actions">
           <button type="button" class="btn btn-ghost" id="btnAjustar">
-            ⛶ Ajustar al área
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m13-5v3a2 2 0 0 1-2 2h-3"/>
+              <rect x="8" y="8" width="8" height="8" rx="1"/>
+            </svg>
+            <span>Ajustar al área</span>
           </button>
           <button type="button" class="btn btn-ghost" id="btnCentrar">
-            ⌖ Centrar
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="6"/>
+              <path d="M12 2v4m0 12v4M2 12h4m12 0h4"/>
+            </svg>
+            <span>Centrar</span>
           </button>
         </div>
         
-        <button type="button" class="btn btn-ghost" id="btnEliminar" style="color: #c92a2a; border-color: #ffe3e3;">
-          🗑️ Eliminar Imagen
+        <button type="button" class="btn btn-ghost editor-delete" id="btnEliminar">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 7h16m-10 4v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"/>
+          </svg>
+          <span>Eliminar imagen</span>
         </button>
       </div>
 
-      <div class="editor-footer" style="flex-direction: column; align-items: stretch; gap: 15px;">
-        <div id="editorOpcionesMultiples" style="display: none; background: #f8f9fa; padding: 10px; border-radius: var(--radius-s); border: 1px solid var(--cream-dim);">
-          <label style="display: flex; align-items: center; gap: 8px; font-size: 0.9rem; cursor: pointer; color: var(--ink-700); margin: 0;">
-            <input type="checkbox" id="chkAplicarATodos" style="width: 18px; height: 18px;">
+      <div class="editor-footer">
+        <div id="editorOpcionesMultiples" style="display: none;">
+          <label>
+            <input type="checkbox" id="chkAplicarATodos">
             Aplicar este diseño a todas las unidades
           </label>
         </div>
-        <div style="display: flex; gap: 10px;">
-          <button type="button" class="btn btn-primary" id="btnGuardarDiseno" style="flex: 1;">Guardar diseño actual</button>
-          <button type="button" class="btn btn-secondary" onclick="window.location.href='/carrito'" style="flex: 1; background: var(--ink-800); color: white;">Ver carrito</button>
+        <div class="editor-footer-actions">
+          <button type="button" class="btn btn-primary" id="btnGuardarDiseno">Guardar diseño actual</button>
+          <button type="button" class="btn btn-secondary" onclick="window.location.href='/carrito'">Ver carrito</button>
         </div>
       </div>
     </div>
