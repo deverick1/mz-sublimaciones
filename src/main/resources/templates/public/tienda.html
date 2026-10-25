@@ -3,27 +3,28 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Tienda — MZ Sublimaciones</title>
+<title>Personalizar — MZ Sublimaciones</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" th:href="@{/css/tienda.css}">
 <link rel="stylesheet" th:href="@{/css/editor-diseno.css}">
 <link rel="icon" th:href="@{/img/logo-mz.jpg}" href="img/logo-mz.jpg" type="image/jpg">
 </head>
-<body>
+<body class="catalog-page">
 
 <header class="site-header">
   <div class="wrap header-inner">
     <a href="/" class="brand">
-      <img class="brand-logo" th:src="@{/img/logo-mz.jpg}" src="img/logo-mz.jpg" alt="MZ Sublimaciones">
-      <span class="brand-name">Sublimaciones</span>
+      <span class="brand-mark" aria-hidden="true">MZ</span>
+      <span class="brand-name">MZ Sublimaciones</span>
     </a>
 
     <nav class="main-nav" id="mainNav">
-      <a href="/catalogo-personalizado" class="nav-pill">PERSONALIZAR</a>
+      <a href="/catalogo-personalizado" class="nav-pill" aria-current="page">Personalizar</a>
       <a href="/#proceso">Cómo sublimamos</a>
       <a href="/#contacto">Contacto</a>
+      <a href="/admin" class="admin-link">Panel admin</a>
     </nav>
 
     <div class="header-actions">
@@ -42,28 +43,65 @@
 </header>
 
 <main id="top">
-  <!-- ===== PRODUCTOS ===== -->
-  <section class="productos" id="productos" style="padding-top: 60px;">
+  <section class="catalog-main">
     <div class="wrap">
-      <div class="section-head">
-        <h2 class="section-title">Catálogo</h2>
-        <div class="filter-bar" id="filterBar">
-          <button class="chip is-active" data-filter="todos">Todos</button>
-          <button class="chip" data-filter="remera">Remeras</button>
-          <button class="chip" data-filter="taza">Tazas</button>
-          <button class="chip" data-filter="insumo">Otros blancos</button>
-        </div>
+      <div class="catalog-intro">
+        <h1 class="section-title catalog-title">Personalizar</h1>
+        <p class="section-sub">Elegí la prenda, subí tu diseño y mirá cómo queda antes de pedir.</p>
+        <p class="catalog-editor-note">Diseñás tu estampa y revisás la vista previa en el editor antes de agregarla al carrito.</p>
       </div>
 
-      <div class="product-grid" id="productGrid"><!-- generado por JS --></div>
+      <ol class="catalog-steps" aria-label="Pasos para personalizar">
+        <li class="catalog-step is-active" aria-current="step">
+          <span class="catalog-step-number">1</span>
+          <h2 class="catalog-step-title">Elegí el producto</h2>
+          <p>Seleccioná el blanco que querés personalizar.</p>
+        </li>
+        <li class="catalog-step">
+          <span class="catalog-step-number">2</span>
+          <h2 class="catalog-step-title">Subí tu diseño</h2>
+          <p>Cargás tu imagen desde el editor.</p>
+        </li>
+        <li class="catalog-step">
+          <span class="catalog-step-number">3</span>
+          <h2 class="catalog-step-title">Vista previa</h2>
+          <p>Revisás cómo queda en el editor.</p>
+        </li>
+        <li class="catalog-step">
+          <span class="catalog-step-number">4</span>
+          <h2 class="catalog-step-title">Agregá al carrito</h2>
+          <p>Confirmás tu diseño para continuar.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="productos" id="productos">
+    <div class="wrap">
+      <div class="catalog-panel">
+        <div class="catalog-panel-head">
+          <h2 class="catalog-panel-title">1. Elegí el producto</h2>
+        <div class="filter-bar" id="filterBar">
+          <button type="button" class="chip is-active" data-filter="todos">Todos</button>
+          <button type="button" class="chip" data-filter="remera">Remeras</button>
+          <button type="button" class="chip" data-filter="taza">Tazas</button>
+          <button type="button" class="chip" data-filter="insumo">Otros blancos</button>
+        </div>
+        </div>
+
+        <div class="product-grid" id="productGrid" aria-live="polite">
+          <p class="empty-state">Cargando productos...</p>
+        </div>
+      </div>
     </div>
   </section>
 </main>
 
 <!-- ===== FOOTER ===== -->
 <footer class="site-footer">
-  <div class="wrap footer-inner">
-    <span>© <span id="year"></span> MZ Sublimaciones — Resistencia, Chaco</span>
+  <div class="wrap footer-inner catalog-footer-inner">
+    <span>© <span id="year"></span> MZ Sublimaciones — Resistencia, Chaco, Argentina</span>
+    <span class="catalog-footer-phrase">Hecho para quienes convierten un blanco en algo propio.</span>
   </div>
 </footer>
 

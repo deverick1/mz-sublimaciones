@@ -6,87 +6,19 @@
 <title>MZ Sublimaciones — Blancos e insumos para sublimar</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" th:href="@{/css/tienda.css}">
 <link rel="stylesheet" th:href="@{/css/editor-diseno.css}">
 <link rel="icon" th:href="@{/img/logo-mz.jpg}" href="img/logo-mz.jpg" type="image/jpg">
-
-<style>
-  .categorias-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 2rem;
-    padding: 2rem 0;
-  }
-  .cat-card-hub {
-    position: relative;
-    border-radius: var(--radius-m);
-    overflow: hidden;
-    text-decoration: none;
-    display: flex;
-    flex-direction: column;
-    background: #000;
-    transition: transform 0.3s ease;
-  }
-  .cat-card-hub:hover {
-    transform: translateY(-5px);
-  }
-  .cat-card-img-wrap {
-    height: 350px;
-    width: 100%;
-    overflow: hidden;
-  }
-  .cat-card-img-wrap img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    opacity: 0.85;
-    transition: opacity 0.3s ease;
-  }
-  .cat-card-hub:hover .cat-card-img-wrap img {
-    opacity: 1;
-  }
-  .cat-card-content {
-    padding: 1.5rem;
-    background: #000;
-    color: #fff;
-    min-height: 120px;
-  }
-  .cat-card-content.bg-yellow {
-    background: #F2A93B;
-    color: #000;
-  }
-  .cat-card-title {
-    font-family: var(--font-title);
-    font-size: 1.5rem;
-    margin-bottom: 0.5rem;
-    text-transform: uppercase;
-  }
-  .cat-card-desc {
-    font-size: 1rem;
-    opacity: 0.9;
-  }
-  .cat-card-num {
-    position: absolute;
-    top: 1rem;
-    left: 1rem;
-    background: rgba(0,0,0,0.6);
-    color: #F2A93B;
-    font-family: var(--font-title);
-    padding: 0.2rem 0.6rem;
-    border-radius: 20px;
-    font-size: 0.9rem;
-  }
-</style>
 </head>
-<body>
+<body class="home-page">
 
 <!-- ===== HEADER ===== -->
 <header class="site-header">
   <div class="wrap header-inner">
     <a href="#top" class="brand">
       <img class="brand-logo" th:src="@{/img/logo-mz.jpg}" src="img/logo-mz.jpg" alt="MZ Sublimaciones">
-      <span class="brand-name">Sublimaciones</span>
+      <span class="brand-name">MZ Sublimaciones</span>
     </a>
 
     <nav class="main-nav" id="mainNav">
@@ -112,52 +44,56 @@
 
 <main id="top">
 
-  <!-- ===== CATEGORÍAS (Reemplaza al antiguo hero) ===== -->
-  <section class="wrap" style="padding-top: 100px; padding-bottom: 60px;">
-    <h1 class="section-title">Elige qué estás buscando</h1>
-    <div class="categorias-grid">
+  <section class="wrap home-categorias" aria-labelledby="homeCategoriesTitle">
+    <h1 class="section-title" id="homeCategoriesTitle">Elige qué estás buscando</h1>
+    <p class="home-subtitle">Elegí una categoría para empezar</p>
+    <div class="home-categorias__grid">
       
-      <a href="/catalogo-personalizado" class="cat-card-hub">
-        <span class="cat-card-num">01</span>
-        <div class="cat-card-img-wrap">
+      <a href="/catalogo-personalizado" class="home-categoria">
+        <div class="home-categoria__imagen">
           <img th:src="@{/img/personalizar.jpg}" src="img/personalizar.jpg" alt="Personalizar" onerror="this.src='https://images.unsplash.com/photo-1562157873-818bc0726f68?q=80&w=1000&auto=format&fit=crop'">
         </div>
-        <div class="cat-card-content bg-yellow">
-          <h2 class="cat-card-title">PERSONALIZAR</h2>
-          <p class="cat-card-desc">Tu diseño sobre la prenda</p>
+        <div class="home-categoria__contenido">
+          <span class="home-categoria__numero">01</span>
+          <h2 class="home-categoria__titulo">Personalizar</h2>
+          <p class="home-categoria__descripcion">Tu diseño sobre la prenda</p>
+          <span class="home-categoria__ver">Ver <span aria-hidden="true">→</span></span>
         </div>
       </a>
 
-      <a href="/catalogo-personalizado" class="cat-card-hub">
-        <span class="cat-card-num">02</span>
-        <div class="cat-card-img-wrap">
+      <a href="/catalogo-personalizado" class="home-categoria">
+        <div class="home-categoria__imagen">
           <img th:src="@{/img/basicos.jpg}" src="img/basicos.jpg" alt="Básicos" onerror="this.src='https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?q=80&w=1000&auto=format&fit=crop'">
         </div>
-        <div class="cat-card-content">
-          <h2 class="cat-card-title">BÁSICOS</h2>
-          <p class="cat-card-desc">Prendas lisas, sin estampa</p>
+        <div class="home-categoria__contenido">
+          <span class="home-categoria__numero">02</span>
+          <h2 class="home-categoria__titulo">Básicos</h2>
+          <p class="home-categoria__descripcion">Prendas lisas, sin estampa</p>
+          <span class="home-categoria__ver">Ver <span aria-hidden="true">→</span></span>
         </div>
       </a>
 
-      <a href="/catalogo-personalizado" class="cat-card-hub">
-        <span class="cat-card-num">03</span>
-        <div class="cat-card-img-wrap">
+      <a href="/catalogo-personalizado" class="home-categoria">
+        <div class="home-categoria__imagen">
           <img th:src="@{/img/basicos-tazas.jpg}" src="img/basicos-tazas.jpg" alt="Básicos Tazas" onerror="this.src='https://images.unsplash.com/photo-1514228742587-6b1558fcca3d?q=80&w=1000&auto=format&fit=crop'">
         </div>
-        <div class="cat-card-content bg-yellow">
-          <h2 class="cat-card-title">BÁSICOS (TAZAS)</h2>
-          <p class="cat-card-desc">Tazas, vasos y rígidos sin estampa</p>
+        <div class="home-categoria__contenido">
+          <span class="home-categoria__numero">03</span>
+          <h2 class="home-categoria__titulo">Básicos (tazas)</h2>
+          <p class="home-categoria__descripcion">Tazas, vasos y rígidos sin estampa</p>
+          <span class="home-categoria__ver">Ver <span aria-hidden="true">→</span></span>
         </div>
       </a>
 
-      <a href="/catalogo-general" class="cat-card-hub">
-        <span class="cat-card-num">04</span>
-        <div class="cat-card-img-wrap">
+      <a href="/catalogo-general" class="home-categoria">
+        <div class="home-categoria__imagen">
           <img th:src="@{/img/listos.jpg}" src="img/listos.jpg" alt="Diseños Listos" onerror="this.src='https://images.unsplash.com/photo-1529374255404-311a2a4f1fd9?q=80&w=1000&auto=format&fit=crop'">
         </div>
-        <div class="cat-card-content">
-          <h2 class="cat-card-title">DISEÑOS LISTOS</h2>
-          <p class="cat-card-desc">Prendas ya estampadas y papelería</p>
+        <div class="home-categoria__contenido">
+          <span class="home-categoria__numero">04</span>
+          <h2 class="home-categoria__titulo">Diseños listos</h2>
+          <p class="home-categoria__descripcion">Prendas ya estampadas y papelería</p>
+          <span class="home-categoria__ver">Ver <span aria-hidden="true">→</span></span>
         </div>
       </a>
 

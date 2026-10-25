@@ -26,7 +26,19 @@ document.addEventListener('DOMContentLoaded', () => {
       let totalP = 0;
 
       if (cartItems.length === 0) {
-        listContainer.innerHTML = '<p style="text-align:center; padding: 2rem;">Tu carrito está vacío.</p>';
+        listContainer.innerHTML = `
+          <div class="cart-empty">
+            <span class="cart-empty-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="9" cy="21" r="1"/>
+                <circle cx="19" cy="21" r="1"/>
+                <path d="M2.5 3h2l2.4 12.2a2 2 0 0 0 2 1.6h9.2a2 2 0 0 0 2-1.6L22 7H5.3"/>
+              </svg>
+            </span>
+            <h2 class="cart-empty-title">Tu carrito está vacío</h2>
+            <a href="/tienda" class="btn-add-more">Volver a la tienda</a>
+          </div>
+        `;
         updateSummary(0, 0);
         return;
       }
@@ -71,21 +83,30 @@ document.addEventListener('DOMContentLoaded', () => {
                 ${isRemera && item.unidades[0] && item.unidades[0].previewEspalda ? '<span class="cart-item-badge">ESPALDA: IMAGEN</span>' : ''}
                 ${!isRemera && item.unidades[0] && item.unidades[0].preview ? '<span class="cart-item-badge">IMAGEN: SÍ</span>' : ''}
               </div>
-              ${(item.cat === 'insumo' || item.personalizable || item.basico) ? `<a href="/editor?item=${item.cartItemId}&cara=FRENTE" class="cart-item-edit" style="font-size: 0.8rem; text-decoration: underline; color: var(--ink-500); display: inline-block; margin-top: 5px;">Editar diseño</a>` : ''}
+              ${(item.cat === 'insumo' || item.personalizable || item.basico) ? `<a href="/editor?item=${item.cartItemId}&cara=FRENTE" class="cart-item-edit">Editar diseño</a>` : ''}
             </div>
 
             <div class="cart-item-actions">
               <div class="qty-selector">
-                <button class="qty-btn" onclick="mzCart.updateQuantity('${item.cartItemId}', -1)">-</button>
+                <button type="button" class="qty-btn" onclick="mzCart.updateQuantity('${item.cartItemId}', -1)" aria-label="Disminuir cantidad">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <path d="M5 12h14"/>
+                  </svg>
+                </button>
                 <input type="text" class="qty-input" value="${item.cantidad}" readonly>
-                <button class="qty-btn" onclick="mzCart.updateQuantity('${item.cartItemId}', 1)">+</button>
+                <button type="button" class="qty-btn" onclick="mzCart.updateQuantity('${item.cartItemId}', 1)" aria-label="Aumentar cantidad">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <path d="M12 5v14m-7-7h14"/>
+                  </svg>
+                </button>
               </div>
               
               <div class="cart-item-price-col">
                 ${priceLabel}
+                <span class="cart-item-unit-label">por unidad</span>
               </div>
 
-              <button class="btn-delete-item" onclick="mzCart.removeFromCart('${item.cartItemId}')" aria-label="Eliminar">
+              <button type="button" class="btn-delete-item" onclick="mzCart.removeFromCart('${item.cartItemId}')" aria-label="Eliminar prenda">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <polyline points="3 6 5 6 21 6"></polyline>
                   <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
