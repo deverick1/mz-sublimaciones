@@ -23,5 +23,6 @@ public class InsumoRequest {
     private Double precio;
     private String proveedor;
     private String foto;
+    private java.util.Map<String, String> fotosPorColor;
     private Boolean publicarEnTienda;
 }

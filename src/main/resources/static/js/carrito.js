@@ -62,7 +62,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
             <div class="cart-item-details">
               <h3 class="cart-item-title">${escapeHtml(item.nombre || 'Producto sin nombre')}</h3>
-              <p class="cart-item-subtitle">${isRemera ? `${escapeHtml(item.color || 'BLANCO')} &bull; TALLE ${escapeHtml(item.talle || 'M')}` : `${escapeHtml(item.color || 'BLANCA')}`}</p>
+              <p class="cart-item-subtitle">${[
+                item.color ? escapeHtml(item.color) : (isRemera ? 'BLANCO' : 'BLANCA'),
+                item.talle ? (isRemera ? `TALLE ${escapeHtml(item.talle)}` : escapeHtml(item.talle)) : (isRemera ? 'TALLE M' : null)
+              ].filter(Boolean).join(' &bull; ')}</p>
               <div class="cart-item-badges">
                 ${isRemera && item.unidades[0] && item.unidades[0].previewFrente ? '<span class="cart-item-badge">FRENTE: IMAGEN</span>' : ''}
                 ${isRemera && item.unidades[0] && item.unidades[0].previewEspalda ? '<span class="cart-item-badge">ESPALDA: IMAGEN</span>' : ''}

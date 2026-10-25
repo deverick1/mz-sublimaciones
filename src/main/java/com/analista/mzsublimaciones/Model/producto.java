@@ -42,6 +42,12 @@ public class producto {
     @Column(columnDefinition = "LONGTEXT")
     private String foto;
 
+    @jakarta.persistence.ElementCollection(fetch = jakarta.persistence.FetchType.EAGER)
+    @jakarta.persistence.CollectionTable(name = "producto_fotos_variantes", joinColumns = @jakarta.persistence.JoinColumn(name = "producto_id"))
+    @jakarta.persistence.MapKeyColumn(name = "color")
+    @jakarta.persistence.Column(name = "foto", columnDefinition = "LONGTEXT")
+    private java.util.Map<String, String> fotosPorColor = new java.util.HashMap<>();
+
     @Column(nullable = false)
     private boolean publicado = true;
 

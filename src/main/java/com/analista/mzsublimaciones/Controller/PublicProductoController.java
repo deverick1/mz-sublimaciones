@@ -39,6 +39,7 @@ public class PublicProductoController {
         dto.setDescripcion(productoPublico.getDescripcion());
         dto.setStock(productoPublico.getStock());
         dto.setFoto(productoPublico.getFoto());
+        dto.setFotosPorColor(new java.util.HashMap<>(productoPublico.getFotosPorColor()));
         return dto;
     }
 }

@@ -22,4 +22,5 @@ public class ProductoPublicDto {
     private String descripcion;
     private Integer stock;
     private String foto;
+    private java.util.Map<String, String> fotosPorColor;
 }

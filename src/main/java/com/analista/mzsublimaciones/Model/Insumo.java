@@ -51,6 +51,12 @@ public class Insumo {
     @Column(columnDefinition = "LONGTEXT")
     private String foto;
 
+    @jakarta.persistence.ElementCollection(fetch = jakarta.persistence.FetchType.EAGER)
+    @jakarta.persistence.CollectionTable(name = "insumo_fotos_variantes", joinColumns = @jakarta.persistence.JoinColumn(name = "insumo_id"))
+    @jakarta.persistence.MapKeyColumn(name = "color")
+    @jakarta.persistence.Column(name = "foto", columnDefinition = "LONGTEXT")
+    private java.util.Map<String, String> fotosPorColor = new java.util.HashMap<>();
+
     public Insumo(int id, String nombre, int cantidad, int minimo, String unidad, String categoria, double precio, String proveedor) {
         this.id = id;
         this.nombre = nombre;

@@ -467,11 +467,40 @@
           </label>
         </div>
         <div class="field">
-          <label for="insFoto">Foto del producto (opcional)</label>
+          <label for="insFoto">Foto del producto (principal)</label>
           <input type="file" id="insFoto" accept="image/*">
           <div class="foto-preview-wrap" id="insFotoPreviewWrap" style="display:none;">
             <img id="insFotoPreview" class="foto-preview" alt="Vista previa">
             <button type="button" class="foto-remove" id="insFotoRemove">✕</button>
+          </div>
+        </div>
+        <div class="field" style="margin-top: 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <label style="font-weight: 700; font-size: 14px; margin: 0; color: var(--magenta);">Variantes de color / modelo</label>
+            <span id="variantesCountBadge" style="font-size: 11px; background: #e2e8f0; color: #475569; padding: 2px 8px; border-radius: 12px; font-weight: 600;">0 variantes</span>
+          </div>
+          <p style="font-size: 12px; color: #64748b; margin: 0 0 12px;">Agregá las variantes disponibles para este producto (ej: Blanco, Negro, Rojo, Taza Mágica) y subí la foto correspondiente a cada una.</p>
+          
+          <!-- Input para agregar nueva variante -->
+          <div style="display: flex; gap: 8px; margin-bottom: 10px;">
+            <input type="text" id="nuevoVarianteInput" placeholder="Nombre de variante (ej: Rojo, Azul Francia, Negro)..." style="flex: 1; padding: 8px 12px; font-size: 13px; border: 1px solid #cbd5e1; border-radius: 6px;">
+            <button type="button" id="btnAgregarVariante" class="btn secondary" style="padding: 8px 14px; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer;">+ Agregar variante</button>
+          </div>
+
+          <!-- Sugerencias rápidas -->
+          <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; align-items: center;">
+            <span style="font-size: 11px; color: #94a3b8; font-weight: 600;">Sugerencias:</span>
+            <button type="button" class="sugerencia-chip" data-color="Blanco" style="font-size: 11px; padding: 3px 9px; border-radius: 12px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; color: #334155; font-weight: 500;">+ Blanco</button>
+            <button type="button" class="sugerencia-chip" data-color="Negro" style="font-size: 11px; padding: 3px 9px; border-radius: 12px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; color: #334155; font-weight: 500;">+ Negro</button>
+            <button type="button" class="sugerencia-chip" data-color="Gris Melange" style="font-size: 11px; padding: 3px 9px; border-radius: 12px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; color: #334155; font-weight: 500;">+ Gris Melange</button>
+            <button type="button" class="sugerencia-chip" data-color="Rojo" style="font-size: 11px; padding: 3px 9px; border-radius: 12px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; color: #334155; font-weight: 500;">+ Rojo</button>
+            <button type="button" class="sugerencia-chip" data-color="Azul Marino" style="font-size: 11px; padding: 3px 9px; border-radius: 12px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; color: #334155; font-weight: 500;">+ Azul Marino</button>
+            <button type="button" class="sugerencia-chip" data-color="Taza Mágica" style="font-size: 11px; padding: 3px 9px; border-radius: 12px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; color: #334155; font-weight: 500;">+ Taza Mágica</button>
+          </div>
+
+          <!-- Contenedor dinámico de variantes -->
+          <div id="variantesListContainer" style="display: flex; flex-direction: column; gap: 8px;">
+            <!-- Se insertan aquí -->
           </div>
         </div>
         <button type="submit" class="btn block" id="addInsumoSubmitBtn">Agregar al stock</button>

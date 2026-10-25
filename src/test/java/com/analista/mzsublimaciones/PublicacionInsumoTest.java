@@ -12,8 +12,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import java.util.Map;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -145,6 +147,71 @@ class PublicacionInsumoTest {
         insumoService.guardarInsumo(request);
 
         assertFalse(productoGuardado().isPublicado(), "Sin stock no tiene sentido publicarlo");
+    }
+
+    @Test
+    @DisplayName("Guardar insumo con fotos por variante sincroniza el mapa de fotos en el producto publicado")
+    void guardarInsumoConFotosPorVarianteSincronizaFotosEnProducto() {
+        when(productoRepository.findByNombreIgnoreCase(NOMBRE)).thenReturn(Optional.empty());
+        when(insumoRepository.findByNombreIgnoreCase(anyString())).thenReturn(Optional.empty());
+
+        InsumoRequest request = request(true);
+        request.setFotosPorColor(Map.of(
+                "BLANCO", "data:image/png;base64,blanco123",
+                "NEGRO", "data:image/png;base64,negro123",
+                "GRIS", "data:image/png;base64,gris123"
+        ));
+
+        insumoService.guardarInsumo(request);
+
+        producto guardado = productoGuardado();
+        assertEquals(3, guardado.getFotosPorColor().size(), "El producto debe recibir las fotos de cada variante");
+        assertEquals("data:image/png;base64,blanco123", guardado.getFotosPorColor().get("BLANCO"));
+        assertEquals("data:image/png;base64,negro123", guardado.getFotosPorColor().get("NEGRO"));
+        assertEquals("data:image/png;base64,gris123", guardado.getFotosPorColor().get("GRIS"));
+    }
+
+    @Test
+    @DisplayName("Actualizar insumo con fotos por variante preserva y actualiza las fotos en el producto")
+    void actualizarInsumoConFotosPorVarianteSincronizaEnProducto() {
+        when(productoRepository.findByNombreIgnoreCase(NOMBRE))
+                .thenAnswer(inv -> Optional.of(productoPublicado()));
+
+        InsumoRequest request = request(null);
+        request.setFotosPorColor(Map.of(
+                "NEGRO", "data:image/png;base64,negroNuevo"
+        ));
+
+        insumoService.actualizarInsumo(7, request);
+
+        producto guardado = productoGuardado();
+        assertEquals("data:image/png;base64,negroNuevo", guardado.getFotosPorColor().get("NEGRO"));
+    }
+
+    @Test
+    @DisplayName("Actualizar insumo con variantes dinamicas sincroniza exactamente el nuevo mapa y remueve variantes borradas")
+    void actualizarInsumoConVariantesDinamicasSincronizaYRemueveVariantesEliminadasEnProducto() {
+        producto existente = productoPublicado();
+        existente.getFotosPorColor().put("BLANCO", "data:image/png;base64,viejoBlanco");
+        existente.getFotosPorColor().put("NEGRO", "data:image/png;base64,viejoNegro");
+
+        when(productoRepository.findByNombreIgnoreCase(NOMBRE))
+                .thenAnswer(inv -> Optional.of(existente));
+
+        InsumoRequest request = request(null);
+        request.setFotosPorColor(Map.of(
+                "Rojo Ferrari", "data:image/png;base64,rojo123",
+                "Azul Francia", "data:image/png;base64,azul123"
+        ));
+
+        insumoService.actualizarInsumo(7, request);
+
+        producto guardado = productoGuardado();
+        assertEquals(2, guardado.getFotosPorColor().size(), "Debe reflejar exactamente las 2 nuevas variantes dinamicas");
+        assertEquals("data:image/png;base64,rojo123", guardado.getFotosPorColor().get("Rojo Ferrari"));
+        assertEquals("data:image/png;base64,azul123", guardado.getFotosPorColor().get("Azul Francia"));
+        assertFalse(guardado.getFotosPorColor().containsKey("BLANCO"), "Variante eliminada BLANCO no debe persistir");
+        assertFalse(guardado.getFotosPorColor().containsKey("NEGRO"), "Variante eliminada NEGRO no debe persistir");
     }
 
     private producto productoPublicado() {

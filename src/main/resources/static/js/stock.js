@@ -187,6 +187,121 @@
   const addInsumoOverlay = document.getElementById('addInsumoOverlay');
   let insumoEditId = null;
 
+  function escapeHtml(str) {
+    if (!str) return '';
+    return String(str).replace(/[&<>"']/g, m => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[m]);
+  }
+
+  function escapeAttr(str) {
+    return escapeHtml(str);
+  }
+
+  // Lista dinámica de variantes { nombre, foto } para el insumo en edición o alta
+  let variantesDinamicas = [];
+
+  function renderVariantesDinamicas() {
+    const container = document.getElementById('variantesListContainer');
+    const badge = document.getElementById('variantesCountBadge');
+    if (!container) return;
+
+    if (badge) {
+      badge.textContent = `${variantesDinamicas.length} ${variantesDinamicas.length === 1 ? 'variante' : 'variantes'}`;
+    }
+
+    if (variantesDinamicas.length === 0) {
+      container.innerHTML = `
+        <div style="padding: 12px; text-align: center; color: #94a3b8; font-size: 13px; border: 1px dashed #cbd5e1; border-radius: 6px; background: #fff;">
+          Sin variantes configuradas. Escribí un nombre arriba o tocá una sugerencia para agregarla.
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = '';
+    variantesDinamicas.forEach((v, index) => {
+      const card = document.createElement('div');
+      card.className = 'variante-card';
+      card.style.cssText = 'display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 12px;';
+
+      const tieneFoto = Boolean(v.foto && v.foto.trim());
+
+      card.innerHTML = `
+        <div style="display: flex; align-items: center; gap: 8px; min-width: 120px;">
+          <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--magenta);"></span>
+          <strong style="font-size: 13px; color: #1e293b;">${escapeHtml(v.nombre)}</strong>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 10px; flex: 1;">
+          <div style="width: 40px; height: 40px; border-radius: 6px; border: 1px dashed ${tieneFoto ? '#10b981' : '#cbd5e1'}; background: #f8fafc; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; flex-shrink: 0;">
+            ${tieneFoto
+              ? `<img src="${v.foto}" style="width: 100%; height: 100%; object-fit: cover;" alt="${escapeAttr(v.nombre)}">
+                 <button type="button" class="btn-var-del-foto" data-index="${index}" title="Quitar foto" style="position: absolute; top: 0; right: 0; background: rgba(0,0,0,0.65); color: #fff; border: none; font-size: 10px; width: 16px; height: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; line-height: 1;">✕</button>`
+              : `<span style="font-size: 16px; opacity: 0.5;">📷</span>`
+            }
+          </div>
+
+          <label class="btn secondary" style="font-size: 11px; padding: 4px 10px; cursor: pointer; margin: 0; border-radius: 4px; font-weight: 600;">
+            ${tieneFoto ? 'Cambiar foto' : 'Subir foto'}
+            <input type="file" accept="image/*" class="var-file-input" data-index="${index}" style="display: none;">
+          </label>
+          <span style="font-size: 11px; color: ${tieneFoto ? '#059669' : '#64748b'}; font-weight: ${tieneFoto ? '600' : 'normal'};">
+            ${tieneFoto ? '✓ Foto cargada' : 'Sin foto'}
+          </span>
+        </div>
+
+        <button type="button" class="btn-var-del" data-index="${index}" title="Eliminar variante" style="background: none; border: none; color: #ef4444; font-size: 16px; cursor: pointer; padding: 4px 8px; border-radius: 4px;">
+          🗑️
+        </button>
+      `;
+
+      const fileInput = card.querySelector('.var-file-input');
+      fileInput?.addEventListener('change', async e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const b64 = await fileToBase64(file);
+        variantesDinamicas[index].foto = b64;
+        renderVariantesDinamicas();
+      });
+
+      const btnDelFoto = card.querySelector('.btn-var-del-foto');
+      btnDelFoto?.addEventListener('click', e => {
+        e.stopPropagation();
+        variantesDinamicas[index].foto = '';
+        renderVariantesDinamicas();
+      });
+
+      const btnDel = card.querySelector('.btn-var-del');
+      btnDel?.addEventListener('click', () => {
+        variantesDinamicas.splice(index, 1);
+        renderVariantesDinamicas();
+      });
+
+      container.appendChild(card);
+    });
+  }
+
+  function agregarNuevaVariante(nombre) {
+    const normalizado = (nombre || '').trim();
+    if (!normalizado) return;
+
+    const existe = variantesDinamicas.some(v => v.nombre.toLowerCase() === normalizado.toLowerCase());
+    if (existe) {
+      alert(`La variante "${normalizado}" ya está en la lista.`);
+      return;
+    }
+
+    variantesDinamicas.push({ nombre: normalizado, foto: '' });
+    renderVariantesDinamicas();
+
+    const input = document.getElementById('nuevoVarianteInput');
+    if (input) {
+      input.value = '';
+      input.focus();
+    }
+  }
+
   function fillInsumoForm(i) {
     document.getElementById('insNombre').value = i.nombre || '';
     document.getElementById('insCantidad').value = i.cantidad ?? '';
@@ -205,6 +320,16 @@
       wrap.style.display = 'none';
     }
 
+    variantesDinamicas = [];
+    if (i.fotosPorColor && typeof i.fotosPorColor === 'object') {
+      Object.entries(i.fotosPorColor).forEach(([nombre, foto]) => {
+        if (nombre && nombre.trim()) {
+          variantesDinamicas.push({ nombre: nombre.trim(), foto: foto || '' });
+        }
+      });
+    }
+    renderVariantesDinamicas();
+
     // Refleja si el producto está hoy a la venta, en lugar del default del HTML.
     const checkPublicar = document.getElementById('insPublicar');
     if (checkPublicar) checkPublicar.checked = publicacionPorInsumo.get(i.id) === true;
@@ -222,6 +347,11 @@
     document.getElementById('addInsumoForm')?.reset();
     const wrap = document.getElementById('insFotoPreviewWrap');
     if (wrap) wrap.style.display = 'none';
+
+    variantesDinamicas = [];
+    renderVariantesDinamicas();
+    const input = document.getElementById('nuevoVarianteInput');
+    if (input) input.value = '';
 
     const checkPers = document.getElementById('insPersonalizable');
     const checkBasico = document.getElementById('insBasico');
@@ -264,6 +394,34 @@
   addInsumoOverlay?.addEventListener('click', e => { if (e.target === addInsumoOverlay) closeAddInsumoModal(); });
   document.getElementById('insumoDrawerClose')?.addEventListener('click', closeInsumoDrawer);
   insumoDrawerOverlay?.addEventListener('click', closeInsumoDrawer);
+
+  document.getElementById('insFotoRemove')?.addEventListener('click', () => {
+    const wrap = document.getElementById('insFotoPreviewWrap');
+    const img = document.getElementById('insFotoPreview');
+    const input = document.getElementById('insFoto');
+    if (wrap) wrap.style.display = 'none';
+    if (img) img.src = '';
+    if (input) input.value = '';
+  });
+
+  document.getElementById('btnAgregarVariante')?.addEventListener('click', () => {
+    const input = document.getElementById('nuevoVarianteInput');
+    agregarNuevaVariante(input?.value);
+  });
+
+  document.getElementById('nuevoVarianteInput')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      agregarNuevaVariante(e.target.value);
+    }
+  });
+
+  document.querySelectorAll('.sugerencia-chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const color = btn.getAttribute('data-color');
+      agregarNuevaVariante(color);
+    });
+  });
 
   document.getElementById('insumoDrawerEditar')?.addEventListener('click', () => {
     if (!insumoDrawerActualId) return;
@@ -347,7 +505,14 @@
         foto = (wrap && wrap.style.display !== 'none' && img?.src) ? img.src : null;
       }
 
-      const payload = { nombre, cantidad, minimo, unidad, categoria, precio, proveedor, foto, publicarEnTienda, personalizable, basico, disenoListo };
+      const fotosPorColor = {};
+      variantesDinamicas.forEach(v => {
+        if (v.nombre && v.nombre.trim()) {
+          fotosPorColor[v.nombre.trim()] = v.foto || '';
+        }
+      });
+
+      const payload = { nombre, cantidad, minimo, unidad, categoria, precio, proveedor, foto, fotosPorColor, publicarEnTienda, personalizable, basico, disenoListo };
 
       if (insumoEditId) {
         await apiPut(`/api/insumos/${insumoEditId}`, payload);

@@ -109,21 +109,22 @@
         <p class="product-detail-price" id="productDetailPrice"></p>
 
         <form id="productForm" class="product-form" novalidate>
-          <div id="productVariants" hidden style="margin-bottom: 1rem;">
-            <div style="display: flex; gap: 1rem; margin-bottom: 0.5rem;">
-              <div style="flex: 1;">
-                <label for="productColor">Color base</label>
-                <select id="productColor" style="width: 100%; padding: 0.5rem; background: var(--slate-800); color: var(--cream-100); border: 1px solid var(--slate-600); border-radius: 4px;">
-                  <option value="Blanco">Blanco</option>
+          <div id="productVariants" class="product-variants-container" style="background: rgba(18, 40, 42, 0.04); border: 1px solid var(--cream-dim); border-radius: var(--radius-s); padding: 12px; margin-bottom: 1rem;">
+            <span style="display: block; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-800); margin-bottom: 8px;">Opciones del producto antes de diseñar:</span>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+              <div>
+                <label for="productColor" id="productColorLabel" style="display: block; font-size: 0.78rem; font-weight: 600; color: var(--ink-700); margin-bottom: 4px;">Color</label>
+                <select id="productColor" style="width: 100%; padding: 8px 10px; border-radius: var(--radius-s); border: 1px solid var(--cream-dim); background: #ffffff; color: var(--ink-900); font-size: 0.88rem; font-family: inherit;">
+                  <option value="Blanco" selected>Blanco</option>
                   <option value="Negro">Negro</option>
                   <option value="Gris Melange">Gris Melange</option>
                 </select>
               </div>
-              <div style="flex: 1;">
-                <label for="productTalle">Talle</label>
-                <select id="productTalle" style="width: 100%; padding: 0.5rem; background: var(--slate-800); color: var(--cream-100); border: 1px solid var(--slate-600); border-radius: 4px;">
+              <div>
+                <label for="productTalle" id="productTalleLabel" style="display: block; font-size: 0.78rem; font-weight: 600; color: var(--ink-700); margin-bottom: 4px;">Tamaño / Talle</label>
+                <select id="productTalle" style="width: 100%; padding: 8px 10px; border-radius: var(--radius-s); border: 1px solid var(--cream-dim); background: #ffffff; color: var(--ink-900); font-size: 0.88rem; font-family: inherit;">
                   <option value="S">S</option>
-                  <option value="M">M</option>
+                  <option value="M" selected>M</option>
                   <option value="L">L</option>
                   <option value="XL">XL</option>
                   <option value="XXL">XXL</option>

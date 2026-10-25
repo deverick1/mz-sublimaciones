@@ -123,6 +123,7 @@
       price: Number(product.precio || 0),
       desc: product.descripcion || 'Producto disponible para pedir.',
       photo: product.foto || null,
+      fotosPorColor: product.fotosPorColor || {},
       personalizable,
       basico,
       disenoListo
@@ -318,8 +319,99 @@
 
     const esPersonalizable = product.personalizable || product.basico || product.cat === 'insumo';
     const esRemera = product.name.toLowerCase().includes('remera');
-    
-    document.getElementById('productVariants').hidden = !esRemera;
+    const esTaza = product.name.toLowerCase().includes('taza');
+
+    const variantsContainer = document.getElementById('productVariants');
+    const colorSelect = document.getElementById('productColor');
+    const talleSelect = document.getElementById('productTalle');
+    const colorLabel = document.getElementById('productColorLabel');
+    const talleLabel = document.getElementById('productTalleLabel');
+
+    if (variantsContainer) {
+      variantsContainer.hidden = false;
+
+      const customVariants = product.fotosPorColor ? Object.keys(product.fotosPorColor).filter(k => k && k.trim()) : [];
+
+      if (customVariants.length > 0) {
+        if (colorLabel) colorLabel.textContent = esRemera ? 'Color' : 'Variante / Color';
+        if (colorSelect) {
+          colorSelect.innerHTML = customVariants.map((v, idx) => `
+            <option value="${escapeAttr(v)}" ${idx === 0 ? 'selected' : ''}>${escapeHtml(v)}</option>
+          `).join('');
+        }
+      } else {
+        if (esRemera) {
+          if (colorLabel) colorLabel.textContent = 'Color';
+          if (colorSelect) {
+            colorSelect.innerHTML = `
+              <option value="Blanco" selected>Blanco</option>
+              <option value="Negro">Negro</option>
+              <option value="Gris Melange">Gris Melange</option>
+            `;
+          }
+        } else if (esTaza) {
+          if (colorLabel) colorLabel.textContent = 'Color / Modelo';
+          if (colorSelect) {
+            colorSelect.innerHTML = `
+              <option value="Cerámica Blanca" selected>Cerámica Blanca</option>
+              <option value="Taza Mágica">Taza Mágica</option>
+              <option value="Asa y Fondo Color">Asa y Fondo Color</option>
+            `;
+          }
+        } else {
+          if (colorLabel) colorLabel.textContent = 'Color';
+          if (colorSelect) {
+            colorSelect.innerHTML = `
+              <option value="Blanco" selected>Blanco</option>
+              <option value="Negro">Negro</option>
+            `;
+          }
+        }
+      }
+
+      if (esRemera) {
+        if (talleLabel) talleLabel.textContent = 'Talle';
+        if (talleSelect) {
+          talleSelect.innerHTML = `
+            <option value="S">S</option>
+            <option value="M" selected>M</option>
+            <option value="L">L</option>
+            <option value="XL">XL</option>
+            <option value="XXL">XXL</option>
+          `;
+        }
+      } else if (esTaza) {
+        if (talleLabel) talleLabel.textContent = 'Tamaño';
+        if (talleSelect) {
+          talleSelect.innerHTML = `
+            <option value="Estándar (11 oz)" selected>Estándar (11 oz)</option>
+            <option value="Grande (15 oz)">Grande (15 oz)</option>
+          `;
+        }
+      } else {
+        if (talleLabel) talleLabel.textContent = 'Tamaño';
+        if (talleSelect) {
+          talleSelect.innerHTML = `
+            <option value="Estándar" selected>Estándar</option>
+            <option value="Grande">Grande</option>
+          `;
+        }
+      }
+
+      const actualizarVisualPorColor = () => {
+        const colorVal = colorSelect ? colorSelect.value : null;
+        if (colorVal && product.fotosPorColor && product.fotosPorColor[colorVal]) {
+          productDetailVisual.innerHTML = `<img src="${escapeAttr(product.fotosPorColor[colorVal])}" alt="${escapeAttr(product.name)} - ${escapeAttr(colorVal)}" style="width:100%;height:100%;object-fit:cover;border-radius:12px;">`;
+        } else {
+          productDetailVisual.innerHTML = productVisual(product);
+        }
+      };
+      if (colorSelect) {
+        colorSelect.onchange = actualizarVisualPorColor;
+        actualizarVisualPorColor();
+      }
+    }
+
     const btnSubmit = document.getElementById('productSubmitBtn');
     btnSubmit.textContent = esPersonalizable ? 'Confirmar y diseñar' : 'Agregar al carrito';
 
@@ -417,20 +509,19 @@
         const notasValue = productNotas ? productNotas.value.trim() : '';
         const esRemera = currentProduct.name.toLowerCase().includes('remera');
         
-        let varianteText = '';
-        if (esRemera) {
-          const elColor = document.getElementById('productColor');
-          const elTalle = document.getElementById('productTalle');
-          if (elColor && elTalle) {
-             varianteText = `(Color: ${elColor.value}, Talle: ${elTalle.value})`;
-          }
-        }
-        const notasFinales = varianteText ? `${varianteText}\n${notasValue}`.trim() : notasValue;
+        const elColor = document.getElementById('productColor');
+        const elTalle = document.getElementById('productTalle');
+        const colorVal = elColor && elColor.value ? elColor.value : (esRemera ? 'Blanco' : 'Estándar');
+        const talleVal = elTalle && elTalle.value ? elTalle.value : (esRemera ? 'M' : 'Estándar');
 
-        const elColor = esRemera ? document.getElementById('productColor') : null;
-        const elTalle = esRemera ? document.getElementById('productTalle') : null;
-        const colorVal = elColor ? elColor.value : (esRemera ? 'BLANCO' : 'BLANCA');
-        const talleVal = elTalle ? elTalle.value : (esRemera ? 'M' : null);
+        const labelVariante = esRemera
+          ? `(Color: ${colorVal}, Talle: ${talleVal})`
+          : `(Color: ${colorVal}, Tamaño: ${talleVal})`;
+        const notasFinales = notasValue ? `${labelVariante}\n${notasValue}`.trim() : labelVariante;
+
+        const fotoVariante = (currentProduct.fotosPorColor && currentProduct.fotosPorColor[colorVal])
+          ? currentProduct.fotosPorColor[colorVal]
+          : currentProduct.photo;
 
         const cartItemId = `${currentProduct.id}-${Date.now()}`;
         addToCart({
@@ -439,7 +530,7 @@
           nombre: currentProduct.name,
           precio: currentProduct.price,
           icon: currentProduct.icon,
-          foto: currentProduct.photo,
+          foto: fotoVariante,
           cat: currentProduct.cat,
           cantidad: 1,
           talle: talleVal,

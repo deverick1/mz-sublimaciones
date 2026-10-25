@@ -39,36 +39,13 @@
         <button type="button" class="modal-close" id="btnCerrarEditor" aria-label="Volver" style="position: static; font-size: 1.2rem; background: none; border: none; cursor: pointer; color: var(--ink-500);">✕</button>
       </div>
 
-      <!-- Resumen del Producto y Selección de Variantes -->
+      <!-- Resumen del Producto Seleccionado -->
       <div class="editor-product-info" style="background: #fbfbfb; border: 1px solid var(--cream-dim); border-radius: var(--radius-s); padding: 12px; margin-bottom: 12px;">
-        <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px;">
+        <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px;">
           <h3 id="editorProductTitle" style="font-size: 0.95rem; font-weight: 700; margin: 0; color: var(--ink-900);">Producto</h3>
           <span id="editorProductPrice" style="font-size: 0.9rem; font-weight: 700; color: var(--ink-700);"></span>
         </div>
-
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;" id="editorVariantsRow">
-          <!-- Talle -->
-          <div id="editorTalleContainer">
-            <label for="editorTalleSelect" style="display: block; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: var(--ink-600); margin-bottom: 3px;">Talle</label>
-            <select id="editorTalleSelect" style="width: 100%; padding: 6px 8px; border-radius: var(--radius-s); border: 1px solid var(--cream-dim); background: white; font-size: 0.85rem; font-family: inherit;">
-              <option value="S">S</option>
-              <option value="M" selected>M</option>
-              <option value="L">L</option>
-              <option value="XL">XL</option>
-              <option value="XXL">XXL</option>
-            </select>
-          </div>
-
-          <!-- Color / Modelo -->
-          <div id="editorColorContainer">
-            <label for="editorColorSelect" id="editorColorLabel" style="display: block; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; color: var(--ink-600); margin-bottom: 3px;">Color</label>
-            <select id="editorColorSelect" style="width: 100%; padding: 6px 8px; border-radius: var(--radius-s); border: 1px solid var(--cream-dim); background: white; font-size: 0.85rem; font-family: inherit;">
-              <option value="BLANCO" selected>Blanco</option>
-              <option value="NEGRO">Negro</option>
-              <option value="GRIS">Gris</option>
-            </select>
-          </div>
-        </div>
+        <div id="editorProductVariantsBadge" style="display: flex; gap: 6px; flex-wrap: wrap;"></div>
       </div>
 
       <div class="editor-tabs" id="editorTabs" style="display: none; border-bottom: 1px solid var(--cream-dim); margin-bottom: 10px;">
@@ -154,57 +131,31 @@
 
     const esRemera = item.nombre.toLowerCase().includes('remera');
 
-    // Configurar información de producto y variantes
+    // Configurar información de producto y variantes seleccionadas previamente
     const productTitleEl = document.getElementById('editorProductTitle');
     const productPriceEl = document.getElementById('editorProductPrice');
-    const talleSelect = document.getElementById('editorTalleSelect');
-    const colorSelect = document.getElementById('editorColorSelect');
-    const talleContainer = document.getElementById('editorTalleContainer');
-    const colorLabel = document.getElementById('editorColorLabel');
+    const variantsBadgeEl = document.getElementById('editorProductVariantsBadge');
 
     if (productTitleEl) productTitleEl.textContent = item.nombre || 'Producto Personalizado';
     if (productPriceEl && item.precio) {
       productPriceEl.textContent = typeof money === 'function' ? money(item.precio) : `$${item.precio}`;
     }
 
-    if (esRemera) {
-      if (talleContainer) talleContainer.style.display = 'block';
-      if (colorLabel) colorLabel.textContent = 'Color';
-      if (colorSelect) {
-        colorSelect.innerHTML = `
-          <option value="BLANCO">Blanco</option>
-          <option value="NEGRO">Negro</option>
-          <option value="GRIS">Gris</option>
-        `;
+    if (variantsBadgeEl) {
+      variantsBadgeEl.innerHTML = '';
+      if (item.color) {
+        const colorBadge = document.createElement('span');
+        colorBadge.style.cssText = 'display: inline-flex; align-items: center; font-size: 0.78rem; font-weight: 600; padding: 3px 8px; border-radius: 4px; background: #eef2f6; color: #334155; border: 1px solid #cbd5e1;';
+        colorBadge.textContent = 'Color: ' + item.color;
+        variantsBadgeEl.appendChild(colorBadge);
       }
-      if (talleSelect) talleSelect.value = item.talle || 'M';
-      if (colorSelect) colorSelect.value = item.color || 'BLANCO';
-    } else {
-      if (talleContainer) talleContainer.style.display = 'none';
-      if (colorLabel) colorLabel.textContent = 'Modelo';
-      if (colorSelect) {
-        colorSelect.innerHTML = `
-          <option value="BLANCA">Cerámica Blanca</option>
-          <option value="MÁGICA">Taza Mágica</option>
-          <option value="COLOR">Asa / Int. Color</option>
-        `;
+      if (item.talle) {
+        const talleBadge = document.createElement('span');
+        talleBadge.style.cssText = 'display: inline-flex; align-items: center; font-size: 0.78rem; font-weight: 600; padding: 3px 8px; border-radius: 4px; background: #eef2f6; color: #334155; border: 1px solid #cbd5e1;';
+        talleBadge.textContent = (esRemera ? 'Talle: ' : 'Tamaño: ') + item.talle;
+        variantsBadgeEl.appendChild(talleBadge);
       }
-      if (colorSelect) colorSelect.value = item.color || 'BLANCA';
     }
-
-    const sincronizarVariantes = () => {
-      if (talleSelect && esRemera) {
-        item.talle = talleSelect.value;
-      }
-      if (colorSelect) {
-        item.color = colorSelect.value;
-      }
-      localStorage.setItem('mz_cart', JSON.stringify(cartItems));
-    };
-
-    if (talleSelect) talleSelect.addEventListener('change', sincronizarVariantes);
-    if (colorSelect) colorSelect.addEventListener('change', sincronizarVariantes);
-    sincronizarVariantes();
     const tabsContainer = document.getElementById('editorTabs');
     if (esRemera && tabsContainer) {
         tabsContainer.style.display = 'flex';
@@ -246,6 +197,8 @@
           productoNombre: item.nombre,
           mostrarOpcionMultiples: item.cantidad > 1,
           cara: cara,
+          color: item.color,
+          fotoVariante: item.foto,
           preview: item.unidades[0][propPreview]
       }, (resultado) => {
           // Callback de guardado

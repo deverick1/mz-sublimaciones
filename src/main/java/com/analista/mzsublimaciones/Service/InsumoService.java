@@ -64,6 +64,9 @@ public class InsumoService {
         insumo.setPrecio(valorDecimal(request.getPrecio(), 0));
         insumo.setProveedor(normalizarTexto(request.getProveedor()));
         insumo.setFoto(normalizarTexto(request.getFoto()));
+        if (request.getFotosPorColor() != null && !request.getFotosPorColor().isEmpty()) {
+            insumo.getFotosPorColor().putAll(request.getFotosPorColor());
+        }
 
         Optional<Insumo> existenteOpt = insumoRepository.findByNombreIgnoreCase(nombre);
         Insumo guardado;
@@ -88,6 +91,9 @@ public class InsumoService {
             }
             if (!insumo.getFoto().isBlank()) {
                 existente.setFoto(insumo.getFoto());
+            }
+            if (request.getFotosPorColor() != null && !request.getFotosPorColor().isEmpty()) {
+                existente.getFotosPorColor().putAll(request.getFotosPorColor());
             }
             if (request.getPersonalizable() != null || request.getBasico() != null || request.getDisenoListo() != null) {
                 existente.setPersonalizable(personalizable);
@@ -131,6 +137,10 @@ public class InsumoService {
         insumo.setPrecio(valorDecimal(request.getPrecio(), insumo.getPrecio()));
         insumo.setProveedor(normalizarTexto(request.getProveedor(), insumo.getProveedor()));
         insumo.setFoto(normalizarTexto(request.getFoto(), insumo.getFoto()));
+        if (request.getFotosPorColor() != null) {
+            insumo.getFotosPorColor().clear();
+            insumo.getFotosPorColor().putAll(request.getFotosPorColor());
+        }
 
         Insumo guardado = insumoRepository.save(insumo);
         sincronizarProductoPublico(guardado, request.getPublicarEnTienda());
@@ -186,6 +196,10 @@ public class InsumoService {
         productoPublico.setDisenoListo(insumo.isDisenoListo());
         productoPublico.setDescripcion(armarDescripcionPublica(insumo));
         productoPublico.setFoto(insumo.getFoto() != null ? insumo.getFoto() : "");
+        productoPublico.getFotosPorColor().clear();
+        if (insumo.getFotosPorColor() != null && !insumo.getFotosPorColor().isEmpty()) {
+            productoPublico.getFotosPorColor().putAll(insumo.getFotosPorColor());
+        }
 
         if (publicarEnTienda != null) {
             productoPublico.setPublicado(publicarEnTienda && insumo.getCantidad() > 0);

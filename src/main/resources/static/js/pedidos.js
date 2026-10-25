@@ -148,9 +148,14 @@
           : '';
         let badgeVariante = '';
         if (item.talle && item.color) {
-          badgeVariante = ` <span class="badge-item-variante" style="display:inline-block; font-size:0.75rem; font-weight:600; padding:2px 6px; border-radius:4px; background:#eef2f6; color:#334155; margin-left:6px;">${escapeHtml(item.color)} • TALLE ${escapeHtml(item.talle)}</span>`;
+          const talleText = (item.nombreProducto && item.nombreProducto.toLowerCase().includes('remera'))
+            ? `TALLE ${escapeHtml(item.talle)}`
+            : escapeHtml(item.talle);
+          badgeVariante = ` <span class="badge-item-variante" style="display:inline-block; font-size:0.75rem; font-weight:600; padding:2px 6px; border-radius:4px; background:#eef2f6; color:#334155; margin-left:6px;">${escapeHtml(item.color)} • ${talleText}</span>`;
         } else if (item.color) {
           badgeVariante = ` <span class="badge-item-variante" style="display:inline-block; font-size:0.75rem; font-weight:600; padding:2px 6px; border-radius:4px; background:#eef2f6; color:#334155; margin-left:6px;">${escapeHtml(item.color)}</span>`;
+        } else if (item.talle) {
+          badgeVariante = ` <span class="badge-item-variante" style="display:inline-block; font-size:0.75rem; font-weight:600; padding:2px 6px; border-radius:4px; background:#eef2f6; color:#334155; margin-left:6px;">${escapeHtml(item.talle)}</span>`;
         }
         const unidades = Array.isArray(item.disenos) ? item.disenos : [];
         const detallesUnidad = unidades.map(unidad => `

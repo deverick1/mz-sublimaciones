@@ -94,9 +94,14 @@ document.addEventListener('DOMContentLoaded', () => {
         qualityBadge.className = 'quality-badge';
         inputFile.value = '';
 
-        // Cargar fondo (mockup o preview guardado)
+        // Cargar fondo (preview guardado, foto específica de la variante, o mockup base)
         const previewUrl = typeof opciones === 'object' ? opciones.preview : null;
-        const imageUrl = previewUrl ? previewUrl : currentConfig.imagen;
+        let imageUrl = previewUrl;
+        if (!imageUrl) {
+            imageUrl = (typeof opciones === 'object' && opciones.fotoVariante)
+                ? opciones.fotoVariante
+                : currentConfig.imagen;
+        }
         
         fabric.Image.fromURL(imageUrl, function(img) {
             if (!img) return; // fail safe
