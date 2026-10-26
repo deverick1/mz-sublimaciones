@@ -3,8 +3,7 @@ package com.analista.mzsublimaciones.Service;
 import com.analista.mzsublimaciones.Model.Pedido;
 import com.analista.mzsublimaciones.Model.PedidoItem;
 import com.analista.mzsublimaciones.Model.Cliente;
-import com.analista.mzsublimaciones.Model.Insumo;
-import com.analista.mzsublimaciones.Model.producto;
+import com.analista.mzsublimaciones.Model.Producto;
 import com.analista.mzsublimaciones.Model.Pago;
 import com.analista.mzsublimaciones.Repository.PagoRepository;
 import com.analista.mzsublimaciones.Repository.PedidoRepository;
@@ -55,9 +54,9 @@ public class PedidoService {
             return pedidoRepository.save(pedido);
         }
 
-        Map<Integer, producto> productos = bloquearProductos(cantidades);
+        Map<Integer, Producto> productos = bloquearProductos(cantidades);
         for (Map.Entry<Integer, Integer> entry : cantidades.entrySet()) {
-            producto actual = productos.get(entry.getKey());
+            Producto actual = productos.get(entry.getKey());
             if (actual.getStock() < entry.getValue()) {
                 throw error(HttpStatus.CONFLICT,
                         "No hay stock suficiente de " + actual.getNombre()
@@ -66,7 +65,7 @@ public class PedidoService {
         }
 
         for (Map.Entry<Integer, Integer> entry : cantidades.entrySet()) {
-            producto actual = productos.get(entry.getKey());
+            Producto actual = productos.get(entry.getKey());
             actual.setStock(actual.getStock() - entry.getValue());
             productoRepository.save(actual);
         }
@@ -91,9 +90,9 @@ public class PedidoService {
         }
 
         Map<Integer, Integer> cantidades = cantidadesPorProducto(pedido);
-        Map<Integer, producto> productos = bloquearProductos(cantidades);
+        Map<Integer, Producto> productos = bloquearProductos(cantidades);
         for (Map.Entry<Integer, Integer> entry : cantidades.entrySet()) {
-            producto actual = productos.get(entry.getKey());
+            Producto actual = productos.get(entry.getKey());
             try {
                 actual.setStock(Math.addExact(actual.getStock(), entry.getValue()));
             } catch (ArithmeticException exception) {
@@ -129,16 +128,16 @@ public class PedidoService {
     }
 
     @Transactional
-    public Pedido actualizarDatos(int pedidoId, Pedido datos, Cliente cliente, Insumo insumo) {
+    public Pedido actualizarDatos(int pedidoId, Pedido datos, Cliente cliente, Producto producto) {
         Pedido pedido = obtenerPedidoBloqueado(pedidoId);
         if (!"pendiente".equals(pedido.getEstado())) {
-            if (cambiaronDatosComerciales(pedido, datos, cliente, insumo)) {
+            if (cambiaronDatosComerciales(pedido, datos, cliente, producto)) {
                 throw error(HttpStatus.CONFLICT,
                         "No se pueden modificar productos, cantidades ni importes después de confirmar el pedido.");
             }
         } else {
             pedido.setCliente(cliente);
-            pedido.setProducto(insumo);
+            pedido.setProducto(producto);
             pedido.setDetalle(datos.getDetalle());
             pedido.setCantidad(datos.getCantidad());
             pedido.setMonto(datos.getMonto());
@@ -171,9 +170,9 @@ public class PedidoService {
         pedidoRepository.deleteAll(pedidos);
     }
 
-    private boolean cambiaronDatosComerciales(Pedido actual, Pedido nuevos, Cliente cliente, Insumo insumo) {
+    private boolean cambiaronDatosComerciales(Pedido actual, Pedido nuevos, Cliente cliente, Producto producto) {
         return !mismoId(actual.getCliente(), cliente)
-                || !mismoId(actual.getProducto(), insumo)
+                || !mismoId(actual.getProducto(), producto)
                 || !java.util.Objects.equals(actual.getDetalle(), nuevos.getDetalle())
                 || actual.getCantidad() != nuevos.getCantidad()
                 || Double.compare(actual.getMonto(), nuevos.getMonto()) != 0;
@@ -186,8 +185,8 @@ public class PedidoService {
         if (actual instanceof Cliente actualCliente && nuevo instanceof Cliente nuevoCliente) {
             return actualCliente.getId() == nuevoCliente.getId();
         }
-        if (actual instanceof Insumo actualInsumo && nuevo instanceof Insumo nuevoInsumo) {
-            return actualInsumo.getId() == nuevoInsumo.getId();
+        if (actual instanceof Producto actualProducto && nuevo instanceof Producto nuevoProducto) {
+            return actualProducto.getId() == nuevoProducto.getId();
         }
         return false;
     }
@@ -236,10 +235,10 @@ public class PedidoService {
         return cantidades;
     }
 
-    private Map<Integer, producto> bloquearProductos(Map<Integer, Integer> cantidades) {
-        Map<Integer, producto> productos = new TreeMap<>();
+    private Map<Integer, Producto> bloquearProductos(Map<Integer, Integer> cantidades) {
+        Map<Integer, Producto> productos = new TreeMap<>();
         for (Integer id : cantidades.keySet()) {
-            producto actual = productoRepository.findByIdForUpdate(id)
+            Producto actual = productoRepository.findByIdForUpdate(id)
                     .orElseThrow(() -> error(HttpStatus.CONFLICT,
                             "Uno de los productos del pedido ya no existe."));
             productos.put(id, actual);

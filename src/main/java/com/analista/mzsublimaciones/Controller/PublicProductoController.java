@@ -1,6 +1,6 @@
 package com.analista.mzsublimaciones.Controller;
 
-import com.analista.mzsublimaciones.Model.producto;
+import com.analista.mzsublimaciones.Model.Producto;
 import com.analista.mzsublimaciones.Repository.ProductoRepository;
 import com.analista.mzsublimaciones.Service.ProductoPublicDto;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,7 +27,7 @@ public class PublicProductoController {
                 .toList();
     }
 
-    private ProductoPublicDto toDto(producto productoPublico) {
+    private ProductoPublicDto toDto(Producto productoPublico) {
         ProductoPublicDto dto = new ProductoPublicDto();
         dto.setId(productoPublico.getId());
         dto.setNombre(productoPublico.getNombre());

@@ -1,6 +1,6 @@
 package com.analista.mzsublimaciones.Controller;
 
-import com.analista.mzsublimaciones.Model.Insumo;
+import com.analista.mzsublimaciones.Model.Producto;
 import com.analista.mzsublimaciones.Service.InsumoRequest;
 import com.analista.mzsublimaciones.Service.InsumoService;
 import org.springframework.web.bind.annotation.*;
@@ -19,22 +19,22 @@ public class InsumoController {
     }
 
     @GetMapping
-    public List<Insumo> listarInsumos() {
+    public List<Producto> listarInsumos() {
         return insumoService.listarInsumos();
     }
 
     @GetMapping("/{id}")
-    public Insumo obtenerInsumo(@PathVariable Integer id) {
+    public Producto obtenerInsumo(@PathVariable Integer id) {
         return insumoService.obtenerInsumo(id);
     }
 
     @PostMapping
-    public Insumo guardarInsumo(@RequestBody InsumoRequest request) {
+    public Producto guardarInsumo(@RequestBody InsumoRequest request) {
         return insumoService.guardarInsumo(request);
     }
 
     @PutMapping("/{id}")
-    public Insumo actualizarInsumo(@PathVariable Integer id, @RequestBody InsumoRequest request) {
+    public Producto actualizarInsumo(@PathVariable Integer id, @RequestBody InsumoRequest request) {
         return insumoService.actualizarInsumo(id, request);
     }
 

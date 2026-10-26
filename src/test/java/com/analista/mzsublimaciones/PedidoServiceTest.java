@@ -3,7 +3,7 @@ package com.analista.mzsublimaciones;
 import com.analista.mzsublimaciones.Model.Pedido;
 import com.analista.mzsublimaciones.Model.PedidoItem;
 import com.analista.mzsublimaciones.Model.PedidoItemDiseno;
-import com.analista.mzsublimaciones.Model.producto;
+import com.analista.mzsublimaciones.Model.Producto;
 import com.analista.mzsublimaciones.Repository.PagoRepository;
 import com.analista.mzsublimaciones.Repository.PedidoRepository;
 import com.analista.mzsublimaciones.Repository.ProductoRepository;
@@ -46,7 +46,7 @@ class PedidoServiceTest {
         Pedido pedido = pedidoPendiente();
         PedidoItemDiseno diseno = new PedidoItemDiseno();
         pedido.getItems().get(0).getDisenos().add(diseno);
-        producto taza = productoConStock(7, 10);
+        Producto taza = productoConStock(7, 10);
         when(pedidoRepository.findByIdForUpdate(42)).thenReturn(Optional.of(pedido));
         when(productoRepository.findByIdForUpdate(7)).thenReturn(Optional.of(taza));
         when(pedidoRepository.save(any(Pedido.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -66,7 +66,7 @@ class PedidoServiceTest {
     @Test
     void rechazaConfirmacionSiElStockEsInsuficiente() {
         Pedido pedido = pedidoPendiente();
-        producto taza = productoConStock(7, 2);
+        Producto taza = productoConStock(7, 2);
         when(pedidoRepository.findByIdForUpdate(42)).thenReturn(Optional.of(pedido));
         when(productoRepository.findByIdForUpdate(7)).thenReturn(Optional.of(taza));
 
@@ -74,7 +74,7 @@ class PedidoServiceTest {
 
         assertEquals(2, taza.getStock());
         assertEquals("pendiente", pedido.getEstado());
-        verify(productoRepository, never()).save(any(producto.class));
+        verify(productoRepository, never()).save(any(Producto.class));
         verify(pedidoRepository, never()).save(any(Pedido.class));
     }
 
@@ -82,7 +82,7 @@ class PedidoServiceTest {
     void cancelarPedidoEnProduccionReponeStock() {
         Pedido pedido = pedidoPendiente();
         pedido.setEstado("produccion");
-        producto taza = productoConStock(7, 7);
+        Producto taza = productoConStock(7, 7);
         when(pedidoRepository.findByIdForUpdate(42)).thenReturn(Optional.of(pedido));
         when(productoRepository.findByIdForUpdate(7)).thenReturn(Optional.of(taza));
         when(pedidoRepository.save(any(Pedido.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -108,7 +108,7 @@ class PedidoServiceTest {
 
         assertEquals("cancelado", cancelado.getEstado());
         verify(productoRepository, never()).findByIdForUpdate(7);
-        verify(productoRepository, never()).save(any(producto.class));
+        verify(productoRepository, never()).save(any(Producto.class));
     }
 
     @Test
@@ -176,8 +176,8 @@ class PedidoServiceTest {
         return item;
     }
 
-    private producto productoConStock(int id, int stock) {
-        producto producto = new producto();
+    private Producto productoConStock(int id, int stock) {
+        Producto producto = new Producto();
         producto.setId(id);
         producto.setNombre("Taza");
         producto.setStock(stock);

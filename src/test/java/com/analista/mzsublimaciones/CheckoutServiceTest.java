@@ -6,7 +6,7 @@ import com.analista.mzsublimaciones.Model.Cliente;
 import com.analista.mzsublimaciones.Model.Pedido;
 import com.analista.mzsublimaciones.Model.PedidoItem;
 import com.analista.mzsublimaciones.Model.PedidoItemDiseno;
-import com.analista.mzsublimaciones.Model.producto;
+import com.analista.mzsublimaciones.Model.Producto;
 import com.analista.mzsublimaciones.Repository.ClienteRepository;
 import com.analista.mzsublimaciones.Repository.PedidoRepository;
 import com.analista.mzsublimaciones.Repository.ProductoRepository;
@@ -98,7 +98,7 @@ class CheckoutServiceTest {
         assertEquals("Un diseño distinto por taza", item.getNotas());
         assertEquals("Avisar antes de retirar", pedido.getNotas());
 
-        verify(productoRepository, never()).save(any(producto.class));
+        verify(productoRepository, never()).save(any(Producto.class));
     }
 
     @Test
@@ -149,8 +149,8 @@ class CheckoutServiceTest {
         assertEquals("Diseño dorso", captor.getAllValues().get(1).getNotas());
     }
 
-    private producto productoPublicado() {
-        producto producto = new producto();
+    private Producto productoPublicado() {
+        Producto producto = new Producto();
         producto.setId(7);
         producto.setNombre("Taza");
         producto.setPrecio(5000);

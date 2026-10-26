@@ -41,7 +41,7 @@ public class Pedido {
     // producto de catálogo asociado (queda solo en "detalle" + "fotoDiseno").
     @ManyToOne(optional = true)
     @JoinColumn(name = "producto_id", nullable = true)
-    private Insumo producto;
+    private Producto producto;
 
     // Texto libre para la personalización (ej: "foto mascota", "logo empresa")
     private String detalle;
@@ -75,7 +75,7 @@ public class Pedido {
     @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<PedidoItem> items = new ArrayList<>();
 
-    public Pedido(int id, Cliente cliente, Insumo producto, String detalle, int cantidad,
+    public Pedido(int id, Cliente cliente, Producto producto, String detalle, int cantidad,
                   LocalDate fechaEntrega, double monto, String estado, boolean pagado,
                   String fotoDiseno) {
         this.id = id;

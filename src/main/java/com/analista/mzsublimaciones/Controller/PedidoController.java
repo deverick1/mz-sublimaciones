@@ -1,10 +1,10 @@
 package com.analista.mzsublimaciones.Controller;
 
 import com.analista.mzsublimaciones.Model.Cliente;
-import com.analista.mzsublimaciones.Model.Insumo;
+import com.analista.mzsublimaciones.Model.Producto;
 import com.analista.mzsublimaciones.Model.Pedido;
 import com.analista.mzsublimaciones.Repository.ClienteRepository;
-import com.analista.mzsublimaciones.Repository.InsumoRepository;
+import com.analista.mzsublimaciones.Repository.ProductoRepository;
 import com.analista.mzsublimaciones.Repository.PedidoRepository;
 import com.analista.mzsublimaciones.Service.PedidoService;
 import com.analista.mzsublimaciones.Service.DisenoService;
@@ -26,20 +26,20 @@ public class PedidoController {
 
     private final PedidoRepository pedidoRepository;
     private final ClienteRepository clienteRepository;
-    private final InsumoRepository insumoRepository;
+    private final ProductoRepository productoRepository;
     private final PedidoService pedidoService;
     private final DisenoService disenoService;
 
     public PedidoController(
             PedidoRepository pedidoRepository,
             ClienteRepository clienteRepository,
-            InsumoRepository insumoRepository,
+            ProductoRepository productoRepository,
             PedidoService pedidoService,
             DisenoService disenoService
     ) {
         this.pedidoRepository = pedidoRepository;
         this.clienteRepository = clienteRepository;
-        this.insumoRepository = insumoRepository;
+        this.productoRepository = productoRepository;
         this.pedidoService = pedidoService;
         this.disenoService = disenoService;
     }
@@ -155,7 +155,7 @@ public class PedidoController {
         if (pedido.getProducto() != null
                 && pedido.getProducto().getId() != 0) {
 
-            Insumo prod = insumoRepository
+            Producto prod = productoRepository
                     .findById(pedido.getProducto().getId())
                     .orElseThrow(() ->
                             new RuntimeException("Producto no encontrado"));

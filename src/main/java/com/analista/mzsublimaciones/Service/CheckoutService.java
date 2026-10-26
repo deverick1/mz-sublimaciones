@@ -6,7 +6,7 @@ import com.analista.mzsublimaciones.Model.Cliente;
 import com.analista.mzsublimaciones.Model.Pedido;
 import com.analista.mzsublimaciones.Model.PedidoItem;
 import com.analista.mzsublimaciones.Model.PedidoItemDiseno;
-import com.analista.mzsublimaciones.Model.producto;
+import com.analista.mzsublimaciones.Model.Producto;
 import com.analista.mzsublimaciones.Repository.ClienteRepository;
 import com.analista.mzsublimaciones.Repository.PedidoRepository;
 import com.analista.mzsublimaciones.Repository.ProductoRepository;
@@ -109,7 +109,7 @@ public class CheckoutService {
                 resolvedUnits.add(new ResolvedUnit(unitIndex + 1, unitNotes, unit.archivoClave(), unit.archivoNombre()));
             }
 
-            producto productoActual = productoRepository.findById(item.productoId())
+            Producto productoActual = productoRepository.findById(item.productoId())
                     .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Uno de los productos ya no está disponible."));
 
             if (!productoActual.isPublicado() || productoActual.getStock() <= 0) {
@@ -130,7 +130,7 @@ public class CheckoutService {
         }
 
         for (Map.Entry<Integer, Integer> requested : requestedByProduct.entrySet()) {
-            producto productoActual = resolvedItems.stream()
+            Producto productoActual = resolvedItems.stream()
                     .map(ResolvedItem::producto)
                     .filter(producto -> producto.getId() == requested.getKey())
                     .findFirst()
@@ -285,7 +285,7 @@ public class CheckoutService {
     }
 
     private record ResolvedItem(
-            producto producto,
+            Producto producto,
             int cantidad,
             String notas,
             List<ResolvedUnit> unidades
