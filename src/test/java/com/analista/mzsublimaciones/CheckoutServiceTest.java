@@ -7,15 +7,16 @@ import com.analista.mzsublimaciones.Model.Pedido;
 import com.analista.mzsublimaciones.Model.PedidoItem;
 import com.analista.mzsublimaciones.Model.PedidoItemDiseno;
 import com.analista.mzsublimaciones.Model.Producto;
+import com.analista.mzsublimaciones.Model.ProductoVariante;
 import com.analista.mzsublimaciones.Repository.ClienteRepository;
 import com.analista.mzsublimaciones.Repository.PedidoRepository;
 import com.analista.mzsublimaciones.Repository.ProductoRepository;
+import com.analista.mzsublimaciones.Repository.ProductoVarianteRepository;
 import com.analista.mzsublimaciones.Service.CheckoutService;
 import com.analista.mzsublimaciones.Service.DisenoService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.server.ResponseStatusException;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.Optional;
@@ -33,6 +34,7 @@ class CheckoutServiceTest {
     private ClienteRepository clienteRepository;
     private PedidoRepository pedidoRepository;
     private ProductoRepository productoRepository;
+    private ProductoVarianteRepository productoVarianteRepository;
     private DisenoService disenoService;
     private CheckoutService checkoutService;
 
@@ -41,6 +43,7 @@ class CheckoutServiceTest {
         clienteRepository = mock(ClienteRepository.class);
         pedidoRepository = mock(PedidoRepository.class);
         productoRepository = mock(ProductoRepository.class);
+        productoVarianteRepository = mock(ProductoVarianteRepository.class);
         disenoService = mock(DisenoService.class);
         when(disenoService.validarArchivos(any())).thenReturn(List.of());
         when(disenoService.guardarDiseno(any(), any())).thenAnswer(invocation -> invocation.getArgument(0));
@@ -48,6 +51,7 @@ class CheckoutServiceTest {
                 clienteRepository,
                 pedidoRepository,
                 productoRepository,
+                productoVarianteRepository,
                 disenoService
         );
 
@@ -147,6 +151,48 @@ class CheckoutServiceTest {
         assertEquals("Diseño frente", captor.getAllValues().get(0).getNotas());
         assertEquals(2, captor.getAllValues().get(1).getNumeroUnidad());
         assertEquals("Diseño dorso", captor.getAllValues().get(1).getNotas());
+    }
+
+    @Test
+    void deberiaRegistrarPedidoConVarianteYDetalles() {
+        ProductoVariante variante = new ProductoVariante();
+        variante.setId(10L);
+        variante.setColor("Negro");
+        variante.setTalle("L");
+        variante.setModelo("Oversize");
+        when(productoVarianteRepository.findById(10L)).thenReturn(Optional.of(variante));
+
+        CheckoutPedidoRequest request = new CheckoutPedidoRequest(
+                "Ana Pérez",
+                "3624000000",
+                "cliente@example.com",
+                "retiro",
+                "",
+                "",
+                List.of(new CheckoutPedidoRequest.Item(
+                        7,
+                        10L,
+                        "Negro",
+                        "L",
+                        "Oversize",
+                        2,
+                        "Estampa central",
+                        List.of()
+                ))
+        );
+
+        CheckoutPedidoResponse response = checkoutService.registrarPedido(request);
+        assertEquals(42, response.pedidoId());
+
+        var captor = org.mockito.ArgumentCaptor.forClass(Pedido.class);
+        verify(pedidoRepository).save(captor.capture());
+        Pedido guardado = captor.getValue();
+        assertEquals(1, guardado.getItems().size());
+        PedidoItem item = guardado.getItems().get(0);
+        assertEquals("Negro", item.getColor());
+        assertEquals("L", item.getTalle());
+        assertEquals("Oversize", item.getModelo());
+        assertEquals(variante, item.getVariante());
     }
 
     private Producto productoPublicado() {

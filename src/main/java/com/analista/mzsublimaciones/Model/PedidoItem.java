@@ -49,6 +49,19 @@ public class PedidoItem {
     @Column(length = 1000)
     private String notas;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "variante_id", nullable = true)
+    private ProductoVariante variante;
+
+    @Column(length = 100)
+    private String color;
+
+    @Column(length = 50)
+    private String talle;
+
+    @Column(length = 100)
+    private String modelo;
+
     @OneToMany(mappedBy = "pedidoItem", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<PedidoItemDiseno> disenos = new ArrayList<>();
 }

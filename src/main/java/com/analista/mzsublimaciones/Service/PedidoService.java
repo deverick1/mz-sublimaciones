@@ -141,6 +141,19 @@ public class PedidoService {
             pedido.setDetalle(datos.getDetalle());
             pedido.setCantidad(datos.getCantidad());
             pedido.setMonto(datos.getMonto());
+            if (producto != null && (pedido.getItems() == null || pedido.getItems().size() <= 1)) {
+                if (pedido.getItems().isEmpty()) {
+                    PedidoItem item = new PedidoItem();
+                    item.setPedido(pedido);
+                    pedido.getItems().add(item);
+                }
+                PedidoItem item = pedido.getItems().get(0);
+                item.setProductoId(producto.getId());
+                item.setNombreProducto(producto.getNombre());
+                item.setPrecioUnitario(producto.getPrecio());
+                item.setCantidad(datos.getCantidad() > 0 ? datos.getCantidad() : 1);
+                item.setNotas(datos.getDetalle());
+            }
         }
         pedido.setFechaEntrega(datos.getFechaEntrega());
         pedido.setPagado(datos.isPagado());
@@ -222,15 +235,19 @@ public class PedidoService {
 
     private Map<Integer, Integer> cantidadesPorProducto(Pedido pedido) {
         Map<Integer, Integer> cantidades = new TreeMap<>();
-        for (PedidoItem item : pedido.getItems()) {
-            if (item.getProductoId() <= 0 || item.getCantidad() <= 0) {
-                throw error(HttpStatus.CONFLICT, "El pedido contiene un artículo inválido.");
+        if (pedido.getItems() != null && !pedido.getItems().isEmpty()) {
+            for (PedidoItem item : pedido.getItems()) {
+                if (item.getProductoId() <= 0 || item.getCantidad() <= 0) {
+                    throw error(HttpStatus.CONFLICT, "El pedido contiene un artículo inválido.");
+                }
+                try {
+                    cantidades.merge(item.getProductoId(), item.getCantidad(), Math::addExact);
+                } catch (ArithmeticException exception) {
+                    throw error(HttpStatus.CONFLICT, "La cantidad total del pedido es inválida.");
+                }
             }
-            try {
-                cantidades.merge(item.getProductoId(), item.getCantidad(), Math::addExact);
-            } catch (ArithmeticException exception) {
-                throw error(HttpStatus.CONFLICT, "La cantidad total del pedido es inválida.");
-            }
+        } else if (pedido.getProducto() != null && pedido.getCantidad() > 0) {
+            cantidades.put(pedido.getProducto().getId(), pedido.getCantidad());
         }
         return cantidades;
     }

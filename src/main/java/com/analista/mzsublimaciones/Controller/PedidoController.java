@@ -3,6 +3,7 @@ package com.analista.mzsublimaciones.Controller;
 import com.analista.mzsublimaciones.Model.Cliente;
 import com.analista.mzsublimaciones.Model.Producto;
 import com.analista.mzsublimaciones.Model.Pedido;
+import com.analista.mzsublimaciones.Model.PedidoItem;
 import com.analista.mzsublimaciones.Repository.ClienteRepository;
 import com.analista.mzsublimaciones.Repository.ProductoRepository;
 import com.analista.mzsublimaciones.Repository.PedidoRepository;
@@ -103,6 +104,18 @@ public class PedidoController {
         vincularClienteYProducto(pedido);
         pedido.setEstado("pendiente");
         pedido.setFotoDiseno(null);
+
+        if (pedido.getProducto() != null && (pedido.getItems() == null || pedido.getItems().isEmpty())) {
+            PedidoItem item = new PedidoItem();
+            item.setPedido(pedido);
+            item.setProductoId(pedido.getProducto().getId());
+            item.setNombreProducto(pedido.getProducto().getNombre());
+            item.setPrecioUnitario(pedido.getProducto().getPrecio());
+            item.setCantidad(pedido.getCantidad() > 0 ? pedido.getCantidad() : 1);
+            item.setNotas(pedido.getDetalle());
+            pedido.getItems().add(item);
+        }
+
         return pedidoRepository.save(pedido);
     }
 

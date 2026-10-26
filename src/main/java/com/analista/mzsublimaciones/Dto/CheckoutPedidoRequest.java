@@ -11,9 +11,22 @@ public record CheckoutPedidoRequest(
         String notas,
         List<Item> items
 ) {
-    public record Item(Integer productoId, Integer cantidad, String notas, List<Unidad> unidades) {
+    public record Item(
+            Integer productoId,
+            Long varianteId,
+            String color,
+            String talle,
+            String modelo,
+            Integer cantidad,
+            String notas,
+            List<Unidad> unidades
+    ) {
         public Item(Integer productoId, Integer cantidad, String notas) {
-            this(productoId, cantidad, notas, List.of());
+            this(productoId, null, null, null, null, cantidad, notas, List.of());
+        }
+
+        public Item(Integer productoId, Integer cantidad, String notas, List<Unidad> unidades) {
+            this(productoId, null, null, null, null, cantidad, notas, unidades);
         }
     }
 
