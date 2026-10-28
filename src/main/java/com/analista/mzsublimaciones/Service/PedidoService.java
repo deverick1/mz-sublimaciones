@@ -1,3 +1,4 @@
+
 package com.analista.mzsublimaciones.Service;
 
 import com.analista.mzsublimaciones.Model.Pedido;
@@ -9,6 +10,7 @@ import com.analista.mzsublimaciones.Model.Pago;
 import com.analista.mzsublimaciones.Repository.PagoRepository;
 import com.analista.mzsublimaciones.Repository.PedidoRepository;
 import com.analista.mzsublimaciones.Repository.ProductoRepository;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,41 +39,161 @@ public class PedidoService {
         this.pagoRepository = pagoRepository;
         this.disenoService = disenoService;
     }
+    
+@Transactional
+public Pedido confirmarPagoMercadoPago(
+        int pedidoId,
+        String orderId,
+        java.math.BigDecimal importePagado
+) {
+    Pedido pedido = obtenerPedidoBloqueado(pedidoId);
+
+    // Si Mercado Pago reenvía una notificación ya procesada,
+    // no volver a descontar stock.
+    if (pedido.isPagado()
+            && ("produccion".equals(pedido.getEstado())
+                || "terminado".equals(pedido.getEstado())
+                || "entregado".equals(pedido.getEstado()))) {
+        return pedido;
+    }
+
+    if (orderId == null
+            || orderId.isBlank()
+            || !orderId.equals(pedido.getMercadoPagoOrderId())) {
+        throw error(
+                HttpStatus.CONFLICT,
+                "La orden de Mercado Pago no corresponde a este pedido."
+        );
+    }
+
+    if (pedido.getFormaEntrega() == null) {
+        throw error(
+                HttpStatus.CONFLICT,
+                "El pedido no está identificado como pedido web."
+        );
+    }
+
+    if (!"pendiente".equals(pedido.getEstado())) {
+        throw error(
+                HttpStatus.CONFLICT,
+                "El pedido no está pendiente y no puede confirmarse."
+        );
+    }
+
+    if (importePagado == null || importePagado.signum() <= 0) {
+        throw error(
+                HttpStatus.CONFLICT,
+                "El importe pagado no es válido."
+        );
+    }
+
+    java.math.BigDecimal importeEsperado =
+            java.math.BigDecimal.valueOf(pedido.getMonto())
+                    .setScale(2, java.math.RoundingMode.HALF_UP);
+
+    java.math.BigDecimal importeRecibido =
+            importePagado.setScale(2, java.math.RoundingMode.HALF_UP);
+
+    if (importeEsperado.compareTo(importeRecibido) != 0) {
+        throw error(
+                HttpStatus.CONFLICT,
+                "El importe pagado no coincide con el total del pedido."
+        );
+    }
+
+    Map<Integer, Integer> cantidades = cantidadesPorProducto(pedido);
+
+    if (cantidades.isEmpty()) {
+        throw error(
+                HttpStatus.CONFLICT,
+                "El pedido web no contiene productos para validar el stock."
+        );
+    }
+
+    Map<Integer, producto> productos = bloquearProductos(cantidades);
+
+    // Primero se verifica todo el stock; todavía no se modifica.
+    for (Map.Entry<Integer, Integer> entry : cantidades.entrySet()) {
+        producto actual = productos.get(entry.getKey());
+
+        if (actual.getStock() < entry.getValue()) {
+            throw error(
+                    HttpStatus.CONFLICT,
+                    "No hay stock suficiente de " + actual.getNombre()
+                            + ". Disponible: " + actual.getStock() + "."
+            );
+        }
+    }
+
+    // El pago y el descuento de stock se guardan en una transacción.
+    for (Map.Entry<Integer, Integer> entry : cantidades.entrySet()) {
+        producto actual = productos.get(entry.getKey());
+        actual.setStock(actual.getStock() - entry.getValue());
+        productoRepository.save(actual);
+    }
+
+    pedido.setPagado(true);
+    iniciarProduccion(pedido);
+
+    return pedidoRepository.save(pedido);
+}
 
     @Transactional
     public Pedido confirmar(int pedidoId) {
         Pedido pedido = obtenerPedidoBloqueado(pedidoId);
+
         if (!"pendiente".equals(pedido.getEstado())) {
-            throw error(HttpStatus.CONFLICT, "Solo se pueden confirmar pedidos pendientes.");
+            throw error(
+                    HttpStatus.CONFLICT,
+                    "Solo se pueden confirmar pedidos pendientes."
+            );
+        }
+
+        // Los pedidos web requieren un pago aprobado previamente.
+        if (pedido.getFormaEntrega() != null && !pedido.isPagado()) {
+            throw error(
+                    HttpStatus.CONFLICT,
+                    "No se puede confirmar el pedido web sin un pago aprobado."
+            );
         }
 
         Map<Integer, Integer> cantidades = cantidadesPorProducto(pedido);
+
         if (cantidades.isEmpty()) {
             if (pedido.getFormaEntrega() != null) {
-                throw error(HttpStatus.CONFLICT,
-                        "Este pedido web no tiene artículos del catálogo para validar el stock.");
+                throw error(
+                        HttpStatus.CONFLICT,
+                        "Este pedido web no tiene artículos del catálogo para validar el stock."
+                );
             }
+
             iniciarProduccion(pedido);
             return pedidoRepository.save(pedido);
         }
 
         Map<Integer, producto> productos = bloquearProductos(cantidades);
+
         for (Map.Entry<Integer, Integer> entry : cantidades.entrySet()) {
             producto actual = productos.get(entry.getKey());
+
             if (actual.getStock() < entry.getValue()) {
-                throw error(HttpStatus.CONFLICT,
+                throw error(
+                        HttpStatus.CONFLICT,
                         "No hay stock suficiente de " + actual.getNombre()
-                                + ". Disponible: " + actual.getStock() + ".");
+                                + ". Disponible: " + actual.getStock() + "."
+                );
             }
         }
 
         for (Map.Entry<Integer, Integer> entry : cantidades.entrySet()) {
             producto actual = productos.get(entry.getKey());
+
             actual.setStock(actual.getStock() - entry.getValue());
             productoRepository.save(actual);
         }
 
         iniciarProduccion(pedido);
+
         return pedidoRepository.save(pedido);
     }
 
@@ -85,56 +207,87 @@ public class PedidoService {
             pedido.setEstado("cancelado");
             return pedidoRepository.save(pedido);
         }
+
         if (!"produccion".equals(estado)) {
-            throw error(HttpStatus.CONFLICT,
-                    "Solo se pueden cancelar pedidos pendientes o en producción.");
+            throw error(
+                    HttpStatus.CONFLICT,
+                    "Solo se pueden cancelar pedidos pendientes o en producción."
+            );
         }
 
         Map<Integer, Integer> cantidades = cantidadesPorProducto(pedido);
         Map<Integer, producto> productos = bloquearProductos(cantidades);
+
         for (Map.Entry<Integer, Integer> entry : cantidades.entrySet()) {
             producto actual = productos.get(entry.getKey());
+
             try {
-                actual.setStock(Math.addExact(actual.getStock(), entry.getValue()));
+                actual.setStock(
+                        Math.addExact(actual.getStock(), entry.getValue())
+                );
             } catch (ArithmeticException exception) {
-                throw error(HttpStatus.CONFLICT,
+                throw error(
+                        HttpStatus.CONFLICT,
                         "No se pudo reponer el stock de " + actual.getNombre()
-                                + " porque supera el máximo permitido.");
+                                + " porque supera el máximo permitido."
+                );
             }
+
             productoRepository.save(actual);
         }
 
         pedido.setEstado("cancelado");
+
         return pedidoRepository.save(pedido);
     }
 
     @Transactional
     public Pedido marcarTerminado(int pedidoId) {
         Pedido pedido = obtenerPedidoBloqueado(pedidoId);
+
         if (!"produccion".equals(pedido.getEstado())) {
-            throw error(HttpStatus.CONFLICT, "Solo se pueden terminar pedidos en producción.");
+            throw error(
+                    HttpStatus.CONFLICT,
+                    "Solo se pueden terminar pedidos en producción."
+            );
         }
+
         pedido.setEstado("terminado");
+
         return pedidoRepository.save(pedido);
     }
 
     @Transactional
     public Pedido marcarEntregado(int pedidoId) {
         Pedido pedido = obtenerPedidoBloqueado(pedidoId);
+
         if (!"terminado".equals(pedido.getEstado())) {
-            throw error(HttpStatus.CONFLICT, "Solo se pueden entregar pedidos terminados.");
+            throw error(
+                    HttpStatus.CONFLICT,
+                    "Solo se pueden entregar pedidos terminados."
+            );
         }
+
         pedido.setEstado("entregado");
+
         return pedidoRepository.save(pedido);
     }
 
     @Transactional
-    public Pedido actualizarDatos(int pedidoId, Pedido datos, Cliente cliente, Insumo insumo) {
+    public Pedido actualizarDatos(
+            int pedidoId,
+            Pedido datos,
+            Cliente cliente,
+            Insumo insumo
+    ) {
         Pedido pedido = obtenerPedidoBloqueado(pedidoId);
+
         if (!"pendiente".equals(pedido.getEstado())) {
             if (cambiaronDatosComerciales(pedido, datos, cliente, insumo)) {
-                throw error(HttpStatus.CONFLICT,
-                        "No se pueden modificar productos, cantidades ni importes después de confirmar el pedido.");
+                throw error(
+                        HttpStatus.CONFLICT,
+                        "No se pueden modificar productos, cantidades ni importes después de confirmar el pedido."
+                );
             }
         } else {
             pedido.setCliente(cliente);
@@ -143,52 +296,90 @@ public class PedidoService {
             pedido.setCantidad(datos.getCantidad());
             pedido.setMonto(datos.getMonto());
         }
+
         pedido.setFechaEntrega(datos.getFechaEntrega());
-        pedido.setPagado(datos.isPagado());
+
+        // Los pedidos web solo pueden cambiar su estado de pago
+        // mediante el flujo de confirmación verificada de Mercado Pago.
+        if (pedido.getFormaEntrega() != null) {
+            if (datos.isPagado() != pedido.isPagado()) {
+                throw error(
+                        HttpStatus.CONFLICT,
+                        "El estado de pago de los pedidos web debe actualizarse mediante la confirmación verificada de Mercado Pago."
+                );
+            }
+        } else {
+            pedido.setPagado(datos.isPagado());
+        }
+
         return pedidoRepository.save(pedido);
     }
 
     @Transactional
     public void eliminar(int pedidoId) {
         Pedido pedido = obtenerPedidoBloqueado(pedidoId);
+
         validarPuedeEliminar(pedido);
         desvincularPagos(pedidoId);
         disenoService.eliminarDisenosDelPedido(pedidoId);
+
         pedidoRepository.delete(pedido);
     }
 
     @Transactional
     public void eliminarTodos() {
         var pedidos = pedidoRepository.findAllForUpdate();
+
         pedidos.forEach(this::validarPuedeEliminar);
-        pedidos.forEach(pedido -> disenoService.eliminarDisenosDelPedido(pedido.getId()));
+
+        pedidos.forEach(
+                pedido -> disenoService.eliminarDisenosDelPedido(pedido.getId())
+        );
+
         pagoRepository.findAll().stream()
                 .filter(pago -> pago.getPedido() != null)
                 .forEach(pago -> {
                     pago.setPedido(null);
                     pagoRepository.save(pago);
                 });
+
         pedidoRepository.deleteAll(pedidos);
     }
 
-    private boolean cambiaronDatosComerciales(Pedido actual, Pedido nuevos, Cliente cliente, Insumo insumo) {
+    private boolean cambiaronDatosComerciales(
+            Pedido actual,
+            Pedido nuevos,
+            Cliente cliente,
+            Insumo insumo
+    ) {
         return !mismoId(actual.getCliente(), cliente)
                 || !mismoId(actual.getProducto(), insumo)
-                || !java.util.Objects.equals(actual.getDetalle(), nuevos.getDetalle())
+                || !java.util.Objects.equals(
+                        actual.getDetalle(),
+                        nuevos.getDetalle()
+                )
                 || actual.getCantidad() != nuevos.getCantidad()
-                || Double.compare(actual.getMonto(), nuevos.getMonto()) != 0;
+                || Double.compare(
+                        actual.getMonto(),
+                        nuevos.getMonto()
+                ) != 0;
     }
 
     private boolean mismoId(Object actual, Object nuevo) {
         if (actual == null || nuevo == null) {
             return actual == nuevo;
         }
-        if (actual instanceof Cliente actualCliente && nuevo instanceof Cliente nuevoCliente) {
+
+        if (actual instanceof Cliente actualCliente
+                && nuevo instanceof Cliente nuevoCliente) {
             return actualCliente.getId() == nuevoCliente.getId();
         }
-        if (actual instanceof Insumo actualInsumo && nuevo instanceof Insumo nuevoInsumo) {
+
+        if (actual instanceof Insumo actualInsumo
+                && nuevo instanceof Insumo nuevoInsumo) {
             return actualInsumo.getId() == nuevoInsumo.getId();
         }
+
         return false;
     }
 
@@ -196,8 +387,11 @@ public class PedidoService {
         if ("produccion".equals(pedido.getEstado())
                 || "terminado".equals(pedido.getEstado())
                 || "entregado".equals(pedido.getEstado())) {
-            throw error(HttpStatus.CONFLICT,
-                    "No se puede eliminar un pedido que ya descontó stock. Cancelalo antes si todavía está en producción.");
+            throw error(
+                    HttpStatus.CONFLICT,
+                    "No se puede eliminar un pedido que ya descontó stock. "
+                            + "Cancelalo antes si todavía está en producción."
+            );
         }
     }
 
@@ -210,44 +404,76 @@ public class PedidoService {
 
     private void iniciarProduccion(Pedido pedido) {
         LocalDateTime inicio = LocalDateTime.now();
+
         pedido.setEstado("produccion");
         pedido.setFechaInicioProduccion(inicio);
-        pedido.getItems().forEach(item -> item.getDisenos().forEach(diseno ->
-                diseno.setFechaExpiracion(inicio.plusDays(7))));
+
+        pedido.getItems().forEach(item ->
+                item.getDisenos().forEach(diseno ->
+                        diseno.setFechaExpiracion(inicio.plusDays(7))
+                )
+        );
     }
 
     private Pedido obtenerPedidoBloqueado(int pedidoId) {
         return pedidoRepository.findByIdForUpdate(pedidoId)
-                .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Pedido no encontrado."));
+                .orElseThrow(() ->
+                        error(HttpStatus.NOT_FOUND, "Pedido no encontrado.")
+                );
     }
 
     private Map<Integer, Integer> cantidadesPorProducto(Pedido pedido) {
         Map<Integer, Integer> cantidades = new TreeMap<>();
+
         for (PedidoItem item : pedido.getItems()) {
             if (item.getProductoId() <= 0 || item.getCantidad() <= 0) {
-                throw error(HttpStatus.CONFLICT, "El pedido contiene un artículo inválido.");
+                throw error(
+                        HttpStatus.CONFLICT,
+                        "El pedido contiene un artículo inválido."
+                );
             }
+
             try {
-                cantidades.merge(item.getProductoId(), item.getCantidad(), Math::addExact);
+                cantidades.merge(
+                        item.getProductoId(),
+                        item.getCantidad(),
+                        Math::addExact
+                );
             } catch (ArithmeticException exception) {
-                throw error(HttpStatus.CONFLICT, "La cantidad total del pedido es inválida.");
+                throw error(
+                        HttpStatus.CONFLICT,
+                        "La cantidad total del pedido es inválida."
+                );
             }
         }
+
         return cantidades;
     }
 
-    private Map<Integer, producto> bloquearProductos(Map<Integer, Integer> cantidades) {
+    private Map<Integer, producto> bloquearProductos(
+            Map<Integer, Integer> cantidades
+    ) {
         Map<Integer, producto> productos = new TreeMap<>();
+
         for (Integer id : cantidades.keySet()) {
             producto actual = productoRepository.findByIdForUpdate(id)
-                    .orElseThrow(() -> error(HttpStatus.CONFLICT,
-                            "Uno de los productos del pedido ya no existe."));
+                    .orElseThrow(() ->
+                            error(
+                                    HttpStatus.CONFLICT,
+                                    "Uno de los productos del pedido ya no existe."
+                            )
+                    );
+
             productos.put(id, actual);
         }
+
         return productos;
     }
 
-    private ResponseStatusException error(HttpStatus status, String message) {
+    private ResponseStatusException error(
+            HttpStatus status,
+            String message
+    ) {
         return new ResponseStatusException(status, message);
     }
 }

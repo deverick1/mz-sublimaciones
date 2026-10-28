@@ -11,7 +11,7 @@ import jakarta.persistence.Lob;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.OneToMany;
-
+import jakarta.persistence.UniqueConstraint;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -89,4 +89,6 @@ public class Pedido {
         this.pagado = pagado;
         this.fotoDiseno = fotoDiseno;
     }
+    @Column(name = "mercado_pago_order_id", unique = true, length = 100)
+private String mercadoPagoOrderId;
 }
