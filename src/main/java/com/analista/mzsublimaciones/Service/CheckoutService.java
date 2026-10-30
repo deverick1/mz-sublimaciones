@@ -1,3 +1,4 @@
+
 package com.analista.mzsublimaciones.Service;
 
 import com.analista.mzsublimaciones.Dto.CheckoutPedidoRequest;
@@ -54,19 +55,22 @@ public class CheckoutService {
         String nombre = request.nombre().trim();
         String telefono = normalizarTelefono(request.telefono());
         String email = normalizarEmail(request.email());
-        String formaEntrega = request.formaEntrega().trim().toLowerCase();
+        String formaEntrega = request.formaEntrega().trim().toLowerCase(Locale.ROOT);
         String direccion = textoOpcional(request.direccionEntrega());
         String notas = textoOpcional(request.notas());
 
         if (!formaEntrega.equals("retiro") && !formaEntrega.equals("envio")) {
             throw error(HttpStatus.BAD_REQUEST, "Elegí una forma de entrega válida.");
         }
+
         if (formaEntrega.equals("envio") && direccion.isBlank()) {
             throw error(HttpStatus.BAD_REQUEST, "La dirección es obligatoria para el envío.");
         }
+
         if (direccion.length() > 250) {
             throw error(HttpStatus.BAD_REQUEST, "La dirección no puede superar los 250 caracteres.");
         }
+
         if (notas.length() > 2000) {
             throw error(HttpStatus.BAD_REQUEST, "Las notas no pueden superar los 2000 caracteres.");
         }
@@ -75,61 +79,164 @@ public class CheckoutService {
         Map<Integer, Integer> requestedByProduct = new HashMap<>();
         BigDecimal total = BigDecimal.ZERO;
         int totalQuantity = 0;
+
         for (CheckoutPedidoRequest.Item item : request.items()) {
             if (item == null || item.productoId() == null || item.productoId() <= 0) {
                 throw error(HttpStatus.BAD_REQUEST, "El carrito contiene un producto inválido.");
             }
-            if (item.cantidad() == null || item.cantidad() < 1
+
+            if (item.cantidad() == null
+                    || item.cantidad() < 1
                     || item.cantidad() > MAX_QUANTITY_PER_ITEM) {
-                throw error(HttpStatus.BAD_REQUEST, "La cantidad de cada producto debe estar entre 1 y 1000.");
+                throw error(
+                        HttpStatus.BAD_REQUEST,
+                        "La cantidad de cada producto debe estar entre 1 y 1000."
+                );
             }
 
             String itemNotes = textoOpcional(item.notas());
+
             if (itemNotes.length() > 1000) {
-                throw error(HttpStatus.BAD_REQUEST, "Las notas de un producto no pueden superar los 1000 caracteres.");
+                throw error(
+                        HttpStatus.BAD_REQUEST,
+                        "Las notas de un producto no pueden superar los 1000 caracteres."
+                );
             }
-            List<CheckoutPedidoRequest.Unidad> unidades = item.unidades() == null ? List.of() : item.unidades();
+
+            List<CheckoutPedidoRequest.Unidad> unidades =
+                    item.unidades() == null ? List.of() : item.unidades();
+
             if (!unidades.isEmpty() && unidades.size() != item.cantidad()) {
-                throw error(HttpStatus.BAD_REQUEST,
-                        "La cantidad de diseños por unidad debe coincidir con la cantidad del producto.");
+                throw error(
+                        HttpStatus.BAD_REQUEST,
+                        "La cantidad de diseños por unidad debe coincidir con la cantidad del producto."
+                );
             }
+
             List<ResolvedUnit> resolvedUnits = new ArrayList<>();
+
             for (int unitIndex = 0; unitIndex < item.cantidad(); unitIndex++) {
                 CheckoutPedidoRequest.Unidad unit = unidades.isEmpty()
                         ? new CheckoutPedidoRequest.Unidad(null, null, "")
                         : unidades.get(unitIndex);
+
                 if (unit == null) {
                     throw error(HttpStatus.BAD_REQUEST, "Una unidad del pedido es inválida.");
                 }
+
                 String unitNotes = textoOpcional(unit.notas());
+
                 if (unitNotes.length() > 1000) {
-                    throw error(HttpStatus.BAD_REQUEST, "Las notas de diseño no pueden superar los 1000 caracteres.");
+                    throw error(
+                            HttpStatus.BAD_REQUEST,
+                            "Las notas de diseño no pueden superar los 1000 caracteres."
+                    );
                 }
-                resolvedUnits.add(new ResolvedUnit(unitIndex + 1, unitNotes, unit.archivoClave(), unit.archivoNombre()));
+
+                List<ResolvedDesign> resolvedDesigns = new ArrayList<>();
+
+                List<CheckoutPedidoRequest.Diseno> disenos =
+                        unit.disenos() == null ? List.of() : unit.disenos();
+
+                // Admite varios diseños por unidad, por ejemplo:
+                // frente y espalda de una remera.
+                if (!disenos.isEmpty()) {
+                    for (CheckoutPedidoRequest.Diseno diseno : disenos) {
+                        if (diseno == null
+                                || diseno.archivoClave() == null
+                                || diseno.archivoClave().isBlank()) {
+                            throw error(
+                                    HttpStatus.BAD_REQUEST,
+                                    "Uno de los diseños no tiene una clave de almacenamiento válida."
+                            );
+                        }
+
+                        String clave = diseno.archivoClave().trim();
+                        String nombreArchivo = textoOpcional(diseno.archivoNombre());
+                        String notasDiseno = textoOpcional(diseno.notas());
+
+                        if (notasDiseno.length() > 1000) {
+                            throw error(
+                                    HttpStatus.BAD_REQUEST,
+                                    "Las notas de diseño no pueden superar los 1000 caracteres."
+                            );
+                        }
+
+                        resolvedDesigns.add(
+                                new ResolvedDesign(clave, nombreArchivo, notasDiseno)
+                        );
+                    }
+                } else if (unit.archivoClave() != null
+                        && !unit.archivoClave().isBlank()) {
+
+                    // Compatibilidad con el formato anterior:
+                    // un único diseño por unidad.
+                    resolvedDesigns.add(
+                            new ResolvedDesign(
+                                    unit.archivoClave().trim(),
+                                    textoOpcional(unit.archivoNombre()),
+                                    ""
+                            )
+                    );
+                }
+
+                resolvedUnits.add(
+                        new ResolvedUnit(
+                                unitIndex + 1,
+                                unitNotes,
+                                resolvedDesigns
+                        )
+                );
             }
 
             producto productoActual = productoRepository.findById(item.productoId())
-                    .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Uno de los productos ya no está disponible."));
+                    .orElseThrow(() -> error(
+                            HttpStatus.NOT_FOUND,
+                            "Uno de los productos ya no está disponible."
+                    ));
 
             if (!productoActual.isPublicado() || productoActual.getStock() <= 0) {
-                throw error(HttpStatus.CONFLICT,
-                        productoActual.getNombre() + " ya no está disponible.");
-            }
-            if (!Double.isFinite(productoActual.getPrecio()) || productoActual.getPrecio() <= 0) {
-                throw error(HttpStatus.CONFLICT,
-                        "No se puede pedir " + productoActual.getNombre() + " porque no tiene un precio válido.");
+                throw error(
+                        HttpStatus.CONFLICT,
+                        productoActual.getNombre() + " ya no está disponible."
+                );
             }
 
-            requestedByProduct.merge(productoActual.getId(), item.cantidad(), Integer::sum);
+            if (!Double.isFinite(productoActual.getPrecio())
+                    || productoActual.getPrecio() <= 0) {
+                throw error(
+                        HttpStatus.CONFLICT,
+                        "No se puede pedir " + productoActual.getNombre()
+                                + " porque no tiene un precio válido."
+                );
+            }
+
+            requestedByProduct.merge(
+                    productoActual.getId(),
+                    item.cantidad(),
+                    Integer::sum
+            );
+
             BigDecimal subtotal = BigDecimal.valueOf(productoActual.getPrecio())
                     .multiply(BigDecimal.valueOf(item.cantidad()));
+
             total = total.add(subtotal);
             totalQuantity += item.cantidad();
             String itemTalle = textoOpcional(item.talle());
             String itemColor = textoOpcional(item.color());
-            resolvedItems.add(new ResolvedItem(productoActual, item.cantidad(), itemTalle, itemColor, itemNotes, resolvedUnits));
+            resolvedItems.add(
+                    new ResolvedItem(
+                            productoActual,
+                            item.cantidad(),
+                            itemTalle,
+                            itemColor,
+                            itemNotes,
+                            resolvedUnits
+                    )
+            );
         }
 
+        // Comprobar el stock total solicitado por producto.
         for (Map.Entry<Integer, Integer> requested : requestedByProduct.entrySet()) {
             producto productoActual = resolvedItems.stream()
                     .map(ResolvedItem::producto)
@@ -138,17 +245,31 @@ public class CheckoutService {
                     .orElseThrow();
 
             if (requested.getValue() > productoActual.getStock()) {
-                throw error(HttpStatus.CONFLICT,
+                throw error(
+                        HttpStatus.CONFLICT,
                         "No hay stock suficiente de " + productoActual.getNombre()
-                                + ". Disponible: " + productoActual.getStock() + ".");
+                                + ". Disponible: " + productoActual.getStock() + "."
+                );
             }
         }
 
         if (!Double.isFinite(total.doubleValue())) {
-            throw error(HttpStatus.CONFLICT, "El total del pedido excede el monto permitido.");
+            throw error(
+                    HttpStatus.CONFLICT,
+                    "El total del pedido excede el monto permitido."
+            );
         }
 
-        Cliente cliente = obtenerOActualizarCliente(nombre, telefono, email, direccion);
+        // Crear o actualizar el cliente.
+        Cliente cliente = obtenerOActualizarCliente(
+                nombre,
+                telefono,
+                email,
+                direccion
+        );
+
+        // El pedido queda pendiente y sin pagar.
+        // El stock NO se descuenta en este método.
         Pedido pedido = new Pedido();
         pedido.setCliente(cliente);
         pedido.setCantidad(totalQuantity);
@@ -158,12 +279,15 @@ public class CheckoutService {
         pedido.setFechaEntrega(null);
         pedido.setEmailContacto(email.isBlank() ? null : email);
         pedido.setFormaEntrega(formaEntrega);
-        pedido.setDireccionEntrega(formaEntrega.equals("envio") ? direccion : null);
+        pedido.setDireccionEntrega(
+                formaEntrega.equals("envio") ? direccion : null
+        );
         pedido.setNotas(notas.isBlank() ? null : notas);
         pedido.setDetalle("Pedido web con " + resolvedItems.size() + " artículos");
 
         for (ResolvedItem resolved : resolvedItems) {
             PedidoItem pedidoItem = new PedidoItem();
+
             pedidoItem.setPedido(pedido);
             pedidoItem.setProductoId(resolved.producto().getId());
             pedidoItem.setNombreProducto(resolved.producto().getNombre());
@@ -171,46 +295,79 @@ public class CheckoutService {
             pedidoItem.setCantidad(resolved.cantidad());
             pedidoItem.setTalle(resolved.talle().isBlank() ? null : resolved.talle());
             pedidoItem.setColor(resolved.color().isBlank() ? null : resolved.color());
-            pedidoItem.setNotas(resolved.notas().isBlank() ? null : resolved.notas());
+            pedidoItem.setNotas(
+                    resolved.notas().isBlank() ? null : resolved.notas()
+            );
             pedido.getItems().add(pedidoItem);
         }
 
         Pedido guardado = pedidoRepository.save(pedido);
-        List<String> archivosGuardados = new ArrayList<>();
-        try {
-            for (int itemIndex = 0; itemIndex < resolvedItems.size(); itemIndex++) {
-                PedidoItem pedidoItem = guardado.getItems().get(itemIndex);
-                List<ResolvedUnit> unidades = resolvedItems.get(itemIndex).unidades();
-                for (ResolvedUnit unidad : unidades) {
-                    if (unidad.archivoClave() == null && unidad.notas().isBlank()) {
-                        continue;
+
+        // Asociar los diseños ya subidos a sus unidades correspondientes.
+        // No se eliminan los archivos originales si ocurre un error.
+        for (int itemIndex = 0; itemIndex < resolvedItems.size(); itemIndex++) {
+            PedidoItem pedidoItem = guardado.getItems().get(itemIndex);
+
+            List<ResolvedUnit> unidades =
+                    resolvedItems.get(itemIndex).unidades();
+
+            for (ResolvedUnit unidad : unidades) {
+                if (unidad.disenos().isEmpty()) {
+                    if (!unidad.notas().isBlank()) {
+                        PedidoItemDiseno diseno = new PedidoItemDiseno();
+
+                        diseno.setPedidoItem(pedidoItem);
+                        diseno.setNumeroUnidad(unidad.numeroUnidad());
+                        diseno.setNotas(unidad.notas());
+
+                        disenoService.guardarDiseno(diseno, null);
                     }
+
+                    continue;
+                }
+
+                for (ResolvedDesign design : unidad.disenos()) {
                     PedidoItemDiseno diseno = new PedidoItemDiseno();
+
                     diseno.setPedidoItem(pedidoItem);
                     diseno.setNumeroUnidad(unidad.numeroUnidad());
-                    diseno.setNotas(unidad.notas().isBlank() ? null : unidad.notas());
-                    if (unidad.archivoClave() != null) {
-                        diseno.setNombreArchivo(unidad.archivoNombre());
-                        diseno.setTipoContenido("image/jpeg");
-                        diseno.setClaveAlmacenamiento(unidad.archivoClave());
-                        diseno.setDisponible(true);
-                        archivosGuardados.add(unidad.archivoClave());
-                        disenoService.guardarDiseno(diseno, null);
-                    } else {
-                        disenoService.guardarDiseno(diseno, null);
+
+                    // Se conservan las notas de la unidad y la cara del diseño.
+                    String notasFinales = unidad.notas();
+
+                    if (!design.notas().isBlank()) {
+                        notasFinales = notasFinales.isBlank()
+                                ? design.notas()
+                                : notasFinales + " - " + design.notas();
                     }
+
+                    diseno.setNotas(
+                            notasFinales.isBlank() ? null : notasFinales
+                    );
+
+                    diseno.setNombreArchivo(
+                            design.archivoNombre().isBlank()
+                                    ? null
+                                    : design.archivoNombre()
+                    );
+
+                    String nombreArchivo =
+                            design.archivoNombre().toLowerCase(Locale.ROOT);
+
+                    diseno.setTipoContenido(
+                            nombreArchivo.endsWith(".png")
+                                    ? "image/png"
+                                    : "image/jpeg"
+                    );
+
+                    diseno.setClaveAlmacenamiento(design.archivoClave());
+                    diseno.setDisponible(true);
+
+                    disenoService.guardarDiseno(diseno, null);
                 }
             }
-        } catch (RuntimeException exception) {
-            for (String clave : archivosGuardados) {
-                try {
-                    disenoService.eliminarAlmacenamiento(clave);
-                } catch (RuntimeException limpiezaException) {
-                    exception.addSuppressed(limpiezaException);
-                }
-            }
-            throw exception;
         }
+
         return new CheckoutPedidoResponse(
                 guardado.getId(),
                 guardado.getEstado(),
@@ -219,7 +376,12 @@ public class CheckoutService {
         );
     }
 
-    private Cliente obtenerOActualizarCliente(String nombre, String telefono, String email, String direccion) {
+    private Cliente obtenerOActualizarCliente(
+            String nombre,
+            String telefono,
+            String email,
+            String direccion
+    ) {
         Optional<Cliente> existente = email.isBlank()
                 ? Optional.empty()
                 : clienteRepository.findByEmailIgnoreCase(email);
@@ -229,44 +391,73 @@ public class CheckoutService {
         }
 
         Cliente cliente = existente.orElseGet(Cliente::new);
+
         cliente.setNombre(nombre);
         cliente.setTelefono(telefono);
+
         if (!email.isBlank()) {
             cliente.setEmail(email);
         }
+
         if (!direccion.isBlank()) {
             cliente.setDireccion(direccion);
         }
+
         if (cliente.getFechaAlta() == null) {
             cliente.setFechaAlta(LocalDate.now());
         }
+
         return clienteRepository.save(cliente);
     }
 
     private void validarSolicitud(CheckoutPedidoRequest request) {
         if (request == null) {
-            throw error(HttpStatus.BAD_REQUEST, "No se recibieron los datos del pedido.");
+            throw error(
+                    HttpStatus.BAD_REQUEST,
+                    "No se recibieron los datos del pedido."
+            );
         }
-        if (request.nombre() == null || request.nombre().isBlank() || request.nombre().trim().length() > 120) {
-            throw error(HttpStatus.BAD_REQUEST, "Ingresá un nombre válido (máximo 120 caracteres).");
+
+        if (request.nombre() == null
+                || request.nombre().isBlank()
+                || request.nombre().trim().length() > 120) {
+            throw error(
+                    HttpStatus.BAD_REQUEST,
+                    "Ingresá un nombre válido (máximo 120 caracteres)."
+            );
         }
+
         if (request.telefono() == null
                 || !request.telefono().trim().matches("[+0-9() .-]{7,25}")) {
             throw error(HttpStatus.BAD_REQUEST, "Ingresá un teléfono válido.");
         }
-        int digitosTelefono = request.telefono().replaceAll("\\D", "").length();
+
+        int digitosTelefono =
+                request.telefono().replaceAll("\\D", "").length();
+
         if (digitosTelefono < 7 || digitosTelefono > 15) {
             throw error(HttpStatus.BAD_REQUEST, "Ingresá un teléfono válido.");
         }
+
         String email = normalizarEmail(request.email());
-        if (!email.isBlank() && (email.length() > 254
+
+        if (!email.isBlank()
+                && (email.length() > 254
                 || !email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"))) {
             throw error(HttpStatus.BAD_REQUEST, "Ingresá un email válido.");
         }
-        if (request.items() == null || request.items().isEmpty() || request.items().size() > MAX_ITEMS) {
-            throw error(HttpStatus.BAD_REQUEST, "El pedido debe tener entre 1 y 50 productos.");
+
+        if (request.items() == null
+                || request.items().isEmpty()
+                || request.items().size() > MAX_ITEMS) {
+            throw error(
+                    HttpStatus.BAD_REQUEST,
+                    "El pedido debe tener entre 1 y 50 productos."
+            );
         }
-        if (request.formaEntrega() == null || request.formaEntrega().isBlank()) {
+
+        if (request.formaEntrega() == null
+                || request.formaEntrega().isBlank()) {
             throw error(HttpStatus.BAD_REQUEST, "Elegí una forma de entrega.");
         }
     }
@@ -297,6 +488,18 @@ public class CheckoutService {
     ) {
     }
 
-    private record ResolvedUnit(int numeroUnidad, String notas, String archivoClave, String archivoNombre) {
+    private record ResolvedUnit(
+            int numeroUnidad,
+            String notas,
+            List<ResolvedDesign> disenos
+    ) {
+    }
+
+    private record ResolvedDesign(
+            String archivoClave,
+            String archivoNombre,
+            String notas
+    ) {
     }
 }
+

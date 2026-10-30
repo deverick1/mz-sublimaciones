@@ -911,21 +911,48 @@
   const orderSubmitBtn = document.getElementById('orderSubmitBtn');
 
   function renderOrderSummary() {
-    orderSummary.innerHTML = `
-      <p class="order-summary-label">Tu pedido (${cartItems.length} ${cartItems.length === 1 ? 'producto' : 'productos'})</p>
-      <ul class="order-summary-list">
-        ${cartItems.map((i) => `
+  if (!orderSummary) return;
+
+  const contarDisenos = (item) => {
+    return (item.unidades || []).filter((unit) =>
+      Boolean(
+        unit.archivoClave ||
+        unit.archivoClaveFrente ||
+        unit.archivoClaveEspalda ||
+        unit.archivo
+      )
+    ).length;
+  };
+
+  orderSummary.innerHTML = `
+    <p class="order-summary-label">
+      Tu pedido (${cartItems.length}
+      ${cartItems.length === 1 ? 'producto' : 'productos'})
+    </p>
+
+    <ul class="order-summary-list">
+      ${cartItems.map((item) => {
+        const cantidadDisenos = contarDisenos(item);
+
+        return `
           <li>
-            ${i.cantidad} × ${escapeHtml(i.nombre)} — ${money(i.cantidad * i.precio)}
-            ${i.unidades.some((unit) => unit.archivo)
-              ? `<small> · ${i.unidades.filter((unit) => unit.archivo).length} diseño(s) adjunto(s)</small>`
-              : ''}
+            ${item.cantidad} × ${escapeHtml(item.nombre)}
+            — ${money(item.cantidad * item.precio)}
+            ${
+              cantidadDisenos > 0
+                ? `<small> · ${cantidadDisenos} unidad(es) con diseño</small>`
+                : ''
+            }
           </li>
-        `).join('')}
-      </ul>
-      <p class="order-summary-total">Total: ${money(cartTotal())}</p>
-    `;
-  }
+        `;
+      }).join('')}
+    </ul>
+
+    <p class="order-summary-total">
+      Total: ${money(cartTotal())}
+    </p>
+  `;
+}
 
   function openOrderForm() {
     if (cartItems.length === 0) {
@@ -978,122 +1005,210 @@
     );
   }
 
-  if (orderForm) {
-    if (orderForm) orderForm.addEventListener('submit', async (e) => {
+  
+if (orderForm) {
+  orderForm.addEventListener('submit', async (e) => {
     e.preventDefault();
 
-    const nombre = document.getElementById('orderNombre').value.trim();
-    const telefono = document.getElementById('orderTelefono').value.trim();
-    const email = document.getElementById('orderEmail').value.trim();
-    const entrega = orderEntrega.value;
-    const direccion = orderDireccion.value.trim();
-    const notas = document.getElementById('orderNotas').value.trim();
+    const nombre =
+      document.getElementById('orderNombre')?.value.trim() || '';
+
+    const telefono =
+      document.getElementById('orderTelefono')?.value.trim() || '';
+
+    const email =
+      document.getElementById('orderEmail')?.value.trim() || '';
+
+    const entrega = orderEntrega?.value || '';
+
+    const direccion =
+      orderDireccion?.value.trim() || '';
+
+    const notas =
+      document.getElementById('orderNotas')?.value.trim() || '';
 
     if (!nombre || !telefono) {
       orderMsg.style.color = '#D6336C';
-      orderMsg.textContent = 'Completá al menos tu nombre y teléfono.';
+      orderMsg.textContent =
+        'Completá al menos tu nombre y teléfono.';
       return;
     }
 
     if (entrega === 'envio' && !direccion) {
       orderMsg.style.color = '#D6336C';
-      orderMsg.textContent = 'Ingresá la dirección de envío.';
+      orderMsg.textContent =
+        'Ingresá la dirección de envío.';
+      return;
+    }
+
+    if (!['envio', 'retiro'].includes(entrega)) {
+      orderMsg.style.color = '#D6336C';
+      orderMsg.textContent =
+        'Elegí una forma de entrega válida.';
+      return;
+    }
+
+    if (!cartItems.length) {
+      orderMsg.style.color = '#D6336C';
+      orderMsg.textContent = 'Tu carrito está vacío.';
+      return;
+    }
+
+    if (cartItems.some((item) =>
+      !Number.isInteger(Number(item.productId)) ||
+      Number(item.productId) <= 0 ||
+      !Number.isInteger(Number(item.cantidad)) ||
+      Number(item.cantidad) < 1
+    )) {
+      orderMsg.style.color = '#D6336C';
+      orderMsg.textContent =
+        'Hay un producto o una cantidad inválida en el carrito.';
       return;
     }
 
     orderSubmitBtn.disabled = true;
-    const whatsappWindow = window.open('', '_blank');
+    orderMsg.style.color = '#8E9A98';
+    orderMsg.textContent =
+      'Registrando tu pedido y preparando el pago...';
 
     try {
-      const archivos = [];
-      const items = cartItems.map((item) => ({
-        productoId: item.productId,
-        cantidad: item.cantidad,
-        talle: item.talle || null,
-        color: item.color || null,
-        notas: item.notas,
-        unidades: (item.unidades || []).map((unit) => {
-          const disenoArchivoIndex = unit.archivo ? archivos.push(unit.archivo) - 1 : null;
-          return {
-            disenoArchivoIndex,
-            archivoClave: unit.archivoClave || null,
-            archivoNombre: unit.archivoNombre || null,
-            notas: unit.notas || ''
-          };
-        })
-      }));
-      const formData = new FormData();
-      formData.append('pedido', new Blob([JSON.stringify({
-        nombre,
-        telefono,
-        email,
-        formaEntrega: entrega,
-        direccionEntrega: direccion,
-        notas,
-        items
-      })], { type: 'application/json' }));
-      archivos.forEach((archivo) => formData.append('disenos', archivo, archivo.name));
+      const items = cartItems.map((item) => {
+        const unidadesOriginales = Array.isArray(item.unidades)
+          ? item.unidades
+          : [];
+
+        const unidades = Array.from(
+          { length: Number(item.cantidad) },
+          (_, index) => {
+            const unit = unidadesOriginales[index] || {};
+            const disenos = [];
+
+            // Remeras: cada unidad puede tener frente y espalda.
+            const esRemera = String(item.nombre || '')
+              .toLowerCase()
+              .includes('remera');
+
+            if (esRemera) {
+              if (unit.archivoClaveFrente) {
+                disenos.push({
+                  archivoClave: unit.archivoClaveFrente,
+                  archivoNombre:
+                    unit.archivoNombreFrente || '',
+                  notas: ''
+                });
+              }
+
+              if (unit.archivoClaveEspalda) {
+                disenos.push({
+                  archivoClave: unit.archivoClaveEspalda,
+                  archivoNombre:
+                    unit.archivoNombreEspalda || '',
+                  notas: ''
+                });
+              }
+            } else {
+              // Tazas y otros productos personalizables.
+              const clave =
+                unit.archivoClave || unit.archivo?.clave || null;
+
+              const archivoNombre =
+                unit.archivoNombre ||
+                unit.archivo?.nombre ||
+                '';
+
+              if (clave) {
+                disenos.push({
+                  archivoClave: clave,
+                  archivoNombre,
+                  notas: ''
+                });
+              }
+            }
+
+            return {
+              archivoClave: null,
+              archivoNombre: null,
+              notas: unit.notas || '',
+              disenos
+            };
+          }
+        );
+
+        return {
+          productoId: Number(item.productId),
+          cantidad: Number(item.cantidad),
+          talle: item.talle || null,
+          color: item.color || null,
+          notas: item.notas || '',
+          unidades
+        };
+      });
 
       const response = await fetch('/api/publico/pedidos', {
         method: 'POST',
-        body: formData
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify({
+          nombre,
+          telefono,
+          email,
+          formaEntrega: entrega,
+          direccionEntrega: entrega === 'envio' ? direccion : '',
+          notas,
+          items
+        })
       });
 
-      const pedido = await response.json();
+      let pedido;
 
-      if (!response.ok) {
-        throw new Error(pedido.error || 'No se pudo registrar el pedido.');
+      try {
+        pedido = await response.json();
+      } catch {
+        throw new Error(
+          'El servidor devolvió una respuesta inválida.'
+        );
       }
 
-      const lineas = cartItems.map((item) => {
-        let varianteStr = '';
-        if (item.talle && item.color) {
-          varianteStr = ` [${item.color}, Talle ${item.talle}]`;
-        } else if (item.color) {
-          varianteStr = ` [${item.color}]`;
-        }
-        let linea = `• ${item.cantidad} x ${item.nombre}${varianteStr} — ${money(item.cantidad * item.precio)}`;
-        if (item.notas) linea += ` [Nota: ${item.notas}]`;
-        return linea;
-      }).join('\n');
+      if (!response.ok) {
+        throw new Error(
+          pedido?.error ||
+          pedido?.message ||
+          'No se pudo registrar el pedido.'
+        );
+      }
 
-      const mensaje =
-        `Hola! Quiero confirmar el pedido #${pedido.pedidoId}:\n\n` +
-        lineas +
-        `\n\nTotal estimado: ${money(pedido.total)}\n\n` +
-        `Mis datos:\n` +
-        `Nombre: ${nombre}\n` +
-        `Teléfono: ${telefono}\n` +
-        (email ? `Email: ${email}\n` : '') +
-        `Entrega: ${entrega === 'envio' ? 'Envío a domicilio' : 'Retiro en Resistencia'}\n` +
-        (entrega === 'envio' ? `Dirección: ${direccion}\n` : '') +
-        (notas ? `Notas: ${notas}\n` : '');
-      const whatsappUrl =
-        `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(mensaje)}`;
-
-      if (whatsappWindow) {
-        whatsappWindow.location.href = whatsappUrl;
-      } else {
-        window.location.href = whatsappUrl;
+      if (
+        typeof pedido?.initPoint !== 'string' ||
+        !/^https:\/\/\S+$/i.test(pedido.initPoint)
+      ) {
+        throw new Error(
+          'El pedido pudo haberse registrado, pero no se recibió un enlace de pago válido. Verificá el pedido antes de volver a enviarlo.'
+        );
       }
 
       orderMsg.style.color = '#12A6B0';
-      orderMsg.textContent = `Pedido #${pedido.pedidoId} registrado. Te llevamos a WhatsApp para confirmarlo.`;
+      orderMsg.textContent =
+        `Pedido #${pedido.pedidoId} registrado. Redirigiendo a Mercado Pago...`;
 
-      cartItems = [];
-      renderCart();
-      setTimeout(closeOrderForm, 900);
+      // No borrar el carrito antes de confirmar el pago.
+      window.location.assign(pedido.initPoint);
+
     } catch (error) {
-      if (whatsappWindow) {
-        whatsappWindow.close();
-      }
       orderMsg.style.color = '#D6336C';
-      orderMsg.textContent = error.message || 'No se pudo registrar el pedido. Intentá nuevamente.';
+      orderMsg.textContent =
+        error.message ||
+        'No se pudo procesar el pedido. Intentá nuevamente.';
+
+      console.error('Error durante el checkout:', error);
+
     } finally {
       orderSubmitBtn.disabled = false;
     }
   });
-  } // Fin if (orderForm)
+}
+// Fin if (orderForm)
 
   renderCart();
 

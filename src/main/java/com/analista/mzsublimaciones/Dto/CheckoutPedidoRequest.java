@@ -28,6 +28,21 @@ public record CheckoutPedidoRequest(
         }
     }
 
-    public record Unidad(String archivoClave, String archivoNombre, String notas) {
+    public record Unidad(
+            String archivoClave,
+            String archivoNombre,
+            String notas,
+            List<Diseno> disenos
+    ) {
+        public Unidad(String archivoClave, String archivoNombre, String notas) {
+            this(archivoClave, archivoNombre, notas, List.of());
+        }
+    }
+
+    public record Diseno(
+            String archivoClave,
+            String archivoNombre,
+            String notas
+    ) {
     }
 }
