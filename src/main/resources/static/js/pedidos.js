@@ -85,7 +85,7 @@
         }
         pedidoDisenoObjectUrls.push(previewUrl);
         image.src = previewUrl;
-        image.addEventListener('click', () => openLightbox(previewUrl), { once: true });
+        image.onclick = () => openLightbox(previewUrl);
       } catch (error) {
         if (image.isConnected) {
           image.alt = 'No se pudo cargar el archivo de diseño';
@@ -144,37 +144,51 @@
       const items = Array.isArray(p.items) ? p.items : [];
       const itemsDetalle = items.map(item => {
         const notas = item.notas
-          ? `<span>${escapeHtml(item.notas)}</span>`
+          ? `<div class="pedido-item-nota">Nota: ${escapeHtml(item.notas)}</div>`
           : '';
         let badgeVariante = '';
         if (item.talle && item.color) {
           const talleText = (item.nombreProducto && item.nombreProducto.toLowerCase().includes('remera'))
             ? `TALLE ${escapeHtml(item.talle)}`
             : escapeHtml(item.talle);
-          badgeVariante = ` <span class="badge-item-variante" style="display:inline-block; font-size:0.75rem; font-weight:600; padding:2px 6px; border-radius:4px; background:#eef2f6; color:#334155; margin-left:6px;">${escapeHtml(item.color)} • ${talleText}</span>`;
+          badgeVariante = ` <span class="badge-item-variante">${escapeHtml(item.color)} • ${talleText}</span>`;
         } else if (item.color) {
-          badgeVariante = ` <span class="badge-item-variante" style="display:inline-block; font-size:0.75rem; font-weight:600; padding:2px 6px; border-radius:4px; background:#eef2f6; color:#334155; margin-left:6px;">${escapeHtml(item.color)}</span>`;
+          badgeVariante = ` <span class="badge-item-variante">${escapeHtml(item.color)}</span>`;
         } else if (item.talle) {
-          badgeVariante = ` <span class="badge-item-variante" style="display:inline-block; font-size:0.75rem; font-weight:600; padding:2px 6px; border-radius:4px; background:#eef2f6; color:#334155; margin-left:6px;">${escapeHtml(item.talle)}</span>`;
+          badgeVariante = ` <span class="badge-item-variante">${escapeHtml(item.talle)}</span>`;
         }
         const unidades = Array.isArray(item.disenos) ? item.disenos : [];
-        const detallesUnidad = unidades.map(unidad => `
-          <div class="pedido-unit-design">
-            <span>Unidad ${unidad.numeroUnidad}${unidad.notas ? ` — ${escapeHtml(unidad.notas)}` : ''}</span>
-            ${unidad.disponible
-              ? `<img data-diseno-url="/api/pedidos/${p.id}/items/${item.id}/disenos/${unidad.id}" alt="Diseño unidad ${unidad.numeroUnidad}">`
-              : `<small>${unidad.nombreArchivo ? 'Diseño eliminado por vencimiento' : 'Sin archivo adjunto'}</small>`}
-            ${unidad.fechaExpiracion
-              ? `<small>Retención hasta ${escapeHtml(new Date(unidad.fechaExpiracion).toLocaleString('es-AR'))}</small>`
-              : ''}
+        const detallesUnidad = unidades.length > 0 ? `
+          <div class="pedido-units-container">
+            ${unidades.map(unidad => `
+              <div class="pedido-unit-design">
+                <span class="unit-label">Unidad ${unidad.numeroUnidad}${unidad.notas ? ` — ${escapeHtml(unidad.notas)}` : ''}</span>
+                ${unidad.disponible
+                  ? `<div class="unit-thumb-wrap"><img data-diseno-url="/api/pedidos/${p.id}/items/${item.id}/disenos/${unidad.id}" alt="Diseño unidad ${unidad.numeroUnidad}"></div>`
+                  : `<small class="unit-msg">${unidad.nombreArchivo ? 'Diseño eliminado por vencimiento' : 'Sin archivo adjunto'}</small>`}
+                ${unidad.fechaExpiracion
+                  ? `<small class="unit-exp">Retención hasta ${escapeHtml(new Date(unidad.fechaExpiracion).toLocaleString('es-AR'))}</small>`
+                  : ''}
+              </div>
+            `).join('')}
           </div>
-        `).join('');
-        return `${item.cantidad} × ${escapeHtml(item.nombreProducto)}${badgeVariante} — ${fmtMoney(item.precioUnitario * item.cantidad)}${notas}${detallesUnidad}`;
-      }).join('<br>');
+        ` : '';
+
+        return `
+          <div class="pedido-articulo-card">
+            <div class="pedido-articulo-header">
+              <span class="articulo-titulo"><strong>${item.cantidad}×</strong> ${escapeHtml(item.nombreProducto)}${badgeVariante}</span>
+              <span class="articulo-precio">${fmtMoney(item.precioUnitario * item.cantidad)}</span>
+            </div>
+            ${notas}
+            ${detallesUnidad}
+          </div>
+        `;
+      }).join('');
 
       detalle.innerHTML =
         detailRow('Producto / detalle', escapeHtml(productoLabel(p))) +
-        (itemsDetalle ? detailRow('Artículos del pedido', itemsDetalle) : '') +
+        (itemsDetalle ? detailRow('Artículos del pedido', itemsDetalle, 'detail-row--block') : '') +
         detailRow('Cantidad', `${p.cantidad} unid.`) +
         detailRow('Precio unitario', fmtMoney(precioUnitario)) +
         detailRow('Precio total', fmtMoney(p.monto)) +

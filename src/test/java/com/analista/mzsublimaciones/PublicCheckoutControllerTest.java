@@ -85,3 +85,4 @@ class PublicCheckoutControllerTest {
         verify(mercadoPagoService).crearOrder(101, 8500.0, "lucia@example.com");
     }
 }
+

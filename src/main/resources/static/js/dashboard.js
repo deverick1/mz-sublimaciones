@@ -198,8 +198,9 @@ function initials(name) {
 }
 const estadoLabel = { pendiente: 'Pendiente', produccion: 'Producción', terminado: 'Terminado', entregado: 'Entregado', cancelado: 'Cancelado' };
 
-function detailRow(label, value) {
-  return `<div class="detail-row"><span class="dl">${label}</span><span class="dv">${value}</span></div>`;
+function detailRow(label, value, extraClass = '') {
+  const cls = extraClass ? `detail-row ${extraClass}` : 'detail-row';
+  return `<div class="${cls}"><span class="dl">${label}</span><div class="dv">${value}</div></div>`;
 }
 function productoLabel(pedido) {
   if (Array.isArray(pedido.items) && pedido.items.length > 0) {
