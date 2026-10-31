@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<th:block th:fragment="drawers">
+
+  <!-- ============ DRAWER: FICHA DE CLIENTE ============ -->
+  <div class="drawer-overlay" id="drawerOverlay"></div>
+  <aside class="drawer" id="clientDrawer" aria-labelledby="drawerNombre">
+    <div class="drawer-head">
+      <div>
+        <div class="avatar-lg" id="drawerAvatar" aria-hidden="true">--</div>
+        <h3 id="drawerNombre">—</h3>
+        <div class="client-since" id="drawerSince">—</div>
+      </div>
+      <button type="button" class="drawer-close" id="drawerClose" aria-label="Cerrar ficha de cliente">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="drawer-body">
+      <div class="contact-list" id="drawerContact"></div>
+      <h4>Historial de pedidos</h4>
+      <div id="drawerHistorial"></div>
+      <button type="button" class="btn danger block btn-spacer-top" id="drawerEliminar">Eliminar cliente</button>
+    </div>
+  </aside>
+
+  <!-- ============ DRAWER: DETALLE DE PEDIDO ============ -->
+  <div class="drawer-overlay" id="pedidoDrawerOverlay"></div>
+  <aside class="drawer" id="pedidoDrawer" aria-labelledby="pedidoDrawerTitulo">
+    <div class="drawer-head">
+      <div>
+        <h3 id="pedidoDrawerTitulo">Pedido #—</h3>
+        <div class="client-since" id="pedidoDrawerCliente">—</div>
+      </div>
+      <button type="button" class="drawer-close" id="pedidoDrawerClose" aria-label="Cerrar detalle de pedido">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="drawer-body">
+      <div class="detail-hero">
+        <div>
+          <div class="dh-amount" id="pedidoDrawerMonto">$0</div>
+          <div class="dh-label">Monto total del pedido</div>
+        </div>
+        <span class="status" id="pedidoDrawerEstado">—</span>
+      </div>
+
+      <h4>Detalle</h4>
+      <div id="pedidoDrawerDetalle"></div>
+
+      <div id="pedidoDrawerAcciones" class="drawer-actions">
+        <button type="button" class="btn primary" id="pedidoConfirmar">Confirmar pedido</button>
+        <button type="button" class="btn" id="pedidoAvanzar"></button>
+        <button type="button" class="btn danger" id="pedidoCancelar">Cancelar pedido</button>
+      </div>
+
+      <h4>Diseño enviado por el cliente</h4>
+      <div class="drawer-photo-section">
+        <div class="drawer-photo is-hidden" id="pedidoDrawerFotoWrap">
+          <img id="pedidoDrawerFoto" alt="Diseño enviado por el cliente">
+        </div>
+        <div class="foto-empty" id="pedidoDrawerFotoEmpty">
+          Los diseños actuales se muestran por unidad en los artículos del pedido.
+        </div>
+      </div>
+
+      <button type="button" class="btn danger block btn-spacer-top" id="pedidoDrawerEliminar">Eliminar pedido</button>
+    </div>
+  </aside>
+
+  <!-- ============ DRAWER: DETALLE DE INSUMO ============ -->
+  <div class="drawer-overlay" id="insumoDrawerOverlay"></div>
+  <aside class="drawer" id="insumoDrawer" aria-labelledby="insumoDrawerNombre">
+    <div class="drawer-head">
+      <div>
+        <h3 id="insumoDrawerNombre">—</h3>
+        <div class="client-since" id="insumoDrawerUnidad">—</div>
+      </div>
+      <button type="button" class="drawer-close" id="insumoDrawerClose" aria-label="Cerrar detalle de producto">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="drawer-body">
+      <div class="detail-hero">
+        <div>
+          <div class="dh-amount" id="insumoDrawerValorTotal">$0</div>
+          <div class="dh-label">Valor total en stock</div>
+        </div>
+      </div>
+
+      <div class="drawer-photo-section">
+        <div class="drawer-photo is-hidden" id="insumoDrawerFotoWrap">
+          <img id="insumoDrawerFoto" alt="Foto del producto">
+          <button type="button" class="btn danger block" id="insumoDrawerFotoEliminar">Eliminar foto</button>
+        </div>
+        <div class="foto-empty" id="insumoDrawerFotoEmpty">Sin foto cargada para este producto.</div>
+      </div>
+
+      <h4>Detalle</h4>
+      <div id="insumoDrawerDetalle"></div>
+
+      <div class="field field--spaced">
+        <label for="insumoPublicarToggle">Venta pública</label>
+        <label class="checkbox-label checkbox-label--strong" for="insumoPublicarToggle">
+          <input type="checkbox" id="insumoPublicarToggle">
+          Producto disponible para la tienda
+        </label>
+      </div>
+
+      <button type="button" class="btn secondary block btn-spacer-top" id="insumoDrawerEditar">✏️ Editar producto</button>
+      <button type="button" class="btn danger block btn-spacer-top-sm" id="insumoDrawerEliminar">Eliminar insumo</button>
+    </div>
+  </aside>
+
+  <!-- ============ LIGHTBOX: VER FOTO EN GRANDE ============ -->
+  <div class="lightbox-overlay" id="lightboxOverlay" role="dialog" aria-modal="true" aria-label="Vista ampliada de imagen">
+    <button type="button" class="lightbox-close" id="lightboxClose" aria-label="Cerrar vista ampliada">✕</button>
+    <img id="lightboxImg" src="" alt="Vista ampliada">
+  </div>
+
+</th:block>
+
+</body>
+</html>
+

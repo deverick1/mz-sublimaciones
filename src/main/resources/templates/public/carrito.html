@@ -7,11 +7,10 @@
   <title>Tu carrito — MZ Sublimaciones</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-    rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" th:href="@{/css/tienda.css}">
   <link rel="stylesheet" th:href="@{/css/carrito.css}">
-  <link rel="icon" th:href="@{/img/logo-mz.jpg}" href="img/logo-mz.jpg" type="image/jpg">
+  <link rel="icon" th:href="@{/img/logo-mz.jpg}" type="image/jpeg">
 </head>
 
 <body class="page-carrito">
@@ -19,7 +18,7 @@
   <header class="site-header">
     <div class="wrap header-inner">
       <a href="/" class="brand">
-        <img class="brand-logo" th:src="@{/img/logo-mz.jpg}" src="img/logo-mz.jpg" alt="MZ Sublimaciones">
+        <img class="brand-logo" th:src="@{/img/logo-mz.jpg}" alt="MZ Sublimaciones">
         <span class="brand-name">Sublimaciones</span>
       </a>
     </div>
@@ -28,7 +27,7 @@
   <main id="top" class="cart-layout wrap">
 
     <div class="cart-header">
-      <a href="/" class="btn-volver">&lt; Volver al editor</a>
+      <a href="/catalogo-personalizado" class="btn-volver">&lt; Volver al catálogo</a>
       <div class="cart-heading-copy">
         <h1 class="cart-page-title">Tu pedido</h1>
         <p class="cart-page-subtitle">Revisá tus prendas antes de finalizar.</p>
@@ -37,14 +36,14 @@
 
     <div class="cart-grid">
       <!-- Columna Izquierda: Items -->
-      <div class="cart-items-col" id="cartItemsList" aria-live="polite">
+      <section class="cart-items-col" id="cartItemsList" aria-label="Artículos en el carrito" aria-live="polite">
         <!-- Generado por JS -->
-      </div>
+      </section>
 
       <!-- Columna Derecha: Resumen -->
-      <div class="cart-summary-col">
+      <aside class="cart-summary-col" aria-labelledby="summaryTitle">
         <div class="summary-card">
-          <h2 class="summary-title">Resumen</h2>
+          <h2 class="summary-title" id="summaryTitle">Resumen</h2>
           <div class="summary-row">
             <span id="summaryUnits">Subtotal (0 unidades)</span>
             <span id="summarySubtotal">$ 0</span>
@@ -59,17 +58,17 @@
           <a href="/tienda" class="btn btn-outline btn-add-more">+ Agregar otra prenda</a>
           <a href="/tienda" class="link-keep-shopping">Sumar al carrito y seguir comprando</a>
         </div>
-      </div>
+      </aside>
     </div>
 
   </main>
 
-  <div class="toast" id="toast"></div>
+  <div th:replace="~{fragments/public-common :: toast}"></div>
 
-  <!-- Checkout Modal (reutilizado) -->
+  <!-- ===== MODAL DE CHECKOUT ===== -->
   <div class="modal-overlay" id="orderOverlay" hidden>
     <div class="modal modal--checkout" role="dialog" aria-modal="true" aria-labelledby="orderTitle">
-      <button class="modal-close" id="orderClose" aria-label="Cerrar checkout">✕</button>
+      <button type="button" class="modal-close" id="orderClose" aria-label="Cerrar checkout">✕</button>
       <h2 id="orderTitle">Finalizar pedido</h2>
       <p class="modal-sub">Confirmá tus datos y la forma de entrega.</p>
 
@@ -77,15 +76,15 @@
         <div class="checkout-grid">
           <div class="chk-group">
             <label for="orderNombre">Nombre y apellido</label>
-            <input type="text" id="orderNombre" required>
+            <input type="text" id="orderNombre" autocomplete="name" required>
           </div>
           <div class="chk-group">
             <label for="orderTelefono">Teléfono (WhatsApp)</label>
-            <input type="tel" id="orderTelefono" required>
+            <input type="tel" id="orderTelefono" inputmode="tel" autocomplete="tel" required>
           </div>
           <div class="chk-group chk-full">
             <label for="orderEmail">Email (opcional)</label>
-            <input type="email" id="orderEmail">
+            <input type="email" id="orderEmail" inputmode="email" autocomplete="email">
           </div>
           <div class="chk-group chk-full">
             <label for="orderEntrega">Forma de entrega</label>
@@ -96,7 +95,7 @@
           </div>
           <div class="chk-group chk-full" id="orderDireccionGroup" hidden>
             <label for="orderDireccion">Dirección de envío</label>
-            <input type="text" id="orderDireccion">
+            <input type="text" id="orderDireccion" autocomplete="street-address">
           </div>
           <div class="chk-group chk-full">
             <label for="orderNotas">Notas adicionales</label>
@@ -117,5 +116,4 @@
   <script th:src="@{/js/carrito.js?v=12}"></script>
 
 </body>
-
 </html>

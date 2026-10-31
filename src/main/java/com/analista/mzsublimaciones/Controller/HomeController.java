@@ -12,7 +12,6 @@ public class HomeController {
         return "public/home";
     }
 
-
     @GetMapping("/catalogo-personalizado")
     public String catalogoPersonalizado() {
         return "public/tienda";
@@ -43,7 +42,7 @@ public class HomeController {
     // Panel de administración
     @GetMapping("/admin")
     public String admin() {
-        return "productos/dashboard";
+        return "admin/dashboard";
     }
 
     // Perfil del cliente

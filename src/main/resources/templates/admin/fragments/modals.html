@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<th:block th:fragment="modals">
+
+  <!-- ============ MODAL: AGREGAR / EDITAR INSUMO ============ -->
+  <div class="modal-overlay" id="addInsumoOverlay">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="addInsumoTitle">
+      <div class="modal-head">
+        <h3 id="addInsumoTitle">Agregar insumo</h3>
+        <button type="button" class="drawer-close" id="addInsumoClose" aria-label="Cerrar modal">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="addInsumoForm">
+          <div class="field">
+            <label for="insNombre">Nombre del insumo</label>
+            <input type="text" id="insNombre" required placeholder="Ej: Tazas blancas 11oz">
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="insCantidad">Cantidad que ingresa</label>
+              <input type="number" id="insCantidad" min="0" step="1" required placeholder="0">
+            </div>
+            <div class="field">
+              <label for="insUnidad">Unidad</label>
+              <input type="text" id="insUnidad" required placeholder="unid. / resmas / cartuchos">
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="insCategoria">Categoría</label>
+              <select id="insCategoria" required>
+                <option value="Papelería">Papelería</option>
+                <option value="Sublimación">Sublimación</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="insMinimo">Stock mínimo</label>
+              <input type="number" id="insMinimo" min="0" step="1" required placeholder="0">
+            </div>
+          </div>
+
+          <div class="field form-box">
+            <span class="form-box__title">
+              Etiquetas para la tienda <span class="form-box__req">*</span>
+              <span class="form-box__sub">(Obligatorio: seleccioná al menos una)</span>
+            </span>
+            <div class="checkbox-group-row">
+              <label class="checkbox-label" for="insPersonalizable">
+                <input type="checkbox" id="insPersonalizable">
+                Personalizable
+              </label>
+              <label class="checkbox-label" for="insBasico">
+                <input type="checkbox" id="insBasico">
+                Básica
+              </label>
+              <label class="checkbox-label" for="insDisenoListo">
+                <input type="checkbox" id="insDisenoListo">
+                Diseño Listo
+              </label>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="insPrecio">Precio individual ($)</label>
+              <input type="number" id="insPrecio" min="0" step="1" required placeholder="0">
+            </div>
+            <div class="field"></div>
+          </div>
+          <div class="field">
+            <label for="insProveedor">Proveedor (opcional)</label>
+            <input type="text" id="insProveedor" placeholder="Ej: Distribuidora Chaco">
+          </div>
+          <div class="field">
+            <label for="insPublicar">Publicación</label>
+            <label class="checkbox-label" for="insPublicar">
+              <input type="checkbox" id="insPublicar" checked>
+              Publicar este producto en la tienda
+            </label>
+          </div>
+          <div class="field">
+            <label for="insFoto">Foto del producto (principal)</label>
+            <input type="file" id="insFoto" accept="image/*">
+            <div class="foto-preview-wrap is-hidden" id="insFotoPreviewWrap">
+              <img id="insFotoPreview" class="foto-preview" alt="Vista previa">
+              <button type="button" class="foto-remove" id="insFotoRemove" aria-label="Quitar vista previa">✕</button>
+            </div>
+          </div>
+
+          <div class="field form-box">
+            <div class="variantes-head">
+              <label class="form-box__title" for="nuevoVarianteInput">Variantes de color / modelo</label>
+              <span id="variantesCountBadge" class="variantes-badge">0 variantes</span>
+            </div>
+            <p class="variantes-desc">Agregá las variantes disponibles para este producto (ej: Blanco, Negro, Rojo, Taza Mágica) y subí la foto correspondiente a cada una.</p>
+
+            <div class="variantes-input-row">
+              <input type="text" id="nuevoVarianteInput" placeholder="Nombre de variante (ej: Rojo, Azul Francia, Negro)...">
+              <button type="button" id="btnAgregarVariante" class="btn secondary variantes-add-btn">+ Agregar variante</button>
+            </div>
+
+            <div class="sugerencias-row">
+              <span class="sugerencias-label">Sugerencias:</span>
+              <button type="button" class="sugerencia-chip" data-color="Blanco">+ Blanco</button>
+              <button type="button" class="sugerencia-chip" data-color="Negro">+ Negro</button>
+              <button type="button" class="sugerencia-chip" data-color="Gris Melange">+ Gris Melange</button>
+              <button type="button" class="sugerencia-chip" data-color="Rojo">+ Rojo</button>
+              <button type="button" class="sugerencia-chip" data-color="Azul Marino">+ Azul Marino</button>
+              <button type="button" class="sugerencia-chip" data-color="Taza Mágica">+ Taza Mágica</button>
+            </div>
+
+            <div id="variantesListContainer" class="variantes-list"></div>
+          </div>
+
+          <button type="submit" class="btn block" id="addInsumoSubmitBtn">Agregar al stock</button>
+          <div class="toast" id="insumoToast">Insumo agregado correctamente.</div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MODAL: NUEVO CLIENTE ============ -->
+  <div class="modal-overlay" id="addClienteOverlay">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="addClienteTitle">
+      <div class="modal-head">
+        <h3 id="addClienteTitle">Nuevo cliente</h3>
+        <button type="button" class="drawer-close" id="addClienteClose" aria-label="Cerrar modal">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="addClienteForm">
+          <div class="field-row">
+            <div class="field">
+              <label for="cliNombre">Nombre</label>
+              <input type="text" id="cliNombre" autocomplete="given-name" required placeholder="Ej: Juan">
+            </div>
+            <div class="field">
+              <label for="cliApellido">Apellido</label>
+              <input type="text" id="cliApellido" autocomplete="family-name" required placeholder="Ej: Pérez">
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="cliTelefono">Teléfono</label>
+              <input type="tel" id="cliTelefono" autocomplete="tel" placeholder="Ej: 3624000000">
+            </div>
+            <div class="field">
+              <label for="cliEmail">Email</label>
+              <input type="email" id="cliEmail" autocomplete="email" placeholder="Ej: juan@mail.com">
+            </div>
+          </div>
+          <div class="field">
+            <label for="cliDireccion">Dirección</label>
+            <input type="text" id="cliDireccion" autocomplete="street-address" placeholder="Ej: Calle Falsa 123">
+          </div>
+          <button type="submit" class="btn block">Guardar cliente</button>
+          <div class="toast" id="clienteToast">Cliente agregado correctamente.</div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MODAL: NUEVO PEDIDO ============ -->
+  <div class="modal-overlay" id="addPedidoOverlay">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="addPedidoTitle">
+      <div class="modal-head">
+        <h3 id="addPedidoTitle">Nuevo pedido</h3>
+        <button type="button" class="drawer-close" id="addPedidoClose" aria-label="Cerrar modal">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="addPedidoForm">
+          <div class="field">
+            <label for="pedCliente">Cliente</label>
+            <select id="pedCliente" required>
+              <option value="">Seleccionar cliente...</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="pedProducto">Producto del stock (opcional)</label>
+            <select id="pedProducto">
+              <option value="">Sin producto de stock asociado</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="pedDetalle">Detalle</label>
+            <input type="text" id="pedDetalle" placeholder="Ej: Taza personalizada con foto">
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="pedCantidad">Cantidad</label>
+              <input type="number" id="pedCantidad" min="1" step="1" required placeholder="1">
+            </div>
+            <div class="field">
+              <label for="pedMonto">Monto total ($)</label>
+              <input type="number" id="pedMonto" min="0" step="100" required placeholder="0">
+            </div>
+          </div>
+          <div class="field">
+            <label for="pedFechaEntrega">Fecha de entrega</label>
+            <input type="date" id="pedFechaEntrega" required>
+          </div>
+          <div class="field">
+            <label class="checkbox-label" for="pedPagado">
+              <input type="checkbox" id="pedPagado">
+              Ya está pagado
+            </label>
+          </div>
+          <button type="submit" class="btn block">Guardar pedido</button>
+          <div class="toast" id="pedidoToast">Pedido agregado correctamente.</div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+</th:block>
+
+</body>
+</html>
+

@@ -102,7 +102,7 @@
 
     if (p.fotoDiseno && fotoWrap && fotoImg) {
       fotoImg.src = p.fotoDiseno;
-      fotoWrap.style.display = 'block';
+      fotoWrap.style.display = 'flex';
 
       if (fotoEmpty) fotoEmpty.style.display = 'none';
 

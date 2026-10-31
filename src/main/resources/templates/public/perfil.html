@@ -1,13 +1,15 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Mi perfil — MZ Sublimaciones</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mi perfil — MZ Sublimaciones</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" th:href="@{/css/perfil.css}">
+  <link rel="icon" th:href="@{/img/logo-mz.jpg}" type="image/jpeg">
 </head>
 
 <body>
@@ -21,7 +23,7 @@
 
 <main class="wrap" id="perfilRoot"></main>
 
-<!-- Modal: eliminar cuenta -->
+<!-- ===== MODAL: ELIMINAR CUENTA ===== -->
 <div class="modal-overlay" id="deleteOverlay" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="deleteTitle">
 
@@ -32,11 +34,12 @@
       Esta acción no se puede deshacer.
     </p>
 
+    <label for="deleteConfirmInput" class="sr-only" hidden>Confirmar eliminación escribiendo ELIMINAR</label>
     <input
       type="text"
       id="deleteConfirmInput"
       placeholder="ELIMINAR"
-      autocomplete="off"
+      aria-label="Escribí ELIMINAR para confirmar"
     >
 
     <div class="modal-actions">

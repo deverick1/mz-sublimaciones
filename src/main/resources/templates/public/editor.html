@@ -1,259 +1,113 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
+
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Editor de Diseño — MZ Sublimaciones</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" th:href="@{/css/tienda.css}">
-<link rel="stylesheet" th:href="@{/css/editor-diseno.css}">
-<link rel="icon" th:href="@{/img/logo-mz.jpg}" href="img/logo-mz.jpg" type="image/jpg">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Editor de Diseño — MZ Sublimaciones</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/tienda.css}">
+  <link rel="stylesheet" th:href="@{/css/editor-diseno.css}">
+  <link rel="icon" th:href="@{/img/logo-mz.jpg}" type="image/jpeg">
 </head>
+
 <body class="editor-page">
 
-<div class="editor-layout">
-    <div class="editor-canvas-container">
-      <div class="canvas-wrapper">
-        <canvas id="editorCanvas"></canvas>
-      </div>
+<main class="editor-layout">
+  <div class="editor-canvas-container">
+    <div class="canvas-wrapper">
+      <canvas id="editorCanvas"></canvas>
     </div>
-    
-    <div class="editor-sidebar">
-      <div class="editor-header">
-        <div class="editor-header-copy">
-          <h2>Personalizar Diseño</h2>
-          <p>Subí tu diseño y ubicalo en el área de impresión</p>
-        </div>
-        <button type="button" class="modal-close" id="btnCerrarEditor" aria-label="Volver">×</button>
+  </div>
+
+  <aside class="editor-sidebar" aria-labelledby="editorMainHeading">
+    <div class="editor-header">
+      <div class="editor-header-copy">
+        <h1 id="editorMainHeading">Personalizar Diseño</h1>
+        <p>Subí tu diseño y ubicalo en el área de impresión</p>
       </div>
+      <button type="button" class="modal-close" id="btnCerrarEditor" aria-label="Volver al catálogo">×</button>
+    </div>
 
-      <!-- Resumen del Producto Seleccionado -->
-      <div class="editor-product-info" style="background: #fbfbfb; border: 1px solid var(--cream-dim); border-radius: var(--radius-s); padding: 12px; margin-bottom: 12px;">
-        <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px;">
-          <h3 id="editorProductTitle" style="font-size: 0.95rem; font-weight: 700; margin: 0; color: var(--ink-900);">Producto</h3>
-          <span id="editorProductPrice" style="font-size: 0.9rem; font-weight: 700; color: var(--ink-700);"></span>
-        </div>
-        <div id="editorProductVariantsBadge" style="display: flex; gap: 6px; flex-wrap: wrap;"></div>
+    <!-- Resumen del Producto Seleccionado -->
+    <div class="editor-product-info">
+      <div class="editor-product-info__top">
+        <h2 id="editorProductTitle" class="editor-product-info__title">Producto</h2>
+        <span id="editorProductPrice" class="editor-product-info__price"></span>
       </div>
+      <div id="editorProductVariantsBadge" class="editor-variants-badges"></div>
+    </div>
 
-      <div class="editor-tabs" id="editorTabs">
-        <button type="button" class="tab-btn active" data-cara="FRENTE">Frente</button>
-        <button type="button" class="tab-btn" data-cara="ESPALDA">Espalda</button>
-      </div>
+    <div class="editor-tabs" id="editorTabs" role="tablist" aria-label="Cara de la prenda">
+      <button type="button" class="tab-btn active" data-cara="FRENTE" role="tab">Frente</button>
+      <button type="button" class="tab-btn" data-cara="ESPALDA" role="tab">Espalda</button>
+    </div>
 
-      <div class="editor-controls">
-        <label class="file-upload-wrapper btn btn-ghost">
-          <span class="btn-icon">
-            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M3.5 7.5h6l2 2h9v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>
-              <path d="M3.5 7.5v-2a2 2 0 0 1 2-2h4l2 2h4"/>
-              <path d="M12 12v5m-2-2 2 2 2-2"/>
-            </svg>
-            Subir imagen
-          </span>
-          <input type="file" id="editorFileInput" accept="image/png,image/jpeg,image/jpg" aria-label="Subir imagen">
-        </label>
-        
-        <div id="qualityBadge" class="quality-badge">
-          Sube una imagen para analizar su calidad de impresión
-        </div>
-
-        <div class="editor-actions">
-          <button type="button" class="btn btn-ghost" id="btnAjustar">
-            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m13-5v3a2 2 0 0 1-2 2h-3"/>
-              <rect x="8" y="8" width="8" height="8" rx="1"/>
-            </svg>
-            <span>Ajustar al área</span>
-          </button>
-          <button type="button" class="btn btn-ghost" id="btnCentrar">
-            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="6"/>
-              <path d="M12 2v4m0 12v4M2 12h4m12 0h4"/>
-            </svg>
-            <span>Centrar</span>
-          </button>
-        </div>
-        
-        <button type="button" class="btn btn-ghost editor-delete" id="btnEliminar">
+    <div class="editor-controls">
+      <label class="file-upload-wrapper btn btn-ghost">
+        <span class="btn-icon">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 7h16m-10 4v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"/>
+            <path d="M3.5 7.5h6l2 2h9v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>
+            <path d="M3.5 7.5v-2a2 2 0 0 1 2-2h4l2 2h4"/>
+            <path d="M12 12v5m-2-2 2 2 2-2"/>
           </svg>
-          <span>Eliminar imagen</span>
+          Subir imagen
+        </span>
+        <input type="file" id="editorFileInput" accept="image/png,image/jpeg,image/jpg" aria-label="Subir imagen">
+      </label>
+
+      <div id="qualityBadge" class="quality-badge" role="status" aria-live="polite">
+        Sube una imagen para analizar su calidad de impresión
+      </div>
+
+      <div class="editor-actions">
+        <button type="button" class="btn btn-ghost" id="btnAjustar">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m13-5v3a2 2 0 0 1-2 2h-3"/>
+            <rect x="8" y="8" width="8" height="8" rx="1"/>
+          </svg>
+          <span>Ajustar al área</span>
+        </button>
+        <button type="button" class="btn btn-ghost" id="btnCentrar">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="6"/>
+            <path d="M12 2v4m0 12v4M2 12h4m12 0h4"/>
+          </svg>
+          <span>Centrar</span>
         </button>
       </div>
 
-      <div class="editor-footer">
-        <div id="editorOpcionesMultiples" style="display: none;">
-          <label>
-            <input type="checkbox" id="chkAplicarATodos">
-            Aplicar este diseño a todas las unidades
-          </label>
-        </div>
-        <div class="editor-footer-actions">
-          <button type="button" class="btn btn-primary" id="btnGuardarDiseno">Guardar diseño actual</button>
-          <button type="button" class="btn btn-secondary" onclick="window.location.href='/carrito'">Ver carrito</button>
-        </div>
+      <button type="button" class="btn btn-ghost editor-delete" id="btnEliminar">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 7h16m-10 4v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"/>
+        </svg>
+        <span>Eliminar imagen</span>
+      </button>
+    </div>
+
+    <div class="editor-footer">
+      <div id="editorOpcionesMultiples" class="editor-multi-options">
+        <label for="chkAplicarATodos">
+          <input type="checkbox" id="chkAplicarATodos">
+          Aplicar este diseño a todas las unidades
+        </label>
+      </div>
+      <div class="editor-footer-actions">
+        <button type="button" class="btn btn-primary" id="btnGuardarDiseno">Guardar diseño actual</button>
+        <a href="/carrito" class="btn btn-secondary">Ver carrito</a>
       </div>
     </div>
-</div>
+  </aside>
+</main>
 
-<div class="toast" id="toast"></div>
+<div th:replace="~{fragments/public-common :: toast}"></div>
 
 <!-- Fabric.js desde CDN -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
 <script th:src="@{/js/script.js?v=12}"></script>
 <script th:src="@{/js/editor-diseno.js?v=12}"></script>
-<script>
-  document.addEventListener('DOMContentLoaded', () => {
-    // Cuando la página del editor se carga, leemos los parámetros de la URL
-    const urlParams = new URLSearchParams(window.location.search);
-    const cartItemId = urlParams.get('item');
-    let cara = urlParams.get('cara') || 'FRENTE';
-    
-    const savedCart = localStorage.getItem('mz_cart');
-    let cartItems = savedCart ? JSON.parse(savedCart) : [];
-    let item = cartItems.find(i => i.cartItemId === cartItemId);
 
-    if (!item) {
-      alert('ATENCIÓN: No se encontró el producto en el carrito. Por favor, volvé a la tienda e intentá agregarlo de nuevo. (Debug: cartItemId=' + cartItemId + ', cartItems.length=' + cartItems.length + ')');
-      item = {
-          cartItemId: 'mock',
-          nombre: 'Remera (Modo Prueba)',
-          cantidad: 1,
-          unidades: [{}]
-      };
-    }
-
-    window.hasUnsavedChanges = false;
-    
-    // Escuchar cuando se sube una imagen para marcar que hay cambios
-    const fileInput = document.getElementById('editorFileInput');
-    if (fileInput) {
-        fileInput.addEventListener('change', () => {
-            window.hasUnsavedChanges = true;
-        });
-    }
-
-    const esRemera = item.nombre.toLowerCase().includes('remera');
-
-    // Configurar información de producto y variantes seleccionadas previamente
-    const productTitleEl = document.getElementById('editorProductTitle');
-    const productPriceEl = document.getElementById('editorProductPrice');
-    const variantsBadgeEl = document.getElementById('editorProductVariantsBadge');
-
-    if (productTitleEl) productTitleEl.textContent = item.nombre || 'Producto Personalizado';
-    if (productPriceEl && item.precio) {
-      productPriceEl.textContent = typeof money === 'function' ? money(item.precio) : `$${item.precio}`;
-    }
-
-    if (variantsBadgeEl) {
-      variantsBadgeEl.innerHTML = '';
-      if (item.color) {
-        const colorBadge = document.createElement('span');
-        colorBadge.style.cssText = 'display: inline-flex; align-items: center; font-size: 0.78rem; font-weight: 600; padding: 3px 8px; border-radius: 4px; background: #eef2f6; color: #334155; border: 1px solid #cbd5e1;';
-        colorBadge.textContent = 'Color: ' + item.color;
-        variantsBadgeEl.appendChild(colorBadge);
-      }
-      if (item.talle) {
-        const talleBadge = document.createElement('span');
-        talleBadge.style.cssText = 'display: inline-flex; align-items: center; font-size: 0.78rem; font-weight: 600; padding: 3px 8px; border-radius: 4px; background: #eef2f6; color: #334155; border: 1px solid #cbd5e1;';
-        talleBadge.textContent = (esRemera ? 'Talle: ' : 'Tamaño: ') + item.talle;
-        variantsBadgeEl.appendChild(talleBadge);
-      }
-    }
-    const tabsContainer = document.getElementById('editorTabs');
-    if (esRemera && tabsContainer) {
-        tabsContainer.style.display = 'flex';
-        tabsContainer.querySelectorAll('.tab-btn').forEach(btn => {
-            if (btn.dataset.cara === cara) {
-                btn.classList.add('active');
-                btn.style.color = 'var(--ink-800)';
-                btn.style.borderBottom = '2px solid var(--ink-800)';
-            } else {
-                btn.classList.remove('active');
-                btn.style.color = 'var(--ink-500)';
-                btn.style.borderBottom = '2px solid transparent';
-            }
-            
-            btn.addEventListener('click', (e) => {
-                e.preventDefault();
-                if (btn.dataset.cara === cara) return;
-                
-                if (window.hasUnsavedChanges) {
-                    if (!confirm('Tenés un diseño sin guardar en esta cara. Hacé clic en "Guardar diseño actual" antes de cambiar de pestaña, o perderás la imagen. ¿Querés cambiar de pestaña de todas formas?')) {
-                        return;
-                    }
-                }
-                
-                window.location.href = `/editor?item=${cartItemId}&cara=${btn.dataset.cara}`;
-            });
-        });
-    }
-
-    const propArchivoClave = esRemera ? (cara === 'ESPALDA' ? 'archivoClaveEspalda' : 'archivoClaveFrente') : 'archivoClave';
-    const propArchivoNombre = esRemera ? (cara === 'ESPALDA' ? 'archivoNombreEspalda' : 'archivoNombreFrente') : 'archivoNombre';
-    const propPreview = esRemera ? (cara === 'ESPALDA' ? 'previewEspalda' : 'previewFrente') : 'preview';
-    const propTransform = esRemera ? (cara === 'ESPALDA' ? 'transformDataEspalda' : 'transformDataFrente') : 'transformData';
-    const propDpi = esRemera ? (cara === 'ESPALDA' ? 'dpiEspalda' : 'dpiFrente') : 'dpi';
-
-    // Asegurarse de que `abrirEditorDiseno` ya está disponible (es parte de editor-diseno.js)
-    if (window.abrirEditorDiseno) {
-      window.abrirEditorDiseno({
-          productoNombre: item.nombre,
-          mostrarOpcionMultiples: item.cantidad > 1,
-          cara: cara,
-          color: item.color,
-          fotoVariante: item.foto,
-          preview: item.unidades[0][propPreview]
-      }, (resultado) => {
-          // Callback de guardado
-          const archivoClave = resultado.archivoClave;
-          const archivoNombre = resultado.archivoNombre;
-
-          if (resultado.aplicarATodos) {
-              item.unidades.forEach(u => {
-                  if (archivoClave) {
-                      u[propArchivoClave] = archivoClave;
-                      u[propArchivoNombre] = archivoNombre;
-                  }
-                  u[propPreview] = resultado.preview;
-                  u[propTransform] = JSON.stringify(resultado.transform);
-                  u[propDpi] = resultado.dpi;
-              });
-          } else {
-              if (archivoClave) {
-                  item.unidades[0][propArchivoClave] = archivoClave;
-                  item.unidades[0][propArchivoNombre] = archivoNombre;
-              }
-              item.unidades[0][propPreview] = resultado.preview;
-              item.unidades[0][propTransform] = JSON.stringify(resultado.transform);
-              item.unidades[0][propDpi] = resultado.dpi;
-          }
-          
-          localStorage.setItem('mz_cart', JSON.stringify(cartItems));
-          
-          const toast = document.getElementById('toast');
-          toast.textContent = `¡Diseño de ${cara.toLowerCase()} guardado con éxito!`;
-          toast.className = 'toast is-visible';
-          setTimeout(() => { toast.className = 'toast'; }, 3000);
-          
-          window.hasUnsavedChanges = false;
-      });
-    }
-
-    // Comportamiento del botón cerrar
-    document.getElementById('btnCerrarEditor').addEventListener('click', () => {
-      // Si cancela, removemos el item incompleto del carrito
-      if (cartItemId) {
-          cartItems = cartItems.filter(i => i.cartItemId !== cartItemId);
-          localStorage.setItem('mz_cart', JSON.stringify(cartItems));
-      }
-      window.location.href = '/catalogo-personalizado';
-    });
-  });
-</script>
 </body>
 </html>

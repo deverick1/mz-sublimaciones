@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MZ Sublimaciones — Panel de gestión</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/admin.css}">
+  <link rel="icon" th:href="@{/img/logo-mz.jpg}" type="image/jpeg">
+</head>
+
+<body>
+
+<div class="app">
+
+  <!-- ============ SIDEBAR ============ -->
+  <aside th:replace="~{admin/fragments/sidebar :: sidebar}"></aside>
+
+  <!-- ============ ÁREA PRINCIPAL ============ -->
+  <div class="main-area">
+
+    <!-- ===== TOPBAR ===== -->
+    <header class="topbar">
+      <div>
+        <h2 id="topbarTitle">Pedidos</h2>
+        <div class="desc" id="topbarDesc">Todos los pedidos del taller, con búsqueda y filtro por estado.</div>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <!-- ============ VISTA: PEDIDOS ============ -->
+      <section class="view active pedidos-screen" id="view-pedidos" aria-labelledby="topbarTitle">
+        <div class="kpi-row">
+          <div class="kpi-card"><div class="l">Pendientes</div><div class="v" id="kpiPendiente">0</div></div>
+          <div class="kpi-card"><div class="l">En producción</div><div class="v" id="kpiProduccion">0</div></div>
+          <div class="kpi-card"><div class="l">Terminados</div><div class="v" id="kpiTerminado">0</div></div>
+          <div class="kpi-card"><div class="l">Entregados</div><div class="v" id="kpiEntregado">0</div></div>
+        </div>
+
+        <div class="pedidos-controls">
+          <div class="pedidos-controls-primary">
+            <div class="search-box">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+              <input type="search" id="pedidosSearch" aria-label="Buscar pedidos" placeholder="Buscar por cliente, producto o N° de pedido...">
+            </div>
+            <div class="filter-pills" id="pedidosFilters" role="group" aria-label="Filtrar por estado">
+              <div class="pill active" data-estado="todos">Todos</div>
+              <div class="pill" data-estado="pendiente">Pendiente</div>
+              <div class="pill" data-estado="produccion">Producción</div>
+              <div class="pill" data-estado="terminado">Terminado</div>
+              <div class="pill" data-estado="entregado">Entregado</div>
+              <div class="pill" data-estado="cancelado">Cancelado</div>
+            </div>
+            <button type="button" class="btn" id="openAddPedidoBtn">+ Nuevo pedido</button>
+          </div>
+          <div class="pedidos-controls-secondary">
+            <button type="button" class="btn danger" id="vaciarPedidosBtn">Vaciar pedidos</button>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <table>
+            <thead>
+              <tr>
+                <th>Pedido</th>
+                <th>Cliente</th>
+                <th>Producto</th>
+                <th>Cant.</th>
+                <th>Entrega</th>
+                <th>Monto</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody id="pedidosTbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ============ VISTA: STOCK ============ -->
+      <section class="view" id="view-stock" aria-label="Gestión de productos y stock">
+        <div class="kpi-row">
+          <div class="kpi-card"><div class="l">Productos totales</div><div class="v" id="stockTotal">0</div></div>
+          <div class="kpi-card warn"><div class="l">Bajo stock mínimo</div><div class="v" id="stockBajo">0</div></div>
+          <div class="kpi-card"><div class="l">En stock</div><div class="v" id="stockOk">0</div></div>
+        </div>
+        <div class="toolbar">
+          <div class="search-box">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="search" id="stockSearch" aria-label="Buscar producto" placeholder="Buscar producto...">
+          </div>
+          <button type="button" class="btn toolbar-action-end" id="openAddInsumoBtn">+ Agregar producto</button>
+        </div>
+        <div class="stock-grid" id="stockGrid"></div>
+      </section>
+
+      <!-- ============ VISTA: CLIENTES ============ -->
+      <section class="view" id="view-clientes" aria-label="Gestión de clientes">
+        <div class="toolbar">
+          <div class="search-box">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="search" id="clientesSearch" aria-label="Buscar cliente" placeholder="Buscar cliente por nombre, email o teléfono...">
+          </div>
+          <button type="button" class="btn toolbar-action-end" id="openAddClienteBtn">+ Nuevo cliente</button>
+        </div>
+        <div class="table-card">
+          <table>
+            <thead>
+              <tr>
+                <th>Cliente</th>
+                <th>Contacto</th>
+                <th>Pedidos realizados</th>
+                <th>Último pedido</th>
+                <th>Saldo</th>
+              </tr>
+            </thead>
+            <tbody id="clientesTbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ============ VISTA: REGISTRO DE PAGOS ============ -->
+      <section class="view" id="view-pagos" aria-label="Registro de pagos">
+        <div class="grid-2col">
+          <div class="form-card">
+            <h3>Registrar un pago</h3>
+            <div class="hint">Completá los datos cuando un cliente pague un pedido en el mostrador.</div>
+            <form id="pagoForm">
+              <div class="field">
+                <label for="pagoCliente">Cliente</label>
+                <select id="pagoCliente" required></select>
+              </div>
+              <div class="field">
+                <label for="pagoPedido">Pedido</label>
+                <select id="pagoPedido" required></select>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label for="pagoMonto">Monto ($)</label>
+                  <input type="number" id="pagoMonto" min="0" step="100" required placeholder="0">
+                </div>
+                <div class="field">
+                  <label for="pagoMetodo">Método de pago</label>
+                  <select id="pagoMetodo">
+                    <option>Efectivo</option>
+                    <option>Transferencia</option>
+                    <option>Tarjeta débito</option>
+                    <option>Tarjeta crédito</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <label for="pagoFecha">Fecha</label>
+                <input type="date" id="pagoFecha" required>
+              </div>
+              <div class="field">
+                <label for="pagoComprobante">Foto del comprobante (opcional)</label>
+                <input type="file" id="pagoComprobante" accept="image/*">
+                <div class="foto-preview-wrap is-hidden" id="pagoComprobantePreviewWrap">
+                  <img id="pagoComprobantePreview" class="foto-preview" alt="Vista previa del comprobante">
+                  <button type="button" class="foto-remove" id="pagoComprobanteRemove" aria-label="Quitar comprobante">✕</button>
+                </div>
+              </div>
+              <button type="submit" class="btn">Registrar pago</button>
+              <div class="toast" id="pagoToast">Pago registrado correctamente.</div>
+            </form>
+          </div>
+
+          <div class="form-card">
+            <div class="card-head-between">
+              <div>
+                <h3>Pagos recientes</h3>
+                <div class="hint">Últimos movimientos de caja.</div>
+              </div>
+              <button type="button" class="btn danger" id="vaciarPagosBtn">Vaciar pagos</button>
+            </div>
+            <div id="recentPayList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ VISTA: REPORTES ============ -->
+      <section class="view" id="view-reportes" aria-label="Reportes y estadísticas">
+        <div class="kpi-row">
+          <div class="kpi-card"><div class="l">Ingresos del mes</div><div class="v" id="repIngresos">$0</div></div>
+          <div class="kpi-card"><div class="l">Costos estimados</div><div class="v" id="repCostos">$0</div></div>
+          <div class="kpi-card"><div class="l">Ganancia neta</div><div class="v" id="repGanancia">$0</div></div>
+          <div class="kpi-card"><div class="l">Margen</div><div class="v" id="repMargen">0%</div></div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-head">
+            <div>
+              <h3 class="chart-title">Ventas</h3>
+              <div class="hint chart-hint">Evolución de ventas según el período seleccionado.</div>
+            </div>
+            <div class="period-toggle" id="periodToggle" role="group" aria-label="Período de ventas">
+              <button type="button" data-period="diario" class="active">Diario</button>
+              <button type="button" data-period="semanal">Semanal</button>
+              <button type="button" data-period="mensual">Mensual</button>
+            </div>
+          </div>
+          <div class="chart-bars" id="repChart"></div>
+          <div class="export-row">
+            <button type="button" class="btn secondary" id="exportCsvBtn">Exportar CSV</button>
+            <button type="button" class="btn secondary" id="exportInformeBtn">Exportar informe (resumen)</button>
+          </div>
+        </div>
+
+        <div class="finance-grid">
+          <div class="chart-card">
+            <h3 class="chart-title">Balance de costos y ganancias</h3>
+            <div class="donut-wrap donut-wrap--spaced">
+              <div class="donut" id="donutChart" aria-hidden="true"></div>
+              <div class="donut-legend">
+                <div class="legend-row">
+                  <span class="legend-dot legend-dot--ganancia" aria-hidden="true"></span>
+                  Ganancia neta <b id="legendGanancia">$0</b>
+                </div>
+                <div class="legend-row">
+                  <span class="legend-dot legend-dot--costos" aria-hidden="true"></span>
+                  Costos e insumos <b id="legendCostos">$0</b>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="chart-card">
+            <h3 class="chart-title">Ranking de productos más vendidos</h3>
+            <div class="rank-list" id="rankList"></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- ============ DRAWERS Y LIGHTBOX ============ -->
+<th:block th:replace="~{admin/fragments/drawers :: drawers}"></th:block>
+
+<!-- ============ MODALES ADMINISTRATIVOS ============ -->
+<th:block th:replace="~{admin/fragments/modals :: modals}"></th:block>
+
+<script th:src="@{/js/dashboard.js}"></script>
+<script th:src="@{/js/pedidos.js}"></script>
+<script th:src="@{/js/stock.js}"></script>
+<script th:src="@{/js/clientes.js}"></script>
+<script th:src="@{/js/pagos.js}"></script>
+<script th:src="@{/js/reportes.js}"></script>
+
+</body>
+</html>
+
