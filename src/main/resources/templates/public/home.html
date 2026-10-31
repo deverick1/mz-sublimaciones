@@ -54,7 +54,7 @@
       <a href="/catalogo-personalizado" class="home-categoria">
         <div class="home-categoria__imagen">
           <img th:src="@{/img/personalizar.jpg}"
-               data-fallback-src="https://images.unsplash.com/photo-1562157873-818bc0726f68?q=80&w=1000&auto=format&fit=crop"
+               src="/img/personalizar.jpg"
                alt="Personalizar">
         </div>
         <div class="home-categoria__contenido">
@@ -68,7 +68,7 @@
       <a href="/catalogo-personalizado" class="home-categoria">
         <div class="home-categoria__imagen">
           <img th:src="@{/img/basicos.jpg}"
-               data-fallback-src="https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?q=80&w=1000&auto=format&fit=crop"
+               src="/img/basicos.jpg"
                alt="Básicos">
         </div>
         <div class="home-categoria__contenido">
@@ -82,7 +82,7 @@
       <a href="/catalogo-personalizado" class="home-categoria">
         <div class="home-categoria__imagen">
           <img th:src="@{/img/basicos-tazas.jpg}"
-               data-fallback-src="https://images.unsplash.com/photo-1514228742587-6b1558fcca3d?q=80&w=1000&auto=format&fit=crop"
+               src="/img/basicos-tazas.jpg"
                alt="Básicos Tazas">
         </div>
         <div class="home-categoria__contenido">
@@ -96,7 +96,7 @@
       <a href="/catalogo-general" class="home-categoria">
         <div class="home-categoria__imagen">
           <img th:src="@{/img/listos.jpg}"
-               data-fallback-src="https://images.unsplash.com/photo-1529374255404-311a2a4f1fd9?q=80&w=1000&auto=format&fit=crop"
+               src="/img/listos.jpg"
                alt="Diseños Listos">
         </div>
         <div class="home-categoria__contenido">
@@ -170,6 +170,6 @@
 <div th:replace="~{fragments/public-common :: toast}"></div>
 <div th:replace="~{fragments/public-common :: authModal}"></div>
 
-<script th:src="@{/js/script.js?v=12}"></script>
+<script th:src="@{/js/script.js?v=13}"></script>
 </body>
 </html>

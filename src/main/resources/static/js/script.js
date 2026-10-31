@@ -1790,16 +1790,6 @@ if (orderForm) {
 
           renderAuth();
 
-  // Fallback limpio para imágenes con [data-fallback-src] (reemplaza onerror inline)
-  document.querySelectorAll('img[data-fallback-src]').forEach(img => {
-    img.addEventListener('error', () => {
-      const fallback = img.dataset.fallbackSrc;
-      if (fallback && img.src !== fallback) {
-        img.src = fallback;
-      }
-    }, { once: true });
-  });
-
 
           showToast(
             `¡Bienvenido, ${data.nombre.split(' ')[0]}!`

@@ -317,19 +317,6 @@
     }
   });
 
-  document.getElementById('vaciarPedidosBtn')?.addEventListener('click', async () => {
-    if (pedidosData.length === 0) return;
-    const ok = window.confirm('¿Vaciar todos los pedidos? Esta acción no se puede deshacer.');
-    if (!ok) return;
-
-    try {
-      await apiDelete('/api/pedidos');
-      await recargarTodo();
-    } catch (err) {
-      alert(err.message || 'No se pudieron vaciar los pedidos.');
-    }
-  });
-
   /* ============ Alta manual de pedido ============ */
   const addPedidoOverlay = document.getElementById('addPedidoOverlay');
 
