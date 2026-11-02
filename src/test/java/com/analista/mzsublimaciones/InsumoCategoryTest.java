@@ -110,4 +110,29 @@ class InsumoCategoryTest {
         assertFalse(guardado.isDisenoListo());
         verify(productoRepository).save(argThat(p -> p.isPersonalizable() && p.isBasico() && !p.isDisenoListo()));
     }
+
+    @Test
+    void deberiaGuardarYSincronizarEtiquetasRemeraYTazaEnInsumoYProductoPublico() {
+        InsumoRepository insumoRepository = mock(InsumoRepository.class);
+        ProductoRepository productoRepository = mock(ProductoRepository.class);
+        InsumoService insumoService = new InsumoService(insumoRepository, productoRepository);
+
+        InsumoRequest request = new InsumoRequest();
+        request.setNombre("Spun Algodón Premium");
+        request.setCantidad(15);
+        request.setPersonalizable(true);
+        request.setRemera(true);
+        request.setTaza(false);
+        request.setPublicarEnTienda(true);
+
+        when(insumoRepository.findByNombreIgnoreCase("Spun Algodón Premium")).thenReturn(Optional.empty());
+        when(insumoRepository.save(any(Insumo.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(productoRepository.findByNombreIgnoreCase("Spun Algodón Premium")).thenReturn(Optional.empty());
+
+        Insumo guardado = insumoService.guardarInsumo(request);
+
+        assertTrue(guardado.isRemera());
+        assertFalse(guardado.isTaza());
+        verify(productoRepository).save(argThat(p -> p.isRemera() && !p.isTaza()));
+    }
 }

@@ -14,34 +14,8 @@
 
 <body class="home-page">
 
-<!-- ===== HEADER ===== -->
-<header class="site-header">
-  <div class="wrap header-inner">
-    <a href="#top" class="brand">
-      <img class="brand-logo" th:src="@{/img/logo-mz.jpg}" alt="MZ Sublimaciones">
-      <span class="brand-name">MZ Sublimaciones</span>
-    </a>
-
-    <nav class="main-nav" id="mainNav" aria-label="Navegación principal">
-      <a href="/catalogo-personalizado" class="nav-pill">PERSONALIZAR</a>
-      <a href="#proceso">Cómo sublimamos</a>
-      <a href="#contacto">Contacto</a>
-    </nav>
-
-    <div class="header-actions">
-      <div class="nav-auth" id="navAuth">
-        <button type="button" class="btn-nav-register" id="registerBtn">Iniciar sesión</button>
-      </div>
-      <a href="/carrito" class="cart-btn" id="cartBtn" aria-label="Carrito">
-        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8a2 2 0 0 0 2-1.6L21 8H6"/></svg>
-        <span class="cart-count" id="cartCount">0</span>
-      </a>
-      <button type="button" class="nav-toggle" id="navToggle" aria-label="Abrir menú" aria-expanded="false">
-        <span></span><span></span><span></span>
-      </button>
-    </div>
-  </div>
-</header>
+<!-- ===== CABECERA PÚBLICA ===== -->
+<header th:replace="~{componentes/cabecera :: cabecera}"></header>
 
 <main id="top">
 
@@ -166,10 +140,15 @@
 </main>
 
 <!-- ===== COMPONENTES COMPARTIDOS ===== -->
-<footer th:replace="~{fragments/public-common :: footer}"></footer>
-<div th:replace="~{fragments/public-common :: toast}"></div>
-<div th:replace="~{fragments/public-common :: authModal}"></div>
+<footer th:replace="~{componentes/pie-pagina :: piePagina}"></footer>
+<div th:replace="~{componentes/notificacion-toast :: toast}"></div>
+<div th:replace="~{componentes/modal-autenticacion :: modalAutenticacion}"></div>
 
-<script th:src="@{/js/script.js?v=13}"></script>
+<script th:src="@{/js/core/utilidades.js}"></script>
+<script th:src="@{/js/core/sesion.js}"></script>
+<script th:src="@{/js/core/navegacion.js}"></script>
+<script th:src="@{/js/modulos/autenticacion.js}"></script>
+<script th:src="@{/js/modulos/carrito-estado.js}"></script>
 </body>
 </html>
+

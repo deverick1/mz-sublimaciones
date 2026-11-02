@@ -63,57 +63,14 @@
 
   </main>
 
-  <div th:replace="~{fragments/public-common :: toast}"></div>
+  <div th:replace="~{componentes/notificacion-toast :: toast}"></div>
+  <div th:replace="~{componentes/modal-checkout :: modalCheckout}"></div>
 
-  <!-- ===== MODAL DE CHECKOUT ===== -->
-  <div class="modal-overlay" id="orderOverlay" hidden>
-    <div class="modal modal--checkout" role="dialog" aria-modal="true" aria-labelledby="orderTitle">
-      <button type="button" class="modal-close" id="orderClose" aria-label="Cerrar checkout">✕</button>
-      <h2 id="orderTitle">Finalizar pedido</h2>
-      <p class="modal-sub">Confirmá tus datos y la forma de entrega.</p>
-
-      <form id="orderForm" novalidate>
-        <div class="checkout-grid">
-          <div class="chk-group">
-            <label for="orderNombre">Nombre y apellido</label>
-            <input type="text" id="orderNombre" autocomplete="name" required>
-          </div>
-          <div class="chk-group">
-            <label for="orderTelefono">Teléfono (WhatsApp)</label>
-            <input type="tel" id="orderTelefono" inputmode="tel" autocomplete="tel" required>
-          </div>
-          <div class="chk-group chk-full">
-            <label for="orderEmail">Email (opcional)</label>
-            <input type="email" id="orderEmail" inputmode="email" autocomplete="email">
-          </div>
-          <div class="chk-group chk-full">
-            <label for="orderEntrega">Forma de entrega</label>
-            <select id="orderEntrega" required>
-              <option value="retiro">Retiro por local (Resistencia)</option>
-              <option value="envio">Envío a domicilio</option>
-            </select>
-          </div>
-          <div class="chk-group chk-full" id="orderDireccionGroup" hidden>
-            <label for="orderDireccion">Dirección de envío</label>
-            <input type="text" id="orderDireccion" autocomplete="street-address">
-          </div>
-          <div class="chk-group chk-full">
-            <label for="orderNotas">Notas adicionales</label>
-            <textarea id="orderNotas" rows="2" placeholder="Alguna aclaración sobre la entrega..."></textarea>
-          </div>
-        </div>
-
-        <div id="orderSummary"></div>
-        <div class="checkout-footer">
-          <p class="modal-msg" id="orderMsg" role="status"></p>
-          <button type="submit" class="btn btn-primary" id="orderSubmitBtn">Enviar pedido</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <script th:src="@{/js/script.js?v=12}"></script>
-  <script th:src="@{/js/carrito.js?v=12}"></script>
+  <script th:src="@{/js/core/utilidades.js}"></script>
+  <script th:src="@{/js/core/sesion.js}"></script>
+  <script th:src="@{/js/modulos/carrito-estado.js}"></script>
+  <script th:src="@{/js/carrito.js}"></script>
 
 </body>
 </html>
+

@@ -36,6 +36,12 @@ public class producto {
     @Column(nullable = false, columnDefinition = "boolean default false")
     private boolean disenoListo;
 
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean remera;
+
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean taza;
+
     private String descripcion;
 
     @Lob

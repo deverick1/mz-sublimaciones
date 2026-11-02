@@ -18,6 +18,8 @@ public class ProductoPublicDto {
     private Boolean personalizable;
     private Boolean basico;
     private Boolean disenoListo;
+    private Boolean remera;
+    private Boolean taza;
 
     private String descripcion;
     private Integer stock;

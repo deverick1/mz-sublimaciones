@@ -44,7 +44,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       const html = cartItems.map(item => {
-        const isRemera = item.nombre ? item.nombre.toLowerCase().includes('remera') : false;
+        const isRemera = Boolean(item.remera || (item.nombre && item.nombre.toLowerCase().includes('remera')));
         
         // Intentar obtener la preview de la primera unidad
         let previewImg = item.foto || '';

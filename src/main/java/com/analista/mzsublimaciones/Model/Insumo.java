@@ -1,7 +1,5 @@
 package com.analista.mzsublimaciones.Model;
 
-
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -10,7 +8,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Lob;
 import jakarta.persistence.Table;
 
-import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -42,6 +39,12 @@ public class Insumo {
 
     @Column(nullable = false, columnDefinition = "boolean default false")
     private boolean disenoListo;
+
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean remera;
+
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean taza;
 
     private double precio;
 

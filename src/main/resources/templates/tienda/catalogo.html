@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Catálogo — MZ Sublimaciones</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/tienda.css}">
+  <link rel="icon" th:href="@{/img/logo-mz.jpg}" type="image/jpeg">
+</head>
+
+<body class="catalog-page">
+
+<!-- ===== CABECERA PÚBLICA ===== -->
+<header th:replace="~{componentes/cabecera :: cabecera}"></header>
+
+<main id="top">
+  <section class="catalog-main" aria-labelledby="catalogTitle">
+    <div class="wrap">
+      <div class="catalog-intro">
+        <h1 class="section-title catalog-title" id="catalogTitle">Personalizar</h1>
+        <p class="section-sub">Elegí la prenda, subí tu diseño y mirá cómo queda antes de pedir.</p>
+        <p class="catalog-editor-note">Diseñás tu estampa y revisás la vista previa en el editor antes de agregarla al carrito.</p>
+      </div>
+
+      <ol class="catalog-steps" aria-label="Pasos para personalizar">
+        <li class="catalog-step is-active" aria-current="step">
+          <span class="catalog-step-number">1</span>
+          <h2 class="catalog-step-title">Elegí el producto</h2>
+          <p>Seleccioná el blanco que querés personalizar.</p>
+        </li>
+        <li class="catalog-step">
+          <span class="catalog-step-number">2</span>
+          <h2 class="catalog-step-title">Subí tu diseño</h2>
+          <p>Cargás tu imagen desde el editor.</p>
+        </li>
+        <li class="catalog-step">
+          <span class="catalog-step-number">3</span>
+          <h2 class="catalog-step-title">Vista previa</h2>
+          <p>Revisás cómo queda en el editor.</p>
+        </li>
+        <li class="catalog-step">
+          <span class="catalog-step-number">4</span>
+          <h2 class="catalog-step-title">Agregá al carrito</h2>
+          <p>Confirmás tu diseño para continuar.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="productos" id="productos" aria-labelledby="catalogPanelTitle">
+    <div class="wrap">
+      <div class="catalog-panel">
+        <div class="catalog-panel-head">
+          <h2 class="catalog-panel-title" id="catalogPanelTitle">1. Elegí el producto</h2>
+          <div class="filter-bar" id="filterBar" role="group" aria-label="Filtrar por categoría">
+            <button type="button" class="chip is-active" data-filter="todos">Todos</button>
+            <button type="button" class="chip" data-filter="remera">Remeras</button>
+            <button type="button" class="chip" data-filter="taza">Tazas</button>
+            <button type="button" class="chip" data-filter="insumo">Otros blancos</button>
+          </div>
+        </div>
+
+        <div class="product-grid" id="productGrid" aria-live="polite">
+          <p class="empty-state">Cargando productos...</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ===== COMPONENTES COMPARTIDOS ===== -->
+<footer th:replace="~{componentes/pie-pagina :: piePagina}"></footer>
+<div th:replace="~{componentes/notificacion-toast :: toast}"></div>
+<div th:replace="~{componentes/modal-autenticacion :: modalAutenticacion}"></div>
+<div th:replace="~{componentes/modal-detalle-producto :: modalDetalleProducto}"></div>
+
+<script th:src="@{/js/core/utilidades.js}"></script>
+<script th:src="@{/js/core/sesion.js}"></script>
+<script th:src="@{/js/core/navegacion.js}"></script>
+<script th:src="@{/js/modulos/autenticacion.js}"></script>
+<script th:src="@{/js/modulos/carrito-estado.js}"></script>
+<script th:src="@{/js/modulos/detalle-producto.js}"></script>
+<script th:src="@{/js/modulos/catalogo.js}"></script>
+
+</body>
+</html>
+

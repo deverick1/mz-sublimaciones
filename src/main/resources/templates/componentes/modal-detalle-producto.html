@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+  <div th:fragment="modalDetalleProducto" class="modal-overlay" id="productOverlay" hidden>
+    <div class="modal modal--product" role="dialog" aria-modal="true" aria-labelledby="productTitle">
+      <button type="button" class="modal-close" id="productClose" aria-label="Cerrar">✕</button>
+
+      <div class="product-detail">
+        <div class="product-detail-visual" id="productDetailVisual"></div>
+
+        <div class="product-detail-info">
+          <span class="product-cat-tag" id="productDetailCat"></span>
+          <h2 id="productTitle"></h2>
+          <p id="productDetailDesc"></p>
+          <p class="product-detail-price" id="productDetailPrice"></p>
+
+          <form id="productForm" class="product-form" novalidate>
+            <div id="productVariants" class="product-variants-container">
+              <span class="product-variants-heading">Opciones del producto antes de diseñar:</span>
+              <div class="product-variants-grid">
+                <div>
+                  <label for="productColor" id="productColorLabel" class="product-variant-label">Color</label>
+                  <select id="productColor" class="product-variant-select">
+                    <option value="Blanco" selected>Blanco</option>
+                    <option value="Negro">Negro</option>
+                    <option value="Gris Melange">Gris Melange</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="productTalle" id="productTalleLabel" class="product-variant-label">Tamaño / Talle</label>
+                  <select id="productTalle" class="product-variant-select">
+                    <option value="S">S</option>
+                    <option value="M" selected>M</option>
+                    <option value="L">L</option>
+                    <option value="XL">XL</option>
+                    <option value="XXL">XXL</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <p class="modal-msg" id="productFormMsg" role="status"></p>
+            <button type="submit" class="btn btn-primary product-form-submit" id="productSubmitBtn">Confirmar y diseñar</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>
+

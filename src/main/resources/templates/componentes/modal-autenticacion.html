@@ -2,19 +2,7 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <body>
 
-  <!-- ===== FRAGMENTO: FOOTER PÚBLICO ===== -->
-  <footer th:fragment="footer" class="site-footer">
-    <div class="wrap footer-inner catalog-footer-inner">
-      <span>© <span id="year"></span> MZ Sublimaciones — Resistencia, Chaco, Argentina</span>
-      <span class="catalog-footer-phrase">Hecho para quienes convierten un blanco en algo propio.</span>
-    </div>
-  </footer>
-
-  <!-- ===== FRAGMENTO: TOAST DE NOTIFICACIÓN ===== -->
-  <div th:fragment="toast" class="toast" id="toast" role="status" aria-live="polite"></div>
-
-  <!-- ===== FRAGMENTO: MODAL DE REGISTRO / LOGIN ===== -->
-  <div th:fragment="authModal" class="modal-overlay" id="registerOverlay" hidden>
+  <div th:fragment="modalAutenticacion" class="modal-overlay" id="registerOverlay" hidden>
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="registerTitle">
       <button type="button" class="modal-close" id="registerClose" aria-label="Cerrar">✕</button>
       <h2 id="registerTitle">Creá tu cuenta</h2>

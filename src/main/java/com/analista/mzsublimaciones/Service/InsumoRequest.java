@@ -19,6 +19,8 @@ public class InsumoRequest {
     private Boolean personalizable;
     private Boolean basico;
     private Boolean disenoListo;
+    private Boolean remera;
+    private Boolean taza;
 
     private Double precio;
     private String proveedor;

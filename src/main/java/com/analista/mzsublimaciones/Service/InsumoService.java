@@ -44,12 +44,15 @@ public class InsumoService {
         boolean personalizable = Boolean.TRUE.equals(request.getPersonalizable());
         boolean basico = Boolean.TRUE.equals(request.getBasico());
         boolean disenoListo = Boolean.TRUE.equals(request.getDisenoListo());
+        boolean remera = Boolean.TRUE.equals(request.getRemera());
+        boolean taza = Boolean.TRUE.equals(request.getTaza());
 
-        if (request.getPersonalizable() == null && request.getBasico() == null && request.getDisenoListo() == null) {
+        if (request.getPersonalizable() == null && request.getBasico() == null && request.getDisenoListo() == null
+                && request.getRemera() == null && request.getTaza() == null) {
             // Compatibilidad para requests legados o pruebas unitarias
             personalizable = true;
-        } else if (!personalizable && !basico && !disenoListo) {
-            throw new IllegalArgumentException("Debe seleccionar al menos una etiqueta para el producto (Personalizable, Básica o Diseño Listo)");
+        } else if (!personalizable && !basico && !disenoListo && !remera && !taza) {
+            throw new IllegalArgumentException("Debe seleccionar al menos una etiqueta para el producto");
         }
 
         Insumo insumo = new Insumo();
@@ -61,6 +64,8 @@ public class InsumoService {
         insumo.setPersonalizable(personalizable);
         insumo.setBasico(basico);
         insumo.setDisenoListo(disenoListo);
+        insumo.setRemera(remera);
+        insumo.setTaza(taza);
         insumo.setPrecio(valorDecimal(request.getPrecio(), 0));
         insumo.setProveedor(normalizarTexto(request.getProveedor()));
         insumo.setFoto(normalizarTexto(request.getFoto()));
@@ -95,10 +100,13 @@ public class InsumoService {
             if (request.getFotosPorColor() != null && !request.getFotosPorColor().isEmpty()) {
                 existente.getFotosPorColor().putAll(request.getFotosPorColor());
             }
-            if (request.getPersonalizable() != null || request.getBasico() != null || request.getDisenoListo() != null) {
+            if (request.getPersonalizable() != null || request.getBasico() != null || request.getDisenoListo() != null
+                    || request.getRemera() != null || request.getTaza() != null) {
                 existente.setPersonalizable(personalizable);
                 existente.setBasico(basico);
                 existente.setDisenoListo(disenoListo);
+                existente.setRemera(remera);
+                existente.setTaza(taza);
             }
             guardado = insumoRepository.save(existente);
         } else {
@@ -122,16 +130,21 @@ public class InsumoService {
         insumo.setUnidad(normalizarTexto(request.getUnidad(), insumo.getUnidad()));
         insumo.setCategoria(normalizarTexto(request.getCategoria(), insumo.getCategoria() != null ? insumo.getCategoria() : "Papelería"));
 
-        if (request.getPersonalizable() != null || request.getBasico() != null || request.getDisenoListo() != null) {
+        if (request.getPersonalizable() != null || request.getBasico() != null || request.getDisenoListo() != null
+                || request.getRemera() != null || request.getTaza() != null) {
             boolean personalizable = Boolean.TRUE.equals(request.getPersonalizable());
             boolean basico = Boolean.TRUE.equals(request.getBasico());
             boolean disenoListo = Boolean.TRUE.equals(request.getDisenoListo());
-            if (!personalizable && !basico && !disenoListo) {
-                throw new IllegalArgumentException("Debe seleccionar al menos una etiqueta para el producto (Personalizable, Básica o Diseño Listo)");
+            boolean remera = request.getRemera() != null ? Boolean.TRUE.equals(request.getRemera()) : insumo.isRemera();
+            boolean taza = request.getTaza() != null ? Boolean.TRUE.equals(request.getTaza()) : insumo.isTaza();
+            if (!personalizable && !basico && !disenoListo && !remera && !taza) {
+                throw new IllegalArgumentException("Debe seleccionar al menos una etiqueta para el producto");
             }
             insumo.setPersonalizable(personalizable);
             insumo.setBasico(basico);
             insumo.setDisenoListo(disenoListo);
+            insumo.setRemera(remera);
+            insumo.setTaza(taza);
         }
 
         insumo.setPrecio(valorDecimal(request.getPrecio(), insumo.getPrecio()));
@@ -149,27 +162,17 @@ public class InsumoService {
 
     public String eliminarInsumo(Integer id) {
         Insumo insumo = obtenerInsumo(id);
-        
+
         // Buscar y eliminar el producto espejo del catálogo público
         Optional<producto> existenteOpt = productoRepository.findByNombreIgnoreCase(insumo.getNombre());
         existenteOpt.ifPresent(productoRepository::delete);
-        
+
         insumoRepository.delete(insumo);
         return "Insumo eliminado correctamente";
     }
 
     /**
      * Mantiene mirrors {@link producto} (catálogo público) a partir del {@link Insumo}.
-     * <p>
-     * {@code publicarEnTienda} es tri-estado a propósito:
-     * <ul>
-     *   <li>{@code true}  → el insumo queda a la venta (si además hay stock).</li>
-     *   <li>{@code false} → el insumo se saca de la tienda.</li>
-     *   <li>{@code null}  → el request no toca la publicación, así que se respeta el
-     *       estado actual. Antes un {@code null} se traducía a {@code false} y cualquier
-     *       guardado parcial (borrar la foto, corregir el proveedor) sacaba el producto
-     *       de la tienda sin avisar.</li>
-     * </ul>
      */
     private void sincronizarProductoPublico(Insumo insumo, Boolean publicarEnTienda) {
         if (insumo == null) {
@@ -194,6 +197,8 @@ public class InsumoService {
         productoPublico.setPersonalizable(insumo.isPersonalizable());
         productoPublico.setBasico(insumo.isBasico());
         productoPublico.setDisenoListo(insumo.isDisenoListo());
+        productoPublico.setRemera(insumo.isRemera());
+        productoPublico.setTaza(insumo.isTaza());
         productoPublico.setDescripcion(armarDescripcionPublica(insumo));
         productoPublico.setFoto(insumo.getFoto() != null ? insumo.getFoto() : "");
         productoPublico.getFotosPorColor().clear();

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MZ Sublimaciones — Panel de gestión</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/admin.css}">
+  <link rel="icon" th:href="@{/img/logo-mz.jpg}" type="image/jpeg">
+</head>
+
+<body>
+
+<div class="app">
+
+  <!-- ============ BARRA LATERAL ============ -->
+  <aside th:replace="~{admin/componentesAdmin/barra-lateral :: barraLateral}"></aside>
+
+  <!-- ============ ÁREA PRINCIPAL ============ -->
+  <div class="main-area">
+
+    <!-- ===== TOPBAR ===== -->
+    <header class="topbar">
+      <div>
+        <h2 id="topbarTitle">Pedidos</h2>
+        <div class="desc" id="topbarDesc">Todos los pedidos del taller, con búsqueda y filtro por estado.</div>
+      </div>
+    </header>
+
+    <main class="content">
+      <section th:replace="~{admin/secciones/pedidos :: seccionPedidos}"></section>
+      <section th:replace="~{admin/secciones/stock :: seccionStock}"></section>
+      <section th:replace="~{admin/secciones/clientes :: seccionClientes}"></section>
+      <section th:replace="~{admin/secciones/pagos :: seccionPagos}"></section>
+      <section th:replace="~{admin/secciones/reportes :: seccionReportes}"></section>
+    </main>
+  </div>
+</div>
+
+<!-- ============ PANELES DE DETALLE Y LIGHTBOX ============ -->
+<th:block th:replace="~{admin/componentesAdmin/paneles-detalle :: panelesDetalle}"></th:block>
+
+<!-- ============ MODALES ADMINISTRATIVOS ============ -->
+<th:block th:replace="~{admin/componentesAdmin/modales-gestion :: modalesGestion}"></th:block>
+
+<script th:src="@{/js/dashboard.js}"></script>
+<script th:src="@{/js/pedidos.js}"></script>
+<script th:src="@{/js/stock.js}"></script>
+<script th:src="@{/js/clientes.js}"></script>
+<script th:src="@{/js/pagos.js}"></script>
+<script th:src="@{/js/reportes.js}"></script>
+
+</body>
+</html>
+

@@ -102,12 +102,13 @@
   </aside>
 </main>
 
-<div th:replace="~{fragments/public-common :: toast}"></div>
+<div th:replace="~{componentes/notificacion-toast :: toast}"></div>
 
 <!-- Fabric.js desde CDN -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
-<script th:src="@{/js/script.js?v=12}"></script>
-<script th:src="@{/js/editor-diseno.js?v=12}"></script>
+<script th:src="@{/js/core/utilidades.js}"></script>
+<script th:src="@{/js/editor-diseno.js}"></script>
 
 </body>
 </html>
+

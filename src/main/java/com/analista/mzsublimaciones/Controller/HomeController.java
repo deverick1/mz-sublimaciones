@@ -9,17 +9,17 @@ public class HomeController {
     // Página principal (Landing)
     @GetMapping("/")
     public String inicio() {
-        return "public/home";
+        return "tienda/inicio";
     }
 
     @GetMapping("/catalogo-personalizado")
     public String catalogoPersonalizado() {
-        return "public/tienda";
+        return "tienda/catalogo";
     }
 
     @GetMapping("/catalogo-general")
     public String catalogoGeneral() {
-        return "public/tienda";
+        return "tienda/catalogo";
     }
 
     @GetMapping("/tienda")
@@ -30,24 +30,24 @@ public class HomeController {
     // Carrito de compras (Paso 3)
     @GetMapping("/carrito")
     public String carrito() {
-        return "public/carrito";
+        return "tienda/carrito";
     }
 
     // Editor online (Paso 2)
     @GetMapping("/editor")
     public String editor() {
-        return "public/editor";
+        return "tienda/editor-diseno";
     }
 
     // Panel de administración
     @GetMapping("/admin")
     public String admin() {
-        return "admin/dashboard";
+        return "admin/panelGestion/panel-gestion";
     }
 
     // Perfil del cliente
     @GetMapping("/perfil")
     public String perfil() {
-        return "public/perfil";
+        return "tienda/mi-perfil";
     }
 }

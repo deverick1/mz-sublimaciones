@@ -43,19 +43,24 @@
     >
 
     <div class="modal-actions">
-      <button class="btn" id="deleteCancelBtn" type="button">
+      <button type="button" class="btn-secondary" id="cancelDeleteBtn">
         Cancelar
       </button>
 
-      <button class="btn btn-danger" id="deleteConfirmBtn" type="button">
-        Eliminar cuenta
+      <button type="button" class="btn-danger" id="confirmDeleteBtn" disabled>
+        Sí, eliminar
       </button>
     </div>
+
+    <p id="deleteMsg" class="msg" role="status"></p>
 
   </div>
 </div>
 
+<script th:src="@{/js/core/utilidades.js}"></script>
+<script th:src="@{/js/core/sesion.js}"></script>
 <script th:src="@{/js/perfil.js}"></script>
 
 </body>
 </html>
+

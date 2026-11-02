@@ -307,6 +307,8 @@
             basico: i.basico,
 
             disenoListo: i.disenoListo,
+            remera: i.remera,
+            taza: i.taza,
 
             publicarEnTienda: toggle.checked
 
@@ -681,6 +683,10 @@
     if (checkBasico) checkBasico.checked = i.basico === true;
 
     if (checkDiseno) checkDiseno.checked = i.disenoListo === true;
+    const checkRemera = document.getElementById('insRemera');
+    const checkTaza = document.getElementById('insTaza');
+    if (checkRemera) checkRemera.checked = i.remera === true;
+    if (checkTaza) checkTaza.checked = i.taza === true;
 
   }
 
@@ -717,6 +723,10 @@
     if (checkBasico) checkBasico.checked = false;
 
     if (checkDiseno) checkDiseno.checked = false;
+    const checkRemera = document.getElementById('insRemera');
+    const checkTaza = document.getElementById('insTaza');
+    if (checkRemera) checkRemera.checked = false;
+    if (checkTaza) checkTaza.checked = false;
 
   }
 
@@ -967,6 +977,8 @@
     const basico = document.getElementById('insBasico')?.checked === true;
 
     const disenoListo = document.getElementById('insDisenoListo')?.checked === true;
+    const remera = document.getElementById('insRemera')?.checked === true;
+    const taza = document.getElementById('insTaza')?.checked === true;
 
     const fotoFile = document.getElementById('insFoto')?.files?.[0] || null;
 
@@ -976,7 +988,7 @@
 
 
 
-    if (!personalizable && !basico && !disenoListo) {
+    if (!personalizable && !basico && !disenoListo && !remera && !taza) {
 
       alert('Debés seleccionar al menos una etiqueta para el producto (Personalizable, Básica o Diseño Listo).');
 
@@ -1024,7 +1036,7 @@
 
 
 
-      const payload = { nombre, cantidad, minimo, unidad, categoria, precio, proveedor, foto, fotosPorColor, publicarEnTienda, personalizable, basico, disenoListo };
+      const payload = { nombre, cantidad, minimo, unidad, categoria, precio, proveedor, foto, fotosPorColor, publicarEnTienda, personalizable, basico, disenoListo, remera, taza };
 
 
 
@@ -1099,6 +1111,11 @@
   window.closeAddInsumoModal = closeAddInsumoModal;
 
 
+
+  const chkRemeraEl = document.getElementById('insRemera');
+  const chkTazaEl = document.getElementById('insTaza');
+  chkRemeraEl?.addEventListener('change', () => { if (chkRemeraEl.checked && chkTazaEl) chkTazaEl.checked = false; });
+  chkTazaEl?.addEventListener('change', () => { if (chkTazaEl.checked && chkRemeraEl) chkRemeraEl.checked = false; });
 
   renderStock();
 
