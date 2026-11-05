@@ -106,6 +106,7 @@
 
   const ESTADO_COLOR = {
     pendiente: '#F4B44A',
+    pendiente_pago: '#9AA6A4',
     produccion: '#F4B44A',
     terminado: '#9AA6A4',
     entregado: '#14B8C4',
@@ -114,6 +115,7 @@
 
   const ESTADO_LABEL = {
     pendiente: 'Pendiente',
+    pendiente_pago: 'Esperando pago',
     produccion: 'En producción',
     terminado: 'Terminado',
     entregado: 'Entregado',

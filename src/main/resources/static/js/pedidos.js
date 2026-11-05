@@ -9,7 +9,7 @@
     const q = pedidosBusqueda.trim().toLowerCase();
     const filtrados = pedidosData.filter(p => {
       const nombreCliente = nombreCompleto(p.cliente).toLowerCase();
-      const matchEstado = pedidosFiltroEstado === 'todos' || p.estado === pedidosFiltroEstado;
+      const matchEstado = pedidosFiltroEstado === 'todos' ? p.estado !== 'pendiente_pago' : p.estado === pedidosFiltroEstado;
       const matchQ = !q || String(p.id).includes(q) || productoLabel(p).toLowerCase().includes(q) || nombreCliente.includes(q);
       return matchEstado && matchQ;
     });
@@ -45,7 +45,7 @@
     if (production) production.textContent = pedidosData.filter(p => p.estado === 'produccion').length;
     if (finished) finished.textContent = pedidosData.filter(p => p.estado === 'terminado').length;
     if (delivered) delivered.textContent = pedidosData.filter(p => p.estado === 'entregado').length;
-    if (badge) badge.textContent = pedidosData.filter(p => !['entregado', 'cancelado'].includes(p.estado)).length;
+    if (badge) badge.textContent = pedidosData.filter(p => !['entregado', 'cancelado', 'pendiente_pago'].includes(p.estado)).length;
   }
 
   document.getElementById('pedidosSearch')?.addEventListener('input', e => {
@@ -221,7 +221,7 @@
       avanzar.style.display = siguiente ? 'inline-flex' : 'none';
     }
     if (cancelar) {
-      cancelar.style.display = ['pendiente', 'produccion'].includes(p.estado) ? 'inline-flex' : 'none';
+      cancelar.style.display = ['pendiente', 'produccion', 'pendiente_pago'].includes(p.estado) ? 'inline-flex' : 'none';
     }
 
     actualizarFotoPedidoUI(p);

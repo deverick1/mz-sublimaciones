@@ -17,7 +17,13 @@
     --clay-soft:rgba(255,107,91,.14);
     --st-pendiente-bg:#FEF3C7;
     --st-pendiente-fg:#92400E;
-    --st-pendiente-solid:#B45309;
+    --st-pendiente-solid:#B45309;
+
+    --st-pendiente-pago-bg:#F3F4F6;
+
+    --st-pendiente-pago-fg:#4B5563;
+
+    --st-pendiente-pago-solid:#6B7280;
     --st-produccion-bg:#DBEAFE;
     --st-produccion-fg:#1D4ED8;
     --st-produccion-solid:#1D4ED8;
@@ -167,7 +173,8 @@
     cursor:pointer;font-weight:600;font-size:12.8px;color:var(--text-dim);white-space:nowrap;
   }
   .pill.active{background:var(--text);color:#fff;border-color:var(--text);}
-  .pill[data-estado="pendiente"].active{background:var(--st-pendiente-solid);border-color:var(--st-pendiente-solid);}
+  .pill[data-estado="pendiente"].active{background:var(--st-pendiente-solid);border-color:var(--st-pendiente-solid);}
+  .pill[data-estado="pendiente_pago"].active{background:var(--st-pendiente-pago-solid);border-color:var(--st-pendiente-pago-solid);}
   .pill[data-estado="produccion"].active{background:var(--st-produccion-solid);border-color:var(--st-produccion-solid);}
   .pill[data-estado="terminado"].active{background:var(--st-terminado-solid);border-color:var(--st-terminado-solid);}
   .pill[data-estado="entregado"].active{background:var(--st-entregado-solid);border-color:var(--st-entregado-solid);}
@@ -197,7 +204,8 @@
 
   .status{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:700;}
   .status::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;}
-  .status.pendiente{background:var(--st-pendiente-bg);color:var(--st-pendiente-fg);}
+  .status.pendiente{background:var(--st-pendiente-bg);color:var(--st-pendiente-fg);}
+  .status.pendiente_pago{background:var(--st-pendiente-pago-bg);color:var(--st-pendiente-pago-fg);}
   .status.produccion{background:var(--st-produccion-bg);color:var(--st-produccion-fg);}
   .status.terminado{background:var(--st-terminado-bg);color:var(--st-terminado-fg);}
   .status.entregado{background:var(--st-entregado-bg);color:var(--st-entregado-fg);}

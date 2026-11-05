@@ -268,13 +268,23 @@ public class CheckoutService {
                 direccion
         );
 
-        // El pedido queda pendiente y sin pagar.
+        // Cancelar pedidos anteriores en estado pendiente_pago del cliente para evitar acumulación
+        if (cliente.getId() > 0) {
+            List<Pedido> pendientesPagoAnteriores = pedidoRepository.findByClienteIdAndEstado(cliente.getId(), "pendiente_pago");
+            for (Pedido anterior : pendientesPagoAnteriores) {
+                disenoService.eliminarDisenosDelPedido(anterior.getId());
+                anterior.setEstado("cancelado");
+                pedidoRepository.save(anterior);
+            }
+        }
+
+        // El pedido queda en pendiente_pago y sin pagar.
         // El stock NO se descuenta en este método.
         Pedido pedido = new Pedido();
         pedido.setCliente(cliente);
         pedido.setCantidad(totalQuantity);
         pedido.setMonto(total.doubleValue());
-        pedido.setEstado("pendiente");
+        pedido.setEstado("pendiente_pago");
         pedido.setPagado(false);
         pedido.setFechaEntrega(null);
         pedido.setEmailContacto(email.isBlank() ? null : email);

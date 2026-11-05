@@ -57,7 +57,7 @@ class PublicCheckoutControllerTest {
 
         CheckoutPedidoResponse pedidoResponse = new CheckoutPedidoResponse(
                 101,
-                "pendiente",
+                "pendiente_pago",
                 1,
                 8500.0
         );
@@ -77,7 +77,7 @@ class PublicCheckoutControllerTest {
         CheckoutPagoResponse body = responseEntity.getBody();
         assertNotNull(body);
         assertEquals(101, body.pedidoId());
-        assertEquals("pendiente", body.estado());
+        assertEquals("pendiente_pago", body.estado());
         assertEquals(8500.0, body.total());
         assertEquals("https://www.mercadopago.com.ar/checkout/v1/redirect?pref_id=999", body.initPoint());
 

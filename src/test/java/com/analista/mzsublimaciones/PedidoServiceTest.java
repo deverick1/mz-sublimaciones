@@ -161,6 +161,46 @@ class PedidoServiceTest {
         verify(pedidoRepository, never()).save(any(Pedido.class));
     }
 
+    @Test
+    void confirmarPagoMercadoPagoAceptaPendientePagoYDescuentaStock() {
+        Pedido pedido = pedidoPendiente();
+        pedido.setEstado("pendiente_pago");
+        pedido.setFormaEntrega("retiro");
+        pedido.setMercadoPagoOrderId("order-mp-42");
+        pedido.setMonto(15000.0);
+
+        producto taza = productoConStock(7, 10);
+        when(pedidoRepository.findByIdForUpdate(42)).thenReturn(Optional.of(pedido));
+        when(productoRepository.findByIdForUpdate(7)).thenReturn(Optional.of(taza));
+        when(pedidoRepository.save(any(Pedido.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Pedido confirmado = pedidoService.confirmarPagoMercadoPago(
+                42,
+                "order-mp-42",
+                java.math.BigDecimal.valueOf(15000.0)
+        );
+
+        assertEquals("produccion", confirmado.getEstado());
+        assertEquals(true, confirmado.isPagado());
+        assertEquals(7, taza.getStock());
+        verify(productoRepository).save(taza);
+    }
+
+    @Test
+    void cancelarPedidoEnPendientePagoNoModificaStock() {
+        Pedido pedido = pedidoPendiente();
+        pedido.setEstado("pendiente_pago");
+        when(pedidoRepository.findByIdForUpdate(42)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.save(any(Pedido.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Pedido cancelado = pedidoService.cancelar(42);
+
+        assertEquals("cancelado", cancelado.getEstado());
+        verify(disenoService).eliminarDisenosDelPedido(42);
+        verify(productoRepository, never()).findByIdForUpdate(7);
+        verify(productoRepository, never()).save(any(producto.class));
+    }
+
     private Pedido pedidoPendiente() {
         Pedido pedido = new Pedido();
         pedido.setId(42);

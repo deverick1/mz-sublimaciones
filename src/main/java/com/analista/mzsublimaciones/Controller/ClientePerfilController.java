@@ -160,7 +160,7 @@ public class ClientePerfilController {
         Cliente cliente = obtenerOCrearCliente(usuario);
 
         List<Pedido> pedidos =
-                pedidoRepository.findByClienteId(cliente.getId());
+                pedidoRepository.findByClienteIdAndEstadoNot(cliente.getId(), "pendiente_pago");
 
         return ResponseEntity.ok(pedidos);
     }
@@ -320,7 +320,7 @@ public class ClientePerfilController {
         if (cliente != null) {
 
             List<Pedido> pedidos =
-                    pedidoRepository.findByClienteId(cliente.getId());
+                    pedidoRepository.findByClienteIdAndEstadoNot(cliente.getId(), "pendiente_pago");
 
             for (Pedido pedido : pedidos) {
                 pedido.setCliente(null);

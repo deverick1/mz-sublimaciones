@@ -73,10 +73,10 @@ public Pedido confirmarPagoMercadoPago(
         );
     }
 
-    if (!"pendiente".equals(pedido.getEstado())) {
+    if (!"pendiente_pago".equals(pedido.getEstado()) && !"pendiente".equals(pedido.getEstado())) {
         throw error(
                 HttpStatus.CONFLICT,
-                "El pedido no está pendiente y no puede confirmarse."
+                "El pedido no está pendiente de pago y no puede confirmarse."
         );
     }
 
@@ -202,7 +202,7 @@ public Pedido confirmarPagoMercadoPago(
         Pedido pedido = obtenerPedidoBloqueado(pedidoId);
         String estado = pedido.getEstado();
 
-        if ("pendiente".equals(estado)) {
+        if ("pendiente".equals(estado) || "pendiente_pago".equals(estado)) {
             disenoService.eliminarDisenosDelPedido(pedidoId);
             pedido.setEstado("cancelado");
             return pedidoRepository.save(pedido);
@@ -282,7 +282,7 @@ public Pedido confirmarPagoMercadoPago(
     ) {
         Pedido pedido = obtenerPedidoBloqueado(pedidoId);
 
-        if (!"pendiente".equals(pedido.getEstado())) {
+        if (!"pendiente".equals(pedido.getEstado()) && !"pendiente_pago".equals(pedido.getEstado())) {
             if (cambiaronDatosComerciales(pedido, datos, cliente, insumo)) {
                 throw error(
                         HttpStatus.CONFLICT,

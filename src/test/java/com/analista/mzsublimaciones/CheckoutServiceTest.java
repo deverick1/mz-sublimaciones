@@ -80,7 +80,7 @@ class CheckoutServiceTest {
         CheckoutPedidoResponse response = checkoutService.registrarPedido(request);
 
         assertEquals(42, response.pedidoId());
-        assertEquals("pendiente", response.estado());
+        assertEquals("pendiente_pago", response.estado());
         assertEquals(1, response.cantidadItems());
         assertEquals(15000.0, response.total());
 
@@ -88,7 +88,7 @@ class CheckoutServiceTest {
         verify(pedidoRepository).save(captor.capture());
         Pedido pedido = captor.getValue();
         assertEquals(3, pedido.getCantidad());
-        assertEquals("pendiente", pedido.getEstado());
+        assertEquals("pendiente_pago", pedido.getEstado());
         assertEquals(1, pedido.getItems().size());
         PedidoItem item = pedido.getItems().get(0);
         assertEquals(7, item.getProductoId());
@@ -175,6 +175,38 @@ class CheckoutServiceTest {
         PedidoItem item = captor.getValue().getItems().get(0);
         assertEquals("XL", item.getTalle());
         assertEquals("NEGRO", item.getColor());
+    }
+
+    @Test
+    void cancelaPedidosPreviosEnPendientePagoAlIniciarNuevoPedido() {
+        Cliente clienteExistente = new Cliente();
+        clienteExistente.setId(10);
+        clienteExistente.setEmail("cliente@example.com");
+        when(clienteRepository.findByEmailIgnoreCase("cliente@example.com"))
+                .thenReturn(Optional.of(clienteExistente));
+
+        Pedido pedidoAbandonado = new Pedido();
+        pedidoAbandonado.setId(99);
+        pedidoAbandonado.setEstado("pendiente_pago");
+
+        when(pedidoRepository.findByClienteIdAndEstado(10, "pendiente_pago"))
+                .thenReturn(List.of(pedidoAbandonado));
+
+        CheckoutPedidoRequest request = new CheckoutPedidoRequest(
+                "Ana Pérez",
+                "3624000000",
+                "cliente@example.com",
+                "retiro",
+                "",
+                "",
+                List.of(new CheckoutPedidoRequest.Item(7, 1, ""))
+        );
+
+        checkoutService.registrarPedido(request);
+
+        verify(disenoService).eliminarDisenosDelPedido(99);
+        assertEquals("cancelado", pedidoAbandonado.getEstado());
+        verify(pedidoRepository).save(pedidoAbandonado);
     }
 
     private producto productoPublicado() {

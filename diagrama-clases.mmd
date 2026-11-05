@@ -1,0 +1,477 @@
+classDiagram
+    %% ==========================================
+    %% MODELO DE DOMINIO / ENTIDADES
+    %% ==========================================
+    class Rol {
+        <<enumeration>>
+        ADMIN
+        CLIENTE
+    }
+
+    class Usuario {
+        <<Entity>>
+        -Long id
+        -String email
+        -String password
+        -String nombre
+        -Rol rol
+        -boolean activo
+        +getId() Long
+        +getEmail() String
+        +getPassword() String
+        +getNombre() String
+        +getRol() Rol
+        +isActivo() boolean
+    }
+
+    class Cliente {
+        <<Entity>>
+        -int id
+        -String nombre
+        -String apellido
+        -String telefono
+        -String direccion
+        -String email
+        -LocalDate fechaAlta
+        +getId() int
+        +getNombre() String
+        +getApellido() String
+        +getEmail() String
+    }
+
+    class Producto {
+        <<Entity>>
+        -int id
+        -int stock
+        -String nombre
+        -double precio
+        -String categoria
+        -boolean personalizable
+        -boolean basico
+        -boolean disenoListo
+        -boolean remera
+        -boolean taza
+        -String descripcion
+        -String foto
+        -boolean publicado
+        -LocalDateTime fechaCreacion
+    }
+
+    class Insumo {
+        <<Entity>>
+        -int id
+        -String nombre
+        -int cantidad
+        -int minimo
+        -String unidad
+        -String categoria
+        -boolean personalizable
+        -boolean basico
+        -boolean disenoListo
+        -boolean remera
+        -boolean taza
+        -double precio
+        -String proveedor
+        -String foto
+    }
+
+    class Pedido {
+        <<Entity>>
+        -int id
+        -Cliente cliente
+        -Insumo producto
+        -String detalle
+        -int cantidad
+        -LocalDate fechaEntrega
+        -double monto
+        -String estado
+        -LocalDateTime fechaInicioProduccion
+        -boolean pagado
+        -String fotoDiseno
+        -String emailContacto
+        -String formaEntrega
+        -String direccionEntrega
+        -String notas
+        -String mercadoPagoOrderId
+        +isPagado() boolean
+    }
+
+    class PedidoItem {
+        <<Entity>>
+        -int id
+        -Pedido pedido
+        -int productoId
+        -String nombreProducto
+        -double precioUnitario
+        -int cantidad
+        -String talle
+        -String color
+        -String notas
+    }
+
+    class PedidoItemDiseno {
+        <<Entity>>
+        -int id
+        -PedidoItem pedidoItem
+        -int numeroUnidad
+        -String nombreArchivo
+        -String tipoContenido
+        -boolean disponible
+        -String claveAlmacenamiento
+        -String notas
+        -LocalDateTime fechaExpiracion
+    }
+
+    class Pago {
+        <<Entity>>
+        -int id
+        -Cliente cliente
+        -Pedido pedido
+        -double monto
+        -String metodo
+        -LocalDate fecha
+        +getId() int
+        +getMonto() double
+        +getMetodo() String
+    }
+
+    %% ==========================================
+    %% REPOSITORIOS (SPRING DATA JPA)
+    %% ==========================================
+    class UsuarioRepository {
+        <<interface>>
+        +findByEmail(String email)
+        +existsByEmail(String email)
+    }
+
+    class ClienteRepository {
+        <<interface>>
+        +findByEmailIgnoreCase(String email)
+        +findFirstByTelefonoOrderByIdAsc(String telefono)
+    }
+
+    class ProductoRepository {
+        <<interface>>
+        +findByPublicadoTrueAndStockGreaterThan(int stock)
+        +findByNombreIgnoreCase(String nombre)
+        +findByIdForUpdate(int id)
+    }
+
+    class InsumoRepository {
+        <<interface>>
+        +findByNombreIgnoreCase(String nombre)
+    }
+
+    class PedidoRepository {
+        <<interface>>
+        +findByClienteId(int clienteId)
+        +findByIdForUpdate(int id)
+        +findAllForUpdate()
+        +findByFechaInicioProduccionBeforeWithLegacyDesign(LocalDateTime limite)
+    }
+
+    class PedidoItemDisenoRepository {
+        <<interface>>
+        +findByFechaExpiracionLessThanEqualAndClaveAlmacenamientoIsNotNull(LocalDateTime fecha)
+        +findByPedidoId(int pedidoId)
+    }
+
+    class PagoRepository {
+        <<interface>>
+        +findByClienteId(int clienteId)
+        +findByPedidoId(int pedidoId)
+    }
+
+    %% ==========================================
+    %% SERVICIOS DE NEGOCIO
+    %% ==========================================
+    class AuthService {
+        <<Service>>
+        -UsuarioRepository usuarioRepository
+        -ClienteRepository clienteRepository
+        -PasswordEncoder passwordEncoder
+        -JwtService jwtService
+        +registrar(RegistroRequest req)
+        +login(LoginRequest req)
+    }
+
+    class CheckoutService {
+        <<Service>>
+        -ClienteRepository clienteRepository
+        -PedidoRepository pedidoRepository
+        -ProductoRepository productoRepository
+        -DisenoService disenoService
+        +crearPedido(CheckoutPedidoRequest request)
+    }
+
+    class PedidoService {
+        <<Service>>
+        -PedidoRepository pedidoRepository
+        -ProductoRepository productoRepository
+        -PagoRepository pagoRepository
+        -DisenoService disenoService
+        +confirmarPagoMercadoPago(int pedidoId, String orderId, BigDecimal importe)
+        +confirmar(int pedidoId)
+        +cancelar(int pedidoId)
+        +terminar(int pedidoId)
+        +entregar(int pedidoId)
+        +eliminar(int pedidoId)
+    }
+
+    class InsumoService {
+        <<Service>>
+        -InsumoRepository insumoRepository
+        -ProductoRepository productoRepository
+        +listarInsumos()
+        +obtenerInsumo(Integer id)
+        +guardarInsumo(InsumoRequest request)
+        +actualizarInsumo(Integer id, InsumoRequest request)
+        +eliminarInsumo(Integer id)
+    }
+
+    class DisenoService {
+        <<Service>>
+        -PedidoItemDisenoRepository disenoRepository
+        -PedidoRepository pedidoRepository
+        -DisenoStorage storage
+        +validarArchivos(List archivos)
+        +guardarDiseno(PedidoItemDiseno diseno, ArchivoValidado archivo)
+        +eliminarDisenosVencidos(LocalDateTime ahora)
+        +eliminarDisenosDelPedido(int pedidoId)
+    }
+
+    class DisenoStorage {
+        <<interface>>
+        +guardar(byte[] contenido, String extension)
+        +leer(String clave)
+        +eliminar(String clave)
+    }
+
+    class LocalDisenoStorage {
+        <<Component>>
+        -Path directorio
+        +guardar(byte[] contenido, String extension)
+        +leer(String clave)
+        +eliminar(String clave)
+    }
+
+    class DisenoCleanupJob {
+        <<Component>>
+        -DisenoService disenoService
+        +eliminarDisenosVencidos()
+    }
+
+    class MercadoPagoService {
+        <<Service>>
+        -PedidoRepository pedidoRepository
+        -String accessToken
+        +crearOrden(int pedidoId, String email, double total)
+        +consultarOrden(String orderId)
+    }
+
+    class JwtService {
+        <<Service>>
+        -String secretKey
+        -long expirationMs
+        +generarToken(Usuario usuario)
+        +extraerEmail(String token)
+        +extraerRol(String token)
+        +esTokenValido(String token, String email)
+    }
+
+    %% ==========================================
+    %% DTOs Y RECORDS
+    %% ==========================================
+    class LoginRequest {
+        <<record>>
+        +String email
+        +String password
+    }
+
+    class RegistroRequest {
+        <<record>>
+        +String nombre
+        +String email
+        +String password
+    }
+
+    class AuthResponse {
+        <<record>>
+        +String token
+        +String nombre
+        +String rol
+    }
+
+    class CheckoutPedidoRequest {
+        <<record>>
+        +String nombre
+        +String telefono
+        +String email
+        +String formaEntrega
+        +String direccionEntrega
+        +String notas
+    }
+
+    class CheckoutPedidoResponse {
+        <<record>>
+        +int pedidoId
+        +String estado
+        +int cantidadItems
+        +double total
+    }
+
+    class CheckoutPagoResponse {
+        <<record>>
+        +int pedidoId
+        +String estado
+        +int cantidadItems
+        +double total
+        +String initPoint
+    }
+
+    class InsumoRequest {
+        <<DTO>>
+        +String nombre
+        +Integer cantidad
+        +Integer minimo
+        +String unidad
+        +String categoria
+        +Double precio
+        +String proveedor
+        +Boolean publicarEnTienda
+    }
+
+    %% ==========================================
+    %% CONTROLADORES
+    %% ==========================================
+    class AuthController {
+        <<Controller>>
+        -AuthService authService
+        +registro(RegistroRequest req)
+        +login(LoginRequest req)
+    }
+
+    class ClientePerfilController {
+        <<Controller>>
+        -UsuarioRepository usuarioRepository
+        -ClienteRepository clienteRepository
+        -PedidoRepository pedidoRepository
+        +obtenerDatos(Authentication auth)
+        +actualizarDatos(Cliente datos)
+        +obtenerPedidos(Authentication auth)
+        +cambiarPassword(CambiarPasswordRequest req)
+        +eliminarCuenta(Authentication auth)
+    }
+
+    class PedidoController {
+        <<Controller>>
+        -PedidoService pedidoService
+        -PedidoRepository pedidoRepository
+        +listarPedidos()
+        +obtenerPedido(Integer id)
+        +confirmarPedido(Integer id)
+        +cancelarPedido(Integer id)
+        +terminarPedido(Integer id)
+        +entregarPedido(Integer id)
+    }
+
+    class PublicCheckoutController {
+        <<Controller>>
+        -CheckoutService checkoutService
+        -MercadoPagoService mercadoPagoService
+        +crearPedido(CheckoutPedidoRequest request)
+        +iniciarPagoMercadoPago(CheckoutPedidoRequest request)
+    }
+
+    class InsumoController {
+        <<Controller>>
+        -InsumoService insumoService
+        +listarInsumos()
+        +obtenerInsumo(Integer id)
+        +guardarInsumo(InsumoRequest request)
+        +actualizarInsumo(Integer id, InsumoRequest request)
+        +eliminarInsumo(Integer id)
+    }
+
+    class PagoController {
+        <<Controller>>
+        -PagoRepository pagoRepository
+        +listarPagos()
+        +obtenerPago(Integer id)
+        +guardarPago(Pago pago)
+        +eliminarPago(Integer id)
+    }
+
+    class DisenoUploadController {
+        <<Controller>>
+        -DisenoStorage storage
+        +uploadDiseno(MultipartFile file)
+        +obtenerDiseno(String clave)
+    }
+
+    class MercadoPagoWebhookController {
+        <<Controller>>
+        -PedidoService pedidoService
+        -MercadoPagoService mercadoPagoService
+        +recibirNotificacion(Map payload)
+    }
+
+    %% ==========================================
+    %% RELACIONES
+    %% ==========================================
+    Usuario --> Rol : rol
+    Usuario ..> Cliente : vinculado_por_email
+
+    Cliente "0..1" <-- "0..*" Pedido : cliente
+    Insumo "0..1" <-- "0..*" Pedido : insumo_base
+
+    Pedido "1" *-- "0..*" PedidoItem : items
+    PedidoItem "1" *-- "0..*" PedidoItemDiseno : disenos
+    PedidoItem ..> Producto : referencia_productoId
+
+    Cliente "0..1" <-- "0..*" Pago : registra_pago_de
+    Pedido "0..1" <-- "0..*" Pago : abona_pedido
+
+    LocalDisenoStorage ..|> DisenoStorage : implementa
+    DisenoCleanupJob --> DisenoService : ejecuta_limpieza
+    DisenoService --> DisenoStorage : almacenamiento_fisico
+    DisenoService --> PedidoItemDisenoRepository : persiste_metadatos
+
+    CheckoutService --> ClienteRepository : busca_o_crea_cliente
+    CheckoutService --> PedidoRepository : guarda_pedido
+    CheckoutService --> ProductoRepository : valida_stock_precios
+    CheckoutService --> DisenoService : registra_disenos
+    CheckoutService ..> CheckoutPedidoRequest : recibe
+    CheckoutService ..> CheckoutPedidoResponse : retorna
+
+    PedidoService --> PedidoRepository : bloquea_y_guarda
+    PedidoService --> ProductoRepository : descuenta_stock
+    PedidoService --> PagoRepository : desvincula_pagos
+    PedidoService --> DisenoService : elimina_disenos
+
+    InsumoService --> InsumoRepository : administra_insumos
+    InsumoService --> ProductoRepository : sincroniza_catalogo_publico
+    InsumoService ..> InsumoRequest : recibe
+
+    MercadoPagoService --> PedidoRepository : asocia_order_id
+
+    AuthService --> UsuarioRepository : administra_usuarios
+    AuthService --> ClienteRepository : crea_cliente_inicial
+    AuthService --> JwtService : genera_tokens
+    AuthService ..> RegistroRequest : procesa
+    AuthService ..> LoginRequest : procesa
+    AuthService ..> AuthResponse : emite
+
+    AuthController --> AuthService : delega_autenticacion
+    PublicCheckoutController --> CheckoutService : delega_pedido
+    PublicCheckoutController --> MercadoPagoService : genera_link_pago
+    PedidoController --> PedidoService : orquesta_estados
+    InsumoController --> InsumoService : delega_crud
+    PagoController --> PagoRepository : acceso_pagos
+    DisenoUploadController --> DisenoStorage : guarda_descarga_archivos
+    MercadoPagoWebhookController --> PedidoService : confirma_pago
+    MercadoPagoWebhookController --> MercadoPagoService : consulta_orden
+    ClientePerfilController --> UsuarioRepository : gestiona_cuenta
+    ClientePerfilController --> ClienteRepository : perfil_cliente
+    ClientePerfilController --> PedidoRepository : historial_pedidos
+
