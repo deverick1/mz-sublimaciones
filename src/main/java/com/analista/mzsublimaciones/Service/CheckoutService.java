@@ -284,6 +284,8 @@ public class CheckoutService {
         pedido.setCliente(cliente);
         pedido.setCantidad(totalQuantity);
         pedido.setMonto(total.doubleValue());
+        pedido.setSaldoRestante(total.doubleValue());
+        pedido.setEstadoFinanciero(Pedido.FINANCIERO_PENDIENTE);
         pedido.setEstado("pendiente_pago");
         pedido.setPagado(false);
         pedido.setFechaEntrega(null);

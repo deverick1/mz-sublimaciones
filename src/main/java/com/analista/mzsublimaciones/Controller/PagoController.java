@@ -1,12 +1,15 @@
 package com.analista.mzsublimaciones.Controller;
 
+import com.analista.mzsublimaciones.Dto.RegistrarPagoRequest;
 import com.analista.mzsublimaciones.Model.Pago;
-import com.analista.mzsublimaciones.Repository.PagoRepository;
+import com.analista.mzsublimaciones.Service.PagoService;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @RestController
@@ -14,52 +17,55 @@ import java.util.Optional;
 @CrossOrigin(origins = "*")
 public class PagoController {
 
-    @Autowired
-    private PagoRepository pagoRepository;
+    private final PagoService pagoService;
+
+    public PagoController(PagoService pagoService) {
+        this.pagoService = pagoService;
+    }
 
     // Listar todos los pagos
     @GetMapping
     public List<Pago> listarPagos() {
-        return pagoRepository.findAll();
+        return pagoService.listarPagos();
     }
 
     // Obtener un pago por ID
     @GetMapping("/{id}")
     public Optional<Pago> obtenerPago(@PathVariable Integer id) {
-        return pagoRepository.findById(id);
+        return pagoService.obtenerPago(id);
     }
 
-    // Crear un pago
+    // Listar pagos por pedido
+    @GetMapping("/pedido/{pedidoId}")
+    public List<Pago> listarPagosPorPedido(@PathVariable Integer pedidoId) {
+        return pagoService.listarPagosPorPedido(pedidoId);
+    }
+
+    // Crear / registrar un pago
     @PostMapping
-    public Pago guardarPago(@RequestBody Pago pago) {
-        return pagoRepository.save(pago);
-    }
-
-    // Actualizar un pago
-    @PutMapping("/{id}")
-    public Pago actualizarPago(
-            @PathVariable Integer id,
-            @RequestBody Pago pagoActualizado) {
-
-        Pago pago = pagoRepository.findById(id)
-                .orElseThrow(() ->
-                        new RuntimeException("Pago no encontrado"));
-
-        // Acá agregaremos los campos cuando revisemos Pago.java
-
-        return pagoRepository.save(pago);
+    public Pago guardarPago(@RequestBody RegistrarPagoRequest request) {
+        return pagoService.registrarPago(request);
     }
 
     // Eliminar un pago
     @DeleteMapping("/{id}")
     public String eliminarPago(@PathVariable Integer id) {
-
-        Pago pago = pagoRepository.findById(id)
-                .orElseThrow(() ->
-                        new RuntimeException("Pago no encontrado"));
-
-        pagoRepository.delete(pago);
-
+        pagoService.eliminarPago(id);
         return "Pago eliminado correctamente";
+    }
+
+    // Vaciar pagos
+    @DeleteMapping
+    public String vaciarPagos() {
+        pagoService.vaciarPagos();
+        return "Todos los pagos fueron eliminados";
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<Map<String, String>> manejarErrorDePago(ResponseStatusException exception) {
+        return ResponseEntity.status(exception.getStatusCode())
+                .body(Map.of("error", exception.getReason() == null
+                        ? "No se pudo procesar el pago."
+                        : exception.getReason()));
     }
 }

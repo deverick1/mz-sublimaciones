@@ -102,10 +102,11 @@ sequenceDiagram
 - [x] Crear DTO [`RegistrarPagoRequest.java`](file:///C:/Users/Alexis/Desktop/MZ%20Sublimaciones/src/main/java/com/analista/mzsublimaciones/Dto/RegistrarPagoRequest.java).
 - [x] Crear migración SQL `V2__fin01_pagos_y_saldos.sql`.
 
-### Componente 2: Servicio de Negocio y Reglas ATDD (Backend)
-- [ ] Crear `PagoService.java` con lógica transaccional, bloqueo pesimista y validación de reglas CA-02, CA-03, CA-04, RN-01 a RN-04.
-- [ ] Modificar `PagoController.java` para delegar en `PagoService` y soportar endpoints complementarios.
-- [ ] Adaptar `PedidoController.java`, `PedidoService.java` y `CheckoutService.java` para inicializar y mantener `saldoRestante` y `estadoFinanciero`.
+### Componente 2: Servicio de Negocio y Reglas ATDD (Backend) [COMPLETADO]
+- [x] Crear `PagoService.java` con lógica transaccional, bloqueo pesimista y validación de reglas CA-02, CA-03, CA-04, RN-01 a RN-04.
+- [x] Modificar `PagoController.java` para delegar en `PagoService` y soportar endpoints complementarios.
+- [x] Adaptar `PedidoController.java`, `PedidoService.java` y `CheckoutService.java` para inicializar y mantener `saldoRestante` y `estadoFinanciero`.
+- [x] Crear e integrar suites de pruebas unitarias y de integración `PagoServiceTest.java` y `PagoControllerTest.java`.
 
 ### Componente 3: Interfaz de Usuario en Panel de Gestión (Frontend)
 - [ ] Actualizar `pagos.html` con campos obligatorios, resumen contable y selector de canal/referencia.

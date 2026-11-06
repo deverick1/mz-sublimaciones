@@ -103,6 +103,19 @@ public class PedidoController {
         vincularClienteYProducto(pedido);
         pedido.setEstado("pendiente");
         pedido.setFotoDiseno(null);
+        if (pedido.isPagado()) {
+            pedido.setSaldoRestante(0.0);
+            pedido.setEstadoFinanciero(Pedido.FINANCIERO_PAGADO);
+        } else {
+            if (pedido.getSaldoRestante() <= 0.0 && pedido.getMonto() > 0) {
+                pedido.setSaldoRestante(pedido.getMonto());
+            }
+            if (pedido.getSaldoRestante() < pedido.getMonto()) {
+                pedido.setEstadoFinanciero(Pedido.FINANCIERO_SENIADO);
+            } else {
+                pedido.setEstadoFinanciero(Pedido.FINANCIERO_PENDIENTE);
+            }
+        }
         return pedidoRepository.save(pedido);
     }
 

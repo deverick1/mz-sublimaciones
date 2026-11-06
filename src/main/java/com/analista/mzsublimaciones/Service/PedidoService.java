@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.time.LocalDateTime;
@@ -133,6 +134,8 @@ public Pedido confirmarPagoMercadoPago(
     }
 
     pedido.setPagado(true);
+    pedido.setSaldoRestante(0.0);
+    pedido.setEstadoFinanciero(Pedido.FINANCIERO_PAGADO);
     iniciarProduccion(pedido);
 
     return pedidoRepository.save(pedido);
@@ -310,6 +313,24 @@ public Pedido confirmarPagoMercadoPago(
             }
         } else {
             pedido.setPagado(datos.isPagado());
+        }
+
+        if (pedido.isPagado()) {
+            pedido.setSaldoRestante(0.0);
+            pedido.setEstadoFinanciero(Pedido.FINANCIERO_PAGADO);
+        } else {
+            List<Pago> pagos = pagoRepository.findByPedidoId(pedidoId);
+            double totalPagado = pagos.stream().mapToDouble(Pago::getMonto).sum();
+            double nuevoSaldo = Math.max(0.0, pedido.getMonto() - totalPagado);
+            pedido.setSaldoRestante(nuevoSaldo);
+            if (nuevoSaldo == 0.0 && pedido.getMonto() > 0) {
+                pedido.setEstadoFinanciero(Pedido.FINANCIERO_PAGADO);
+                pedido.setPagado(true);
+            } else if (totalPagado > 0) {
+                pedido.setEstadoFinanciero(Pedido.FINANCIERO_SENIADO);
+            } else {
+                pedido.setEstadoFinanciero(Pedido.FINANCIERO_PENDIENTE);
+            }
         }
 
         return pedidoRepository.save(pedido);
