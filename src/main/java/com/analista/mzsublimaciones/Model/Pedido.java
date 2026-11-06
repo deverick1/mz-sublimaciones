@@ -26,6 +26,10 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class Pedido {
 
+    public static final String FINANCIERO_PENDIENTE = "Pendiente de pago";
+    public static final String FINANCIERO_SENIADO = "Señado";
+    public static final String FINANCIERO_PAGADO = "Pagado";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private int id;
@@ -51,6 +55,12 @@ public class Pedido {
     private LocalDate fechaEntrega;
 
     private double monto;
+
+    @Column(name = "saldo_restante")
+    private Double saldoRestante;
+
+    @Column(name = "estado_financiero", length = 40)
+    private String estadoFinanciero;
 
     // pendiente | produccion | terminado | entregado
     private String estado;
@@ -90,5 +100,31 @@ public class Pedido {
         this.fotoDiseno = fotoDiseno;
     }
     @Column(name = "mercado_pago_order_id", unique = true, length = 100)
-private String mercadoPagoOrderId;
+    private String mercadoPagoOrderId;
+
+    public double getSaldoRestante() {
+        if (saldoRestante == null) {
+            return pagado ? 0.0 : monto;
+        }
+        return saldoRestante;
+    }
+
+    public String getEstadoFinanciero() {
+        if (estadoFinanciero == null || estadoFinanciero.isBlank()) {
+            if (pagado || (Double.compare(getSaldoRestante(), 0.0) <= 0 && monto > 0)) {
+                return FINANCIERO_PAGADO;
+            }
+            if (Double.compare(getSaldoRestante(), monto) < 0 && getSaldoRestante() > 0) {
+                return FINANCIERO_SENIADO;
+            }
+            return FINANCIERO_PENDIENTE;
+        }
+        return estadoFinanciero;
+    }
+
+    public boolean isHabilitadoParaProduccion() {
+        return pagado
+                || FINANCIERO_SENIADO.equalsIgnoreCase(getEstadoFinanciero())
+                || FINANCIERO_PAGADO.equalsIgnoreCase(getEstadoFinanciero());
+    }
 }

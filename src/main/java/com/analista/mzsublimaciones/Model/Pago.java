@@ -1,10 +1,12 @@
 package com.analista.mzsublimaciones.Model;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.Lob;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
@@ -37,5 +39,15 @@ public class Pago {
 
     private String metodo;
 
+    @Column(name = "canal_recepcion", length = 40)
+    private String canalRecepcion;
+
+    @Column(name = "referencia_comprobante", length = 120)
+    private String referenciaComprobante;
+
     private LocalDate fecha;
+
+    @Lob
+    @Column(columnDefinition = "LONGTEXT")
+    private String comprobante;
 }
