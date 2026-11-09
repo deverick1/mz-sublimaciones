@@ -108,15 +108,15 @@ sequenceDiagram
 - [x] Adaptar `PedidoController.java`, `PedidoService.java` y `CheckoutService.java` para inicializar y mantener `saldoRestante` y `estadoFinanciero`.
 - [x] Crear e integrar suites de pruebas unitarias y de integración `PagoServiceTest.java` y `PagoControllerTest.java`.
 
-### Componente 3: Interfaz de Usuario en Panel de Gestión (Frontend)
-- [ ] Actualizar `pagos.html` con campos obligatorios, resumen contable y selector de canal/referencia.
-- [ ] Actualizar `paneles-detalle.html` y `pedidos.js` para incluir botón "Registrar pago" y mostrar saldo/estado financiero.
-- [ ] Actualizar `pagos.js`, `clientes.js` y `admin.css`.
+### Componente 3: Interfaz de Usuario en Panel de Gestión (Frontend) [COMPLETADO]
+- [x] Actualizar `pagos.html` con campos obligatorios, resumen contable y selector de canal/referencia.
+- [x] Actualizar `paneles-detalle.html` y `pedidos.js` para incluir botón "Registrar pago" y mostrar saldo/estado financiero.
+- [x] Actualizar `pagos.js`, `clientes.js` y `admin.css`.
 
-### Componente 4: Verificación y Documentación
-- [ ] Crear pruebas automatizadas `PagoServiceTest.java` y `PagoControllerTest.java`.
-- [ ] Ejecutar suite completa `mvn test`.
-- [ ] Generar walkthrough final `docs/WALKTHROUGH-FIN-01-formulario-registro-pagos.md`.
+### Componente 4: Verificación y Documentación [COMPLETADO]
+- [x] Crear pruebas automatizadas `PagoServiceTest.java` y `PagoControllerTest.java`.
+- [x] Ejecutar suite completa `mvn test` (62 tests en verde).
+- [x] Generar walkthrough final `docs/WALKTHROUGH-FIN-01-formulario-registro-pagos.md`.
 
 ---
 
