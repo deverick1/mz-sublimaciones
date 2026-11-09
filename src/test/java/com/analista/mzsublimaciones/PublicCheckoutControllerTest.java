@@ -84,5 +84,90 @@ class PublicCheckoutControllerTest {
         verify(checkoutService).registrarPedido(request);
         verify(mercadoPagoService).crearOrder(101, 8500.0, "lucia@example.com");
     }
+
+    @Test
+    @DisplayName("[WEB-04] Transferencia bancaria no invoca Mercado Pago y retorna instrucciones con CBU")
+    void crearPedidoPorTransferenciaBancariaNoLlamaMercadoPagoYDevuelveInstrucciones() {
+        CheckoutPedidoRequest request = new CheckoutPedidoRequest(
+                "Carlos Gómez",
+                "3624112233",
+                "carlos@example.com",
+                "retiro",
+                "",
+                "Pasa por el taller",
+                "transferencia",
+                "total",
+                List.of(new CheckoutPedidoRequest.Item(2, 2, "M", "Negro", "", List.of()))
+        );
+
+        CheckoutPedidoResponse pedidoResponse = new CheckoutPedidoResponse(
+                202,
+                "pendiente",
+                1,
+                12000.0
+        );
+
+        when(checkoutService.registrarPedido(any(CheckoutPedidoRequest.class)))
+                .thenReturn(pedidoResponse);
+
+        ResponseEntity<CheckoutPagoResponse> responseEntity = controller.crearPedido(request);
+
+        assertEquals(HttpStatus.CREATED, responseEntity.getStatusCode());
+        CheckoutPagoResponse body = responseEntity.getBody();
+        assertNotNull(body);
+        assertEquals(202, body.pedidoId());
+        assertEquals("pendiente", body.estado());
+        assertEquals("transferencia", body.metodoPago());
+        assertEquals(null, body.initPoint());
+        assertNotNull(body.instruccionesTransferencia());
+        org.junit.jupiter.api.Assertions.assertTrue(body.instruccionesTransferencia().contains("CBU"));
+        org.junit.jupiter.api.Assertions.assertTrue(body.instruccionesTransferencia().contains("MZ.SUBLIMACIONES.MP"));
+
+        verify(checkoutService).registrarPedido(request);
+        org.mockito.Mockito.verifyNoInteractions(mercadoPagoService);
+    }
+
+    @Test
+    @DisplayName("[WEB-04] Cobro con seña en Mercado Pago cobra exactamente el 50%")
+    void crearPedidoConSeniaMercadoPagoCalcula50Porciento() {
+        CheckoutPedidoRequest request = new CheckoutPedidoRequest(
+                "Valeria Ruiz",
+                "3624556677",
+                "valeria@example.com",
+                "retiro",
+                "",
+                "",
+                "mercadopago",
+                "senia",
+                List.of(new CheckoutPedidoRequest.Item(1, 1, null, null, null, List.of()))
+        );
+
+        CheckoutPedidoResponse pedidoResponse = new CheckoutPedidoResponse(
+                303,
+                "pendiente_pago",
+                1,
+                10000.0
+        );
+
+        when(checkoutService.registrarPedido(any(CheckoutPedidoRequest.class)))
+                .thenReturn(pedidoResponse);
+
+        when(mercadoPagoService.crearOrder(eq(303), eq(5000.0), eq("valeria@example.com")))
+                .thenReturn(new MercadoPagoService.OrdenCreada(
+                        "mp-order-303",
+                        "https://www.mercadopago.com.ar/checkout/v1/redirect?pref_id=303"
+                ));
+
+        ResponseEntity<CheckoutPagoResponse> responseEntity = controller.crearPedido(request);
+
+        assertEquals(HttpStatus.CREATED, responseEntity.getStatusCode());
+        CheckoutPagoResponse body = responseEntity.getBody();
+        assertNotNull(body);
+        assertEquals(5000.0, body.montoACobrar());
+        assertEquals(10000.0, body.total());
+        assertEquals("https://www.mercadopago.com.ar/checkout/v1/redirect?pref_id=303", body.initPoint());
+
+        verify(mercadoPagoService).crearOrder(303, 5000.0, "valeria@example.com");
+    }
 }
 

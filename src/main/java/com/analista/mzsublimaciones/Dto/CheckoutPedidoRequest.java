@@ -9,8 +9,21 @@ public record CheckoutPedidoRequest(
         String formaEntrega,
         String direccionEntrega,
         String notas,
+        String metodoPago,
+        String tipoCobro,
         List<Item> items
 ) {
+    public CheckoutPedidoRequest(
+            String nombre,
+            String telefono,
+            String email,
+            String formaEntrega,
+            String direccionEntrega,
+            String notas,
+            List<Item> items
+    ) {
+        this(nombre, telefono, email, formaEntrega, direccionEntrega, notas, "mercadopago", "total", items);
+    }
     public record Item(
             Integer productoId,
             Long varianteId,

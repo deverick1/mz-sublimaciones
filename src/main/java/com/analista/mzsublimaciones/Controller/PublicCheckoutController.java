@@ -41,20 +41,47 @@ public class PublicCheckoutController {
         CheckoutPedidoResponse pedido =
                 checkoutService.registrarPedido(request);
 
-       MercadoPagoService.OrdenCreada orden =
-        mercadoPagoService.crearOrder(
-                pedido.pedidoId(),
-                pedido.total(),
-                request.email()
-        );
+        String metodoPago = request.metodoPago() != null ? request.metodoPago().trim().toLowerCase() : "mercadopago";
+        String tipoCobro = request.tipoCobro() != null ? request.tipoCobro().trim().toLowerCase() : "total";
 
-String initPoint = orden.checkoutUrl();
+        if ("transferencia".equals(metodoPago)) {
+            // [WEB-04] CA-1 y CA-3: Transferencia Bancaria
+            String instrucciones = "CBU: 0000003100010002000300 | Alias: MZ.SUBLIMACIONES.MP | Titular: Alexis Marangoni | Banco: Mercado Pago / Chaco. Envianos el comprobante por WhatsApp indicando el pedido #" + pedido.pedidoId();
+            CheckoutPagoResponse respuesta = new CheckoutPagoResponse(
+                    pedido.pedidoId(),
+                    pedido.estado(),
+                    pedido.cantidadItems(),
+                    pedido.total(),
+                    pedido.total(),
+                    "transferencia",
+                    null,
+                    instrucciones
+            );
+            return ResponseEntity.status(HttpStatus.CREATED).body(respuesta);
+        }
+
+        // [WEB-04] CA-2: Mercado Pago (opción 50% de seña o 100% total)
+        double montoACobrar = "senia".equals(tipoCobro)
+                ? Math.round(pedido.total() * 50.0) / 100.0
+                : pedido.total();
+
+        MercadoPagoService.OrdenCreada orden =
+                mercadoPagoService.crearOrder(
+                        pedido.pedidoId(),
+                        montoACobrar,
+                        request.email()
+                );
+
+        String initPoint = orden.checkoutUrl();
         CheckoutPagoResponse respuesta = new CheckoutPagoResponse(
                 pedido.pedidoId(),
                 pedido.estado(),
                 pedido.cantidadItems(),
                 pedido.total(),
-                initPoint
+                montoACobrar,
+                "mercadopago",
+                initPoint,
+                null
         );
 
         return ResponseEntity.status(HttpStatus.CREATED).body(respuesta);

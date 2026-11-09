@@ -79,6 +79,42 @@ class PedidoServiceTest {
     }
 
     @Test
+    void rechazaConfirmacionDePedidoWebSinPago() {
+        Pedido pedido = pedidoPendiente();
+        pedido.setFormaEntrega("envio");
+        pedido.setMonto(15000.0);
+        pedido.setSaldoRestante(15000.0);
+        pedido.setPagado(false);
+        pedido.setEstadoFinanciero(Pedido.FINANCIERO_PENDIENTE);
+
+        when(pedidoRepository.findByIdForUpdate(42)).thenReturn(Optional.of(pedido));
+
+        assertThrows(ResponseStatusException.class, () -> pedidoService.confirmar(42));
+        verify(productoRepository, never()).save(any(Producto.class));
+    }
+
+    @Test
+    void permiteConfirmacionDePedidoWebConSeniaAprobada() {
+        Pedido pedido = pedidoPendiente();
+        pedido.setFormaEntrega("retiro");
+        pedido.setMonto(15000.0);
+        pedido.setSaldoRestante(7500.0); // 50% abonado
+        pedido.setPagado(false);
+        pedido.setEstadoFinanciero(Pedido.FINANCIERO_SENIADO);
+
+        Producto taza = productoConStock(7, 10);
+        when(pedidoRepository.findByIdForUpdate(42)).thenReturn(Optional.of(pedido));
+        when(productoRepository.findByIdForUpdate(7)).thenReturn(Optional.of(taza));
+        when(pedidoRepository.save(any(Pedido.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Pedido confirmado = pedidoService.confirmar(42);
+
+        assertEquals("produccion", confirmado.getEstado());
+        assertEquals(7, taza.getStock());
+        verify(productoRepository).save(taza);
+    }
+
+    @Test
     void cancelarPedidoEnProduccionReponeStock() {
         Pedido pedido = pedidoPendiente();
         pedido.setEstado("produccion");

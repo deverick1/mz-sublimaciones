@@ -73,6 +73,29 @@ class DisenoServiceTest {
     }
 
     @Test
+    void admiteYGuardaArchivoPdfValido() throws Exception {
+        byte[] pdfBytes = "%PDF-1.4 header and vector data".getBytes();
+        MockMultipartFile archivoPdf = new MockMultipartFile(
+                "disenos", "vector_logo.pdf", "application/pdf", pdfBytes);
+        when(storage.guardar(pdfBytes, ".pdf")).thenReturn("uuid-logo.pdf");
+
+        DisenoService.DisenoSubido subido = service.subirDisenoPublico(archivoPdf);
+
+        assertEquals("uuid-logo.pdf", subido.clave());
+        assertEquals("vector_logo.pdf", subido.nombreArchivo());
+        verify(storage).guardar(pdfBytes, ".pdf");
+    }
+
+    @Test
+    void rechazaPdfSinEncabezadoMagico() {
+        MockMultipartFile archivoFalso = new MockMultipartFile(
+                "disenos", "falso.pdf", "application/pdf", "esto no es pdf".getBytes());
+
+        assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> service.subirDisenoPublico(archivoFalso));
+    }
+
+    @Test
     void eliminaAlmacenamientoVencidoYConservaMetadataSinLaImagen() throws Exception {
         PedidoItemDiseno diseno = new PedidoItemDiseno();
         diseno.setId(9);

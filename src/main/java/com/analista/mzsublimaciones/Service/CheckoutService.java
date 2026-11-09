@@ -306,15 +306,16 @@ public class CheckoutService {
             }
         }
 
-        // El pedido queda en pendiente_pago y sin pagar.
+        // El pedido queda en pendiente_pago (o pendiente si es transferencia) y sin pagar.
         // El stock NO se descuenta en este método.
+        boolean esTransferencia = request.metodoPago() != null && "transferencia".equalsIgnoreCase(request.metodoPago().trim());
         Pedido pedido = new Pedido();
         pedido.setCliente(cliente);
         pedido.setCantidad(totalQuantity);
         pedido.setMonto(total.doubleValue());
         pedido.setSaldoRestante(total.doubleValue());
         pedido.setEstadoFinanciero(Pedido.FINANCIERO_PENDIENTE);
-        pedido.setEstado("pendiente_pago");
+        pedido.setEstado(esTransferencia ? "pendiente" : "pendiente_pago");
         pedido.setPagado(false);
         pedido.setFechaEntrega(null);
         pedido.setEmailContacto(email.isBlank() ? null : email);

@@ -18,6 +18,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Service
@@ -87,17 +88,20 @@ public Pedido confirmarPagoMercadoPago(
         );
     }
 
-    java.math.BigDecimal importeEsperado =
+    java.math.BigDecimal importeEsperadoTotal =
             java.math.BigDecimal.valueOf(pedido.getMonto())
+                    .setScale(2, java.math.RoundingMode.HALF_UP);
+    java.math.BigDecimal importeEsperadoSenia =
+            java.math.BigDecimal.valueOf(Math.round(pedido.getMonto() * 50.0) / 100.0)
                     .setScale(2, java.math.RoundingMode.HALF_UP);
 
     java.math.BigDecimal importeRecibido =
             importePagado.setScale(2, java.math.RoundingMode.HALF_UP);
 
-    if (importeEsperado.compareTo(importeRecibido) != 0) {
+    if (importeEsperadoTotal.compareTo(importeRecibido) != 0 && importeEsperadoSenia.compareTo(importeRecibido) != 0) {
         throw error(
                 HttpStatus.CONFLICT,
-                "El importe pagado no coincide con el total del pedido."
+                "El importe pagado no coincide con el total ni con la seña del 50% del pedido."
         );
     }
 
@@ -132,10 +136,25 @@ public Pedido confirmarPagoMercadoPago(
         productoRepository.save(actual);
     }
 
-    pedido.setPagado(true);
-    pedido.setSaldoRestante(0.0);
-    pedido.setEstadoFinanciero(Pedido.FINANCIERO_PAGADO);
+    double montoCobrado = importeRecibido.doubleValue();
+    double nuevoSaldo = Math.max(0.0, Math.round((pedido.getMonto() - montoCobrado) * 100.0) / 100.0);
+    boolean saldado = nuevoSaldo == 0.0;
+
+    pedido.setPagado(saldado);
+    pedido.setSaldoRestante(nuevoSaldo);
+    pedido.setEstadoFinanciero(saldado ? Pedido.FINANCIERO_PAGADO : Pedido.FINANCIERO_SENIADO);
     iniciarProduccion(pedido);
+
+    // [WEB-04] Registrar el movimiento en PagoRepository
+    Pago pago = new Pago();
+    pago.setPedido(pedido);
+    pago.setCliente(pedido.getCliente());
+    pago.setMonto(montoCobrado);
+    pago.setMetodo("Mercado Pago");
+    pago.setCanalRecepcion("Web");
+    pago.setFecha(LocalDate.now());
+    pago.setReferenciaComprobante("MP-ORD-" + orderId);
+    pagoRepository.save(pago);
 
     return pedidoRepository.save(pedido);
 }
@@ -151,11 +170,14 @@ public Pedido confirmarPagoMercadoPago(
             );
         }
 
-        // Los pedidos web requieren un pago aprobado previamente.
-        if (pedido.getFormaEntrega() != null && !pedido.isPagado()) {
+        // [PED-02] Los pedidos web requieren un pago total o seña verificada previamente.
+        boolean tienePagoVerificado = pedido.isPagado()
+                || Pedido.FINANCIERO_SENIADO.equals(pedido.getEstadoFinanciero())
+                || pedido.getSaldoRestante() < pedido.getMonto();
+        if (pedido.getFormaEntrega() != null && !tienePagoVerificado) {
             throw error(
                     HttpStatus.CONFLICT,
-                    "No se puede confirmar el pedido web sin un pago aprobado."
+                    "No se puede confirmar el pedido web sin un pago o seña verificado."
             );
         }
 

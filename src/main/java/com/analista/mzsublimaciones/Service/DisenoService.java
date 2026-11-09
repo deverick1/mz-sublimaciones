@@ -173,6 +173,18 @@ public class DisenoService {
         }
     }
 
+    public record DisenoSubido(String clave, String nombreArchivo, String tipoContenido) {}
+
+    public DisenoSubido subirDisenoPublico(MultipartFile file) {
+        ArchivoValidado validado = validarArchivo(file);
+        try {
+            String clave = storage.guardar(validado.contenido(), validado.extension());
+            return new DisenoSubido(clave, validado.nombreArchivo(), validado.tipoContenido());
+        } catch (IOException e) {
+            throw new IllegalStateException("No se pudo almacenar el archivo de diseño.", e);
+        }
+    }
+
     private ArchivoValidado validarArchivo(MultipartFile archivo) {
         if (archivo == null || archivo.isEmpty()) {
             throw error(HttpStatus.BAD_REQUEST, "Uno de los diseños adjuntos está vacío.");
@@ -188,13 +200,17 @@ public class DisenoService {
             if (esPng(bytes)) {
                 extension = ".png";
                 contentType = "image/png";
+                validarDimensiones(bytes);
             } else if (esJpeg(bytes)) {
                 extension = ".jpg";
                 contentType = "image/jpeg";
+                validarDimensiones(bytes);
+            } else if (esPdf(bytes)) {
+                extension = ".pdf";
+                contentType = "application/pdf";
             } else {
-                throw error(HttpStatus.BAD_REQUEST, "Los diseños deben ser imágenes PNG o JPEG válidas.");
+                throw error(HttpStatus.BAD_REQUEST, "Los diseños deben ser archivos PNG, JPEG o PDF válidos.");
             }
-            validarDimensiones(bytes);
             String nombre = archivo.getOriginalFilename() == null
                     ? "diseno" + extension
                     : PathUtil.nombreSeguro(archivo.getOriginalFilename(), extension);
@@ -239,6 +255,14 @@ public class DisenoService {
                 && (bytes[0] & 0xff) == 0xff
                 && (bytes[1] & 0xff) == 0xd8
                 && (bytes[2] & 0xff) == 0xff;
+    }
+
+    private boolean esPdf(byte[] bytes) {
+        return bytes != null && bytes.length >= 4
+                && bytes[0] == 0x25 // %
+                && bytes[1] == 0x50 // P
+                && bytes[2] == 0x44 // D
+                && bytes[3] == 0x46; // F
     }
 
     private ResponseStatusException error(HttpStatus status, String message) {

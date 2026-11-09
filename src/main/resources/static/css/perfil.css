@@ -275,6 +275,123 @@
     border-top: 1px dashed var(--line);
   }
 
+  .pedido-badges{
+    display: flex;
+    gap: 0.4rem;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .pedido-fin-badge{
+    font-size: .68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    padding: .2rem .55rem;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .pedido-items-lista{
+    list-style: none;
+    padding: 0.5rem 0.65rem;
+    margin: 0.5rem 0 0.6rem;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .pedido-items-lista li{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.82rem;
+    color: var(--ink);
+  }
+
+  .pedido-item-qty{
+    font-weight: 700;
+    color: var(--gold, #F4B44A);
+    margin-right: 0.2rem;
+  }
+
+  .pedido-item-name{
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .pedido-spec{
+    color: var(--muted);
+    font-size: 0.76rem;
+    font-weight: normal;
+  }
+
+  .pedido-item-subtotal{
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  .pedido-finanzas-box{
+    margin-top: .6rem;
+    padding-top: .6rem;
+    border-top: 1px dashed var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .pedido-total-row{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--ink);
+    font-weight: 700;
+    font-size: 1rem;
+  }
+
+  .pedido-saldo-row{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #f59e0b;
+    font-size: 0.84rem;
+    font-weight: 600;
+  }
+
+  .pedido-card-actions{
+    margin-top: 0.75rem;
+  }
+
+  .btn-wa-pedido{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    padding: 0.45rem 0.8rem;
+    background: rgba(37, 211, 102, 0.12);
+    border: 1px solid rgba(37, 211, 102, 0.4);
+    color: #25D366;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background 0.18s ease, border-color 0.18s ease;
+  }
+
+  .btn-wa-pedido:hover{
+    background: rgba(37, 211, 102, 0.22);
+    border-color: #25D366;
+    color: #25D366;
+  }
+
   .empty-state--pedidos,
   .loading-state{
     color: var(--muted);

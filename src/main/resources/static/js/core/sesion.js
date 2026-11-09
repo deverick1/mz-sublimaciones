@@ -40,11 +40,11 @@
     return fetch(url, Object.assign({}, options, { headers }));
   }
 
-  async function registrarUsuario(nombre, email, password) {
+  async function registrarUsuario(nombre, email, password, apellido = '', telefono = '') {
     const res = await fetch(`${API_BASE}/api/auth/registro`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ nombre, email, password })
+      body: JSON.stringify({ nombre, apellido, email, telefono, password })
     });
 
     let data = null;

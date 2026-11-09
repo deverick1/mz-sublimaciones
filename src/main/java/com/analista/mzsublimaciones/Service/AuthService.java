@@ -60,11 +60,11 @@ public class AuthService {
         // =========================
         Cliente cliente = new Cliente();
 
-        cliente.setNombre(req.nombre());
-        cliente.setApellido("");
-        cliente.setTelefono("");
+        cliente.setNombre(req.nombre() != null ? req.nombre().trim() : "");
+        cliente.setApellido(req.apellido() != null ? req.apellido().trim() : "");
+        cliente.setTelefono(req.telefono() != null ? req.telefono().trim() : "");
         cliente.setDireccion("");
-        cliente.setEmail(req.email());
+        cliente.setEmail(req.email() != null ? req.email().trim().toLowerCase() : "");
         cliente.setFechaAlta(LocalDate.now());
 
         clienteRepository.save(cliente);

@@ -113,9 +113,11 @@
 
       if (authMode === 'register') {
         const nombre = document.getElementById('regNombre').value.trim();
+        const apellido = document.getElementById('regApellido')?.value.trim() || '';
+        const telefono = document.getElementById('regTelefono')?.value.trim() || '';
 
         if (!nombre || !email || pass.length < 6) {
-          registerMsg.textContent = 'Completá todos los campos (contraseña de al menos 6 caracteres).';
+          registerMsg.textContent = 'Completá todos los campos obligatorios (contraseña de al menos 6 caracteres).';
           registerMsg.style.color = '#D6336C';
           return;
         }
@@ -125,10 +127,12 @@
         registerMsg.textContent = 'Creando tu cuenta...';
 
         try {
-          const data = await window.registrarUsuario(nombre, email, pass);
+          const data = await window.registrarUsuario(nombre, email, pass, apellido, telefono);
 
           window.saveSession(data.token, {
             nombre: data.nombre,
+            apellido,
+            telefono,
             email,
             rol: data.rol,
             desde: new Date().toLocaleDateString('es-AR', {

@@ -472,6 +472,15 @@
   const pedidosGrid =
     document.getElementById('pedidosGrid');
 
+  function escapeHtml(str) {
+    if (!str) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
 
   function renderPedidos(pedidos) {
 
@@ -485,7 +494,6 @@
 
       return;
     }
-
 
     pedidosGrid.innerHTML =
       pedidos
@@ -504,55 +512,109 @@
             ESTADO_LABEL[estado] ||
             estado;
 
+          // [WEB-05] Estado financiero
+          const estadoFinanciero = String(p.estadoFinanciero || '').toUpperCase();
+          const saldo = p.saldoRestante != null ? Number(p.saldoRestante) : (p.pagado ? 0 : Number(p.monto));
+          const total = Number(p.monto || 0);
 
-          let detalle =
-            p.detalle || 'Pedido';
+          let finLabel = 'Pendiente de pago';
+          let finColor = '#b45309';
+          let finBg = '#fef3c7';
 
-
-          if (
-            p.producto &&
-            p.producto.nombre
-          ) {
-
-            detalle =
-              `${p.producto.nombre} x${p.cantidad || 1}`;
-
+          if (estadoFinanciero === 'PAGADO' || p.pagado || (saldo <= 0 && total > 0)) {
+            finLabel = 'Saldado';
+            finColor = '#065f46';
+            finBg = '#ecfdf5';
+          } else if (estadoFinanciero === 'SENIADO' || (saldo > 0 && saldo < total)) {
+            finLabel = 'Seña abonada';
+            finColor = '#1e40af';
+            finBg = '#eff6ff';
           }
 
+          // [WEB-05] Desglose de ítems
+          let itemsHtml = '';
+          if (p.items && p.items.length > 0) {
+            itemsHtml = `
+              <ul class="pedido-items-lista">
+                ${p.items
+                  .map((item) => {
+                    const specs = [];
+                    if (item.talle) specs.push(`Talle: ${escapeHtml(item.talle)}`);
+                    if (item.color) specs.push(`Color: ${escapeHtml(item.color)}`);
+                    const specsStr = specs.length ? ` <span class="pedido-spec">(${specs.join(', ')})</span>` : '';
+                    const sub = Number(item.cantidad || 1) * Number(item.precioUnitario || 0);
+                    return `
+                      <li>
+                        <div>
+                          <span class="pedido-item-qty">${item.cantidad}×</span>
+                          <span class="pedido-item-name">${escapeHtml(item.nombreProducto || 'Artículo')}${specsStr}</span>
+                        </div>
+                        <span class="pedido-item-subtotal">${money(sub)}</span>
+                      </li>
+                    `;
+                  })
+                  .join('')}
+              </ul>
+            `;
+          } else {
+            let detalle = p.detalle || 'Pedido';
+            if (p.producto && p.producto.nombre) {
+              detalle = `${p.producto.nombre} x${p.cantidad || 1}`;
+            }
+            itemsHtml = `<p class="pedido-detalle">${escapeHtml(detalle)}</p>`;
+          }
+
+          // [WEB-05] WhatsApp pre-configurado
+          const resumenProductos = p.items && p.items.length
+            ? `${p.items.length} producto(s)`
+            : (p.detalle || 'pedido');
+          const waMsg = encodeURIComponent(
+            `¡Hola MZ Sublimaciones! Quiero consultar sobre mi pedido #${p.id} (${resumenProductos}).`
+          );
+          const waLink = `https://wa.me/5493624941616?text=${waMsg}`;
 
           return `
             <div class="pedido-card">
 
               <div class="pedido-card-top">
-
-                <span class="pedido-id">
-                  #${p.id}
-                </span>
-
-                <span
-                  class="pedido-estado"
-                  style="background:${color}">
-                  ${label}
-                </span>
-
+                <span class="pedido-id">#${p.id}</span>
+                <div class="pedido-badges">
+                  <span class="pedido-estado" style="background:${color}">${label}</span>
+                  <span class="pedido-fin-badge" style="background:${finBg};color:${finColor}">${finLabel}</span>
+                </div>
               </div>
 
-              <p class="pedido-detalle">
-                ${detalle}
-              </p>
+              ${itemsHtml}
 
               <p class="pedido-meta">
-                Entrega:
-                ${formatDate(p.fechaEntrega)}
+                Entrega: ${p.fechaEntrega ? formatDate(p.fechaEntrega) : 'A coordinar'}
+                ${p.formaEntrega ? ` · ${p.formaEntrega === 'envio' ? 'Envío a domicilio' : 'Retiro en taller'}` : ''}
               </p>
 
-              <p class="pedido-total">
-                ${money(p.monto)}
-              </p>
+              <div class="pedido-finanzas-box">
+                <div class="pedido-total-row">
+                  <span>Total:</span>
+                  <span>${money(total)}</span>
+                </div>
+                ${saldo > 0 ? `
+                  <div class="pedido-saldo-row">
+                    <span>Saldo pendiente:</span>
+                    <span>${money(saldo)}</span>
+                  </div>
+                ` : ''}
+              </div>
+
+              <div class="pedido-card-actions">
+                <a href="${waLink}" target="_blank" rel="noopener noreferrer" class="btn-wa-pedido">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-2px;margin-right:6px;">
+                    <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2z"/>
+                  </svg>
+                  Consultar por WhatsApp
+                </a>
+              </div>
 
             </div>
           `;
-
         })
         .join('');
   }

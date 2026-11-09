@@ -225,6 +225,47 @@
     `;
   }
 
+  function updateCheckoutPaymentUi() {
+    const metodoPago = document.querySelector('input[name="orderMetodoPago"]:checked')?.value || 'mercadopago';
+    const tipoCobro = document.querySelector('input[name="orderTipoCobro"]:checked')?.value || 'senia';
+    const total = cartTotal();
+    const senia = Math.round(total / 2);
+    const money = window.money || ((n) => '$' + n);
+
+    const mpOpcionesGroup = document.getElementById('mpOpcionesGroup');
+    const transferenciaInfoGroup = document.getElementById('transferenciaInfoGroup');
+    const mpMontoSenia = document.getElementById('mpMontoSenia');
+    const mpMontoTotal = document.getElementById('mpMontoTotal');
+
+    if (mpMontoSenia) mpMontoSenia.textContent = money(senia);
+    if (mpMontoTotal) mpMontoTotal.textContent = money(total);
+
+    if (mpOpcionesGroup) mpOpcionesGroup.hidden = (metodoPago !== 'mercadopago');
+    if (transferenciaInfoGroup) transferenciaInfoGroup.hidden = (metodoPago !== 'transferencia');
+
+    document.querySelectorAll('.payment-option').forEach((el) => {
+      const input = el.querySelector('input[name="orderMetodoPago"]');
+      if (input) el.classList.toggle('active', input.value === metodoPago);
+    });
+
+    document.querySelectorAll('.payment-suboption').forEach((el) => {
+      const input = el.querySelector('input[name="orderTipoCobro"]');
+      if (input) el.classList.toggle('active', input.value === tipoCobro);
+    });
+
+    if (orderSubmitBtn) {
+      if (metodoPago === 'transferencia') {
+        orderSubmitBtn.textContent = 'Confirmar pedido por Transferencia';
+      } else {
+        if (tipoCobro === 'senia') {
+          orderSubmitBtn.textContent = `Pagar 50% de Seña (${money(senia)})`;
+        } else {
+          orderSubmitBtn.textContent = `Pagar 100% Total (${money(total)})`;
+        }
+      }
+    }
+  }
+
   function openOrderForm() {
     if (cartItems.length === 0) {
       if (typeof window.showToast === 'function') window.showToast('Tu carrito está vacío.');
@@ -233,8 +274,35 @@
 
     renderOrderSummary();
     if (orderForm) orderForm.reset();
-    if (orderMsg) orderMsg.textContent = '';
+    if (orderMsg) {
+      orderMsg.textContent = '';
+      orderMsg.innerHTML = '';
+    }
+    if (orderSubmitBtn) {
+      orderSubmitBtn.hidden = false;
+      orderSubmitBtn.disabled = false;
+    }
     if (orderDireccionGroup) orderDireccionGroup.hidden = true;
+
+    // [WEB-02] Autocompletar datos del cliente desde la sesión activa
+    const user = typeof window.getUser === 'function' ? window.getUser() : null;
+    if (user) {
+      const nombreInput = document.getElementById('orderNombre');
+      const telefonoInput = document.getElementById('orderTelefono');
+      const emailInput = document.getElementById('orderEmail');
+      if (nombreInput) {
+        const nombreCompleto = [user.nombre, user.apellido].filter(Boolean).join(' ').trim();
+        nombreInput.value = nombreCompleto || user.nombre || '';
+      }
+      if (telefonoInput && user.telefono) {
+        telefonoInput.value = user.telefono;
+      }
+      if (emailInput && user.email) {
+        emailInput.value = user.email;
+      }
+    }
+
+    updateCheckoutPaymentUi();
 
     closeCart();
     if (orderOverlay) orderOverlay.hidden = false;
@@ -268,6 +336,14 @@
     });
   }
 
+  document.querySelectorAll('input[name="orderMetodoPago"]').forEach((r) => {
+    r.addEventListener('change', updateCheckoutPaymentUi);
+  });
+
+  document.querySelectorAll('input[name="orderTipoCobro"]').forEach((r) => {
+    r.addEventListener('change', updateCheckoutPaymentUi);
+  });
+
   if (cartCheckoutBtn) {
     cartCheckoutBtn.addEventListener('click', openOrderForm);
   }
@@ -282,6 +358,8 @@
       const entrega = orderEntrega?.value || '';
       const direccion = orderDireccion?.value.trim() || '';
       const notas = document.getElementById('orderNotas')?.value.trim() || '';
+      const metodoPago = document.querySelector('input[name="orderMetodoPago"]:checked')?.value || 'mercadopago';
+      const tipoCobro = document.querySelector('input[name="orderTipoCobro"]:checked')?.value || 'senia';
 
       if (!nombre || !telefono) {
         orderMsg.style.color = '#D6336C';
@@ -323,7 +401,9 @@
 
       orderSubmitBtn.disabled = true;
       orderMsg.style.color = '#8E9A98';
-      orderMsg.textContent = 'Registrando tu pedido y preparando el pago...';
+      orderMsg.textContent = metodoPago === 'transferencia'
+        ? 'Registrando tu pedido...'
+        : 'Registrando tu pedido y preparando el pago...';
 
       try {
         const items = cartItems.map((item) => {
@@ -391,6 +471,8 @@
             formaEntrega: entrega,
             direccionEntrega: entrega === 'envio' ? direccion : '',
             notas,
+            metodoPago,
+            tipoCobro,
             items
           })
         });
@@ -406,10 +488,42 @@
           throw new Error(pedido?.error || pedido?.message || 'No se pudo registrar el pedido.');
         }
 
+        if (metodoPago === 'transferencia') {
+          // [WEB-04] Transferencia bancaria exitosa
+          cartItems = [];
+          window.mzCart.items = cartItems;
+          saveCart();
+          renderCart();
+
+          const escapeHtml = window.escapeHtml || String;
+          const waMsg = encodeURIComponent(
+            `¡Hola MZ Sublimaciones! Acabo de registrar el pedido #${pedido.pedidoId} por transferencia bancaria y te envío el comprobante de pago.`
+          );
+          const waLink = `https://wa.me/5493624941616?text=${waMsg}`;
+
+          orderMsg.style.color = '#059669';
+          orderMsg.innerHTML = `
+            <div style="background:#ecfdf5; border:1px solid #10b981; border-radius:8px; padding:14px; margin-top:8px; text-align:left;">
+              <p style="margin:0 0 6px; font-weight:700; color:#065f46; font-size:1rem;">🎉 ¡Pedido #${pedido.pedidoId} registrado con éxito!</p>
+              <p style="margin:0 0 8px; font-size:0.875rem; color:#047857;">Tu pedido quedó en estado <strong>Pendiente de pago</strong>. Realizá la transferencia y envianos tu comprobante para iniciar la producción.</p>
+              <div style="font-size:0.82rem; background:#fff; padding:10px; border-radius:6px; border:1px dashed #6ee7b7; margin-bottom:12px; color:#1e293b; line-height:1.4;">
+                <strong>Datos de transferencia:</strong><br>
+                ${escapeHtml(pedido.instruccionesTransferencia || 'CBU: 0000003100010002000300 | Alias: MZ.SUBLIMACIONES.MP | Titular: Alexis Marangoni')}
+              </div>
+              <a href="${waLink}" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="display:block; text-decoration:none; text-align:center; padding:10px 16px; border-radius:6px; font-weight:600; background:#25D366; color:#fff;">
+                💬 Enviar comprobante por WhatsApp
+              </a>
+            </div>
+          `;
+          if (orderSubmitBtn) orderSubmitBtn.hidden = true;
+          return;
+        }
+
         if (typeof pedido?.initPoint !== 'string' || !/^https:\/\/\S+$/i.test(pedido.initPoint)) {
           throw new Error(
             'El pedido pudo haberse registrado, pero no se recibió un enlace de pago válido. Verificá el pedido antes de volver a enviarlo.'
           );
+        }
         }
 
         orderMsg.style.color = '#12A6B0';

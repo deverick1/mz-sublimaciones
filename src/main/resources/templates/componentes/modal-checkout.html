@@ -37,6 +37,57 @@
             <label for="orderNotas">Notas adicionales</label>
             <textarea id="orderNotas" rows="2" placeholder="Alguna aclaración sobre la entrega..."></textarea>
           </div>
+
+          <!-- [WEB-04] Selector de Método de Pago -->
+          <div class="chk-group chk-full">
+            <label class="section-label-checkout">Forma de pago</label>
+            <div class="payment-method-selector">
+              <label class="payment-option active" id="optMercadoPago">
+                <input type="radio" name="orderMetodoPago" value="mercadopago" checked>
+                <div class="payment-option-card">
+                  <div class="payment-option-title">Mercado Pago</div>
+                  <div class="payment-option-desc">Tarjetas de crédito/débito o dinero en cuenta</div>
+                </div>
+              </label>
+              <label class="payment-option" id="optTransferencia">
+                <input type="radio" name="orderMetodoPago" value="transferencia">
+                <div class="payment-option-card">
+                  <div class="payment-option-title">Transferencia Bancaria</div>
+                  <div class="payment-option-desc">CBU / Alias (pago o seña inmediata)</div>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- [WEB-04] CA-2: Opciones de cobro por Mercado Pago (Seña 50% vs 100%) -->
+          <div class="chk-group chk-full" id="mpOpcionesGroup">
+            <label class="section-label-checkout">Monto a abonar ahora</label>
+            <div class="payment-mode-selector">
+              <label class="payment-suboption active" id="optCobroSenia">
+                <input type="radio" name="orderTipoCobro" value="senia" checked>
+                <span>50% de Seña (<strong id="mpMontoSenia">$0</strong>)</span>
+              </label>
+              <label class="payment-suboption" id="optCobroTotal">
+                <input type="radio" name="orderTipoCobro" value="total">
+                <span>100% Total (<strong id="mpMontoTotal">$0</strong>)</span>
+              </label>
+            </div>
+            <p class="chk-hint">Si elegís 50% de seña, el saldo restante se cancela contra entrega o al retirar en el taller.</p>
+          </div>
+
+          <!-- [WEB-04] CA-3: Datos Bancarios e Instrucciones para Transferencia -->
+          <div class="chk-group chk-full" id="transferenciaInfoGroup" hidden>
+            <div class="bank-details-card">
+              <div class="bank-details-title">Datos para transferir</div>
+              <div class="bank-detail-item"><span>Titular:</span> <strong>MZ Sublimaciones (Alexis Marangoni)</strong></div>
+              <div class="bank-detail-item"><span>CBU:</span> <strong>0000003100010002000300</strong></div>
+              <div class="bank-detail-item"><span>Alias:</span> <strong>MZ.SUBLIMACIONES.MP</strong></div>
+              <div class="bank-detail-item"><span>Banco:</span> <strong>Mercado Pago / Banco del Chaco</strong></div>
+              <div class="bank-instructions">
+                Podés abonar el <strong>50% de seña</strong> o el <strong>total</strong>. Tu pedido quedará en estado <em>Pendiente de pago</em> hasta que envíes el comprobante por WhatsApp.
+              </div>
+            </div>
+          </div>
         </div>
 
         <div id="orderSummary"></div>

@@ -9,8 +9,18 @@
       <p class="modal-sub" id="registerSub">Guardá tus datos y accedé más rápido la próxima vez.</p>
       <form id="registerForm" novalidate>
         <div id="nombreGroup">
-          <label for="regNombre">Nombre y apellido</label>
-          <input type="text" id="regNombre" autocomplete="name">
+          <div class="field-row">
+            <div>
+              <label for="regNombre">Nombre</label>
+              <input type="text" id="regNombre" autocomplete="given-name">
+            </div>
+            <div>
+              <label for="regApellido">Apellido</label>
+              <input type="text" id="regApellido" autocomplete="family-name">
+            </div>
+          </div>
+          <label for="regTelefono">Teléfono (WhatsApp)</label>
+          <input type="tel" id="regTelefono" inputmode="tel" autocomplete="tel" placeholder="Ej: 3624123456">
         </div>
 
         <label for="regEmail">Email</label>
