@@ -25,6 +25,8 @@ public class InsumoRequest {
     private Boolean taza;
 
     private Double precio;
+    private Double precioMayorista;
+    private Integer cantidadMinimaMayorista;
     private String proveedor;
     private String foto;
     private Boolean publicarEnTienda;

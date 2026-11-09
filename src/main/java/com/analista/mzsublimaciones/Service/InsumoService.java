@@ -58,6 +58,14 @@ public class InsumoService {
         producto.setUnidad(normalizarTexto(request.getUnidad(), producto.getUnidad()));
         producto.setCategoria(normalizarTexto(request.getCategoria(), producto.getCategoria() != null ? producto.getCategoria() : "Sublimación"));
         producto.setPrecio(valorDecimal(request.getPrecio(), producto.getPrecio()));
+        if (request.getPrecioMayorista() != null) {
+            producto.setPrecioMayorista(request.getPrecioMayorista() > 0 ? request.getPrecioMayorista() : null);
+        }
+        if (request.getCantidadMinimaMayorista() != null) {
+            producto.setCantidadMinimaMayorista(Math.max(request.getCantidadMinimaMayorista(), 1));
+        } else if (producto.getCantidadMinimaMayorista() == null) {
+            producto.setCantidadMinimaMayorista(10);
+        }
         producto.setProveedor(normalizarTexto(request.getProveedor(), producto.getProveedor()));
         producto.setPersonalizable(personalizable);
         producto.setBasico(basico);
@@ -107,6 +115,14 @@ public class InsumoService {
         }
 
         producto.setPrecio(valorDecimal(request.getPrecio(), producto.getPrecio()));
+        if (request.getPrecioMayorista() != null) {
+            producto.setPrecioMayorista(request.getPrecioMayorista() > 0 ? request.getPrecioMayorista() : null);
+        }
+        if (request.getCantidadMinimaMayorista() != null) {
+            producto.setCantidadMinimaMayorista(Math.max(request.getCantidadMinimaMayorista(), 1));
+        } else if (producto.getCantidadMinimaMayorista() == null) {
+            producto.setCantidadMinimaMayorista(10);
+        }
         producto.setProveedor(normalizarTexto(request.getProveedor(), producto.getProveedor()));
         if (request.getFoto() != null) {
             producto.setFoto(normalizarTexto(request.getFoto(), producto.getFoto()));

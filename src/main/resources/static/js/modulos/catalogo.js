@@ -42,6 +42,8 @@
       filterCat: filterCat,
       icon: 'paper',
       price: Number(product.precio || 0),
+      precioMayorista: product.precioMayorista ? Number(product.precioMayorista) : null,
+      cantidadMinimaMayorista: product.cantidadMinimaMayorista ? Number(product.cantidadMinimaMayorista) : 10,
       desc: product.descripcion || 'Producto disponible para pedir.',
       photo: product.foto || null,
       fotosPorColor: product.fotosPorColor || {},
@@ -91,6 +93,7 @@
         <p class="product-desc">${p.desc}</p>
         <div class="product-row">
           <span class="product-price">${money(p.price)}</span>
+          ${p.precioMayorista && p.precioMayorista > 0 ? `<span class="product-wholesale-badge" style="font-size:0.75rem; color:#059669; background:#ecfdf5; padding:2px 6px; border-radius:4px; font-weight:600; margin-left:auto;">Mayorista ${money(p.precioMayorista)}</span>` : ''}
         </div>
       </article>
     `

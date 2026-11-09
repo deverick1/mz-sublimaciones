@@ -14,6 +14,8 @@ public class ProductoPublicDto {
     private Integer id;
     private String nombre;
     private Double precio;
+    private Double precioMayorista;
+    private Integer cantidadMinimaMayorista;
     private String categoria;
     private Boolean personalizable;
     private Boolean basico;

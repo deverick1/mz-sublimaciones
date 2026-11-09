@@ -26,18 +26,6 @@ import java.nio.charset.StandardCharsets;
 @Configuration
 public class SecurityConfig {
 
-    /**
-     * Datos del taller: sólo los ve y los modifica un administrador.
-     * AntesVivían sueltos en el catch-all permitAll().
-     */
-    private static final String[] API_DE_ADMIN = {
-            "/api/admin/**",
-            "/api/clientes/**",
-            "/api/pedidos/**",
-            "/api/pagos/**",
-            "/api/insumos/**"
-    };
-
     private final CustomUserDetailService userDetailService;
     private final JwtAuthFilter jwtAuthFilter;
 
@@ -57,8 +45,13 @@ public class SecurityConfig {
                 .requestMatchers("/api/auth/**").permitAll()
                 .requestMatchers("/api/publico/**").permitAll()
 
-                // datos del taller: sólo admin
-                .requestMatchers(API_DE_ADMIN).hasRole("ADMIN")
+                // [SEG-01] Niveles de acceso por roles en endpoints del taller
+                .requestMatchers("/api/pedidos/**").hasAnyRole("ADMIN", "EMPLEADO", "CAJERO")
+                .requestMatchers("/api/pagos/**").hasAnyRole("ADMIN", "CAJERO")
+                .requestMatchers("/api/clientes/**").hasAnyRole("ADMIN", "CAJERO")
+                .requestMatchers("/api/insumos/**").hasRole("ADMIN")
+                .requestMatchers("/api/reportes/**").hasRole("ADMIN")
+                .requestMatchers("/api/admin/**").hasRole("ADMIN")
 
                 // perfil del cliente
                 .requestMatchers("/api/cliente/**").hasAnyRole("CLIENTE", "ADMIN")

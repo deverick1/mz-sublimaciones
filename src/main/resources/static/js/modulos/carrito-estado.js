@@ -48,8 +48,21 @@
     renderCart();
   }
 
+  function getEffectiveUnitPrice(item, allItems) {
+    const minMayorista = Number(item.cantidadMinimaMayorista || 10);
+    const mayoristaPrice = item.precioMayorista != null && Number(item.precioMayorista) > 0 ? Number(item.precioMayorista) : null;
+    if (!mayoristaPrice) return Number(item.precio || 0);
+
+    const itemsList = allItems || cartItems;
+    const totalQty = itemsList
+      .filter((ci) => String(ci.productId || ci.id) === String(item.productId || item.id))
+      .reduce((sum, ci) => sum + Number(ci.cantidad || 0), 0);
+
+    return totalQty >= minMayorista ? mayoristaPrice : Number(item.precio || 0);
+  }
+
   function cartTotal() {
-    return cartItems.reduce((acc, i) => acc + i.cantidad * i.precio, 0);
+    return cartItems.reduce((acc, i) => acc + Number(i.cantidad) * getEffectiveUnitPrice(i, cartItems), 0);
   }
 
   function renderCart() {
@@ -84,14 +97,17 @@
 
     cartItemsList.innerHTML = cartItems
       .map(
-        (i) => `
+        (i) => {
+          const effPrice = getEffectiveUnitPrice(i, cartItems);
+          const isMay = i.precioMayorista && effPrice === Number(i.precioMayorista);
+          return `
         <div class="cart-item">
           <div class="cart-item-thumb">
             ${i.foto ? `<img src="${escapeAttr(i.foto)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:8px;">` : ICONS[i.icon] || ''}
           </div>
           <div class="cart-item-info">
             <h4>${escapeHtml(i.nombre)}</h4>
-            <p>${money(i.precio)} c/u</p>
+            <p>${money(effPrice)} c/u ${isMay ? '<span style="font-size:0.75rem; color:#059669; font-weight:700;">(Mayorista)</span>' : ''}</p>
             ${i.notas ? `<p>Nota: ${escapeHtml(i.notas)}</p>` : ''}
           </div>
           <div class="cart-item-stepper-wrap">
@@ -117,7 +133,8 @@
             Quitar
           </button>
         </div>
-      `
+      `;
+        }
       )
       .join('');
   }
@@ -187,10 +204,15 @@
         ${cartItems
           .map((item) => {
             const cantidadDisenos = contarDisenos(item);
+            const effPrice = getEffectiveUnitPrice(item, cartItems);
+            const isMay = item.precioMayorista && effPrice === Number(item.precioMayorista);
             return `
               <li>
-                ${item.cantidad} × ${escapeHtml(item.nombre)}
-                — ${money(item.cantidad * item.precio)}
+                <div>
+                  <strong>${item.cantidad} × ${escapeHtml(item.nombre)}</strong>
+                  — ${money(item.cantidad * effPrice)}
+                  ${isMay ? '<span style="font-size:0.75rem; color:#059669; font-weight:700; margin-left:6px; background:#ecfdf5; padding:2px 6px; border-radius:4px;">(Precio Mayorista)</span>' : '<span style="font-size:0.75rem; color:#6b7280; margin-left:6px;">(Precio Minorista)</span>'}
+                </div>
                 ${cantidadDisenos > 0 ? `<small> · ${cantidadDisenos} unidad(es) con diseño</small>` : ''}
               </li>
             `;

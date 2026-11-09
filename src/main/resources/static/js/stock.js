@@ -62,7 +62,7 @@
 
       items.forEach(i => {
 
-        const low = i.cantidad < i.minimo;
+        const low = i.cantidad <= i.minimo;
 
         const pct = i.minimo > 0 ? Math.min(100, Math.round((i.cantidad / i.minimo) * 100)) : 100;
 
@@ -142,9 +142,11 @@
 
     if (totalEl) totalEl.textContent = insumosData.length;
 
-    if (bajoEl) bajoEl.textContent = insumosData.filter(i => i.cantidad < i.minimo).length;
+    if (bajoEl) bajoEl.textContent = insumosData.filter(i => (i.cantidad ?? i.stock ?? 0) <= (i.minimo ?? 0)).length;
 
-    if (okEl) okEl.textContent = insumosData.filter(i => i.cantidad >= i.minimo).length;
+    if (okEl) okEl.textContent = insumosData.filter(i => (i.cantidad ?? i.stock ?? 0) > (i.minimo ?? 0)).length;
+
+    if (typeof window.actualizarAlertasStock === 'function') window.actualizarAlertasStock();
 
   }
 
@@ -232,15 +234,22 @@
 
     if (detalle) {
 
+      const isBajo = (i.cantidad ?? i.stock ?? 0) <= (i.minimo ?? 0);
+      const mayoristaText = i.precioMayorista && i.precioMayorista > 0
+        ? `${fmtMoney(i.precioMayorista)} <small>(desde ${i.cantidadMinimaMayorista || 10} un.)</small>`
+        : 'No configurado';
+
       detalle.innerHTML =
 
-        detailRow('Precio individual', fmtMoney(i.precio || 0)) +
+        detailRow('Precio minorista', fmtMoney(i.precio || 0)) +
 
-        detailRow('Cantidad en stock', `${i.cantidad} ${i.unidad}`) +
+        detailRow('Precio mayorista', mayoristaText) +
+
+        detailRow('Cantidad en stock', `${i.cantidad ?? i.stock ?? 0} ${i.unidad}`) +
 
         detailRow('Stock mínimo', `${i.minimo} ${i.unidad}`) +
 
-        detailRow('Estado', i.cantidad < i.minimo ? '<span class="pay-flag no">Bajo mínimo</span>' : '<span class="pay-flag si">Con Stock</span>') +
+        detailRow('Estado', isBajo ? '<span class="pay-flag no">Bajo mínimo</span>' : '<span class="pay-flag si">Con Stock</span>') +
 
         detailRow('Proveedor', i.proveedor || 'Sin especificar') +
 
@@ -620,6 +629,12 @@
 
     document.getElementById('insPrecio').value = i.precio ?? '';
 
+    const precioMayEl = document.getElementById('insPrecioMayorista');
+    if (precioMayEl) precioMayEl.value = i.precioMayorista ?? '';
+
+    const cantMinEl = document.getElementById('insCantidadMinimaMayorista');
+    if (cantMinEl) cantMinEl.value = i.cantidadMinimaMayorista ?? 10;
+
     document.getElementById('insProveedor').value = i.proveedor || '';
 
 
@@ -727,6 +742,11 @@
     const checkTaza = document.getElementById('insTaza');
     if (checkRemera) checkRemera.checked = false;
     if (checkTaza) checkTaza.checked = false;
+
+    const precioMayEl = document.getElementById('insPrecioMayorista');
+    if (precioMayEl) precioMayEl.value = '';
+    const cantMinEl = document.getElementById('insCantidadMinimaMayorista');
+    if (cantMinEl) cantMinEl.value = 10;
 
   }
 
@@ -968,6 +988,12 @@
 
     const precio = Number(document.getElementById('insPrecio').value);
 
+    const precioMayoristaVal = document.getElementById('insPrecioMayorista')?.value;
+    const precioMayorista = precioMayoristaVal !== '' && !isNaN(Number(precioMayoristaVal)) && Number(precioMayoristaVal) > 0 ? Number(precioMayoristaVal) : null;
+
+    const cantMinVal = document.getElementById('insCantidadMinimaMayorista')?.value;
+    const cantidadMinimaMayorista = cantMinVal !== '' && !isNaN(Number(cantMinVal)) && Number(cantMinVal) > 0 ? Number(cantMinVal) : 10;
+
     const proveedor = document.getElementById('insProveedor').value.trim();
 
     const publicarEnTienda = document.getElementById('insPublicar')?.checked === true;
@@ -1036,7 +1062,7 @@
 
 
 
-      const payload = { nombre, cantidad, minimo, unidad, categoria, precio, proveedor, foto, fotosPorColor, publicarEnTienda, personalizable, basico, disenoListo, remera, taza };
+      const payload = { nombre, cantidad, minimo, unidad, categoria, precio, precioMayorista, cantidadMinimaMayorista, proveedor, foto, fotosPorColor, publicarEnTienda, personalizable, basico, disenoListo, remera, taza };
 
 
 

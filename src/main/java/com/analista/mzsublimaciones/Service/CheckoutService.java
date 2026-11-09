@@ -96,6 +96,12 @@ public class CheckoutService {
         int totalQuantity = 0;
 
         for (CheckoutPedidoRequest.Item item : request.items()) {
+            if (item != null && item.productoId() != null && item.productoId() > 0 && item.cantidad() != null && item.cantidad() > 0) {
+                requestedByProduct.merge(item.productoId(), item.cantidad(), Integer::sum);
+            }
+        }
+
+        for (CheckoutPedidoRequest.Item item : request.items()) {
             if (item == null || item.productoId() == null || item.productoId() <= 0) {
                 throw error(HttpStatus.BAD_REQUEST, "El carrito contiene un producto inválido.");
             }
@@ -238,8 +244,9 @@ public class CheckoutService {
                 }
             }
 
-            requestedByProduct.merge(productoActual.getId(), item.cantidad(), Integer::sum);
-            BigDecimal subtotal = BigDecimal.valueOf(productoActual.getPrecio())
+            int totalQtyForProduct = requestedByProduct.getOrDefault(productoActual.getId(), item.cantidad());
+            double precioUnitario = productoActual.getPrecioEfectivo(totalQtyForProduct);
+            BigDecimal subtotal = BigDecimal.valueOf(precioUnitario)
                     .multiply(BigDecimal.valueOf(item.cantidad()));
 
             total = total.add(subtotal);
@@ -251,6 +258,7 @@ public class CheckoutService {
                     itemTalle,
                     itemModelo,
                     item.cantidad(),
+                    precioUnitario,
                     itemNotes,
                     resolvedUnits
             ));
@@ -323,7 +331,7 @@ public class CheckoutService {
             pedidoItem.setPedido(pedido);
             pedidoItem.setProductoId(resolved.producto().getId());
             pedidoItem.setNombreProducto(resolved.producto().getNombre());
-            pedidoItem.setPrecioUnitario(resolved.producto().getPrecio());
+            pedidoItem.setPrecioUnitario(resolved.precioUnitario());
             pedidoItem.setCantidad(resolved.cantidad());
             pedidoItem.setNotas(resolved.notas().isBlank() ? null : resolved.notas());
             pedidoItem.setVariante(resolved.variante());
@@ -517,6 +525,7 @@ public class CheckoutService {
             String talle,
             String modelo,
             int cantidad,
+            double precioUnitario,
             String notas,
             List<ResolvedUnit> unidades
     ) {

@@ -56,14 +56,39 @@ document.addEventListener('DOMContentLoaded', () => {
           }
         }
 
+        const minMayorista = Number(item.cantidadMinimaMayorista || 10);
+        const mayoristaPrice = item.precioMayorista != null && Number(item.precioMayorista) > 0 ? Number(item.precioMayorista) : null;
+
+        // Sumar cantidad total de este producto en el carrito
+        const totalProdQty = cartItems
+          .filter(ci => String(ci.productId || ci.id) === String(item.productId || item.id))
+          .reduce((sum, ci) => sum + Number(ci.cantidad || 0), 0);
+
+        const esMayorista = Boolean(mayoristaPrice && totalProdQty >= minMayorista);
+        const unitPrice = esMayorista ? mayoristaPrice : Number(item.precio || 0);
+        const priceForThis = item.cantidad * unitPrice;
+
         totalQ += item.cantidad;
-        const priceForThis = item.cantidad * item.precio;
         totalP += priceForThis;
 
-        // Calcular descuento sugerido falso (para UI igual al screenshot)
-        let priceLabel = `<p class="cart-item-price">${money(item.precio)}</p>`;
-        if (item.cantidad >= 10) {
-           priceLabel += `<div class="cart-item-discount-badge">Desde 10 un.:<br>${money(item.precio * 0.9)} c/u</div>`;
+        // [WEB-01] Algoritmo real de precios Mayorista / Minorista
+        let priceLabel = '';
+        if (esMayorista) {
+          priceLabel = `
+            <p class="cart-item-price" style="color: #059669; font-weight: 700;">${money(unitPrice)} <span class="badge-mayorista" style="display:inline-block; font-size:0.72rem; background:#ecfdf5; color:#059669; border:1px solid #a7f3d0; padding:2px 6px; border-radius:4px; font-weight:700; margin-left:4px;">Mayorista aplicado</span></p>
+            <small style="text-decoration: line-through; color: #8E9A98;">${money(item.precio)} c/u</small>
+          `;
+        } else if (mayoristaPrice) {
+          const faltan = minMayorista - totalProdQty;
+          priceLabel = `
+            <p class="cart-item-price">${money(item.precio)}</p>
+            <div class="cart-item-discount-badge" style="font-size:0.75rem; color:#4b5563; line-height:1.3;">
+              Mayorista: ${money(mayoristaPrice)} c/u<br>
+              <span style="color:#2563eb; font-weight:600;">(Faltan ${faltan} un. para Mayorista)</span>
+            </div>
+          `;
+        } else {
+          priceLabel = `<p class="cart-item-price">${money(item.precio)}</p>`;
         }
 
         return `

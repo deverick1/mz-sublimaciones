@@ -256,6 +256,90 @@ class CheckoutServiceTest {
         assertEquals(variante, item.getVariante());
     }
 
+    @Test
+    void aplicaPrecioMayoristaCuandoCantidadSuperaLimite() {
+        Producto producto = productoPublicado();
+        producto.setStock(50);
+        producto.setPrecio(5000.0);
+        producto.setPrecioMayorista(4000.0);
+        producto.setCantidadMinimaMayorista(10);
+        when(productoRepository.findById(7)).thenReturn(Optional.of(producto));
+        when(pedidoRepository.save(any(Pedido.class))).thenAnswer(invocation -> {
+            Pedido pedido = invocation.getArgument(0);
+            pedido.setId(55);
+            return pedido;
+        });
+
+        CheckoutPedidoRequest request = new CheckoutPedidoRequest(
+                "Cliente Test",
+                "3624000000",
+                "cliente@example.com",
+                "retiro",
+                "",
+                "",
+                List.of(new CheckoutPedidoRequest.Item(
+                        7,
+                        null,
+                        "",
+                        "",
+                        "",
+                        10,
+                        "",
+                        List.of()
+                ))
+        );
+
+        checkoutService.registrarPedido(request);
+
+        var captor = org.mockito.ArgumentCaptor.forClass(Pedido.class);
+        verify(pedidoRepository).save(captor.capture());
+        Pedido guardado = captor.getValue();
+        assertEquals(40000.0, guardado.getMonto());
+        assertEquals(4000.0, guardado.getItems().get(0).getPrecioUnitario());
+    }
+
+    @Test
+    void mantienePrecioMinoristaCuandoCantidadNoAlcanzaLimite() {
+        Producto producto = productoPublicado();
+        producto.setStock(50);
+        producto.setPrecio(5000.0);
+        producto.setPrecioMayorista(4000.0);
+        producto.setCantidadMinimaMayorista(10);
+        when(productoRepository.findById(7)).thenReturn(Optional.of(producto));
+        when(pedidoRepository.save(any(Pedido.class))).thenAnswer(invocation -> {
+            Pedido pedido = invocation.getArgument(0);
+            pedido.setId(56);
+            return pedido;
+        });
+
+        CheckoutPedidoRequest request = new CheckoutPedidoRequest(
+                "Cliente Test",
+                "3624000000",
+                "cliente@example.com",
+                "retiro",
+                "",
+                "",
+                List.of(new CheckoutPedidoRequest.Item(
+                        7,
+                        null,
+                        "",
+                        "",
+                        "",
+                        5,
+                        "",
+                        List.of()
+                ))
+        );
+
+        checkoutService.registrarPedido(request);
+
+        var captor = org.mockito.ArgumentCaptor.forClass(Pedido.class);
+        verify(pedidoRepository).save(captor.capture());
+        Pedido guardado = captor.getValue();
+        assertEquals(25000.0, guardado.getMonto());
+        assertEquals(5000.0, guardado.getItems().get(0).getPrecioUnitario());
+    }
+
     private Producto productoPublicado() {
         Producto producto = new Producto();
         producto.setId(7);

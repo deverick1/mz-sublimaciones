@@ -32,6 +32,8 @@ public class PublicProductoController {
         dto.setId(productoPublico.getId());
         dto.setNombre(productoPublico.getNombre());
         dto.setPrecio(productoPublico.getPrecio());
+        dto.setPrecioMayorista(productoPublico.getPrecioMayorista());
+        dto.setCantidadMinimaMayorista(productoPublico.getCantidadMinimaMayorista() != null ? productoPublico.getCantidadMinimaMayorista() : 10);
         dto.setCategoria(productoPublico.getCategoria());
         dto.setPersonalizable(productoPublico.isPersonalizable());
         dto.setBasico(productoPublico.isBasico());

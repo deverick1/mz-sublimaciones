@@ -43,7 +43,13 @@
 
     if (productTitleEl) productTitleEl.textContent = product.name;
     if (productDetailDesc) productDetailDesc.textContent = product.desc;
-    if (productDetailPrice) productDetailPrice.textContent = money(product.price);
+    if (productDetailPrice) {
+      if (product.precioMayorista && product.precioMayorista > 0) {
+        productDetailPrice.innerHTML = `${money(product.price)} <small style="display:block; font-size:0.85rem; color:#059669; font-weight:600; margin-top:2px;">Mayorista: ${money(product.precioMayorista)} (desde ${product.cantidadMinimaMayorista || 10} un.)</small>`;
+      } else {
+        productDetailPrice.textContent = money(product.price);
+      }
+    }
 
     const esPersonalizable = product.personalizable || product.basico || product.cat === 'insumo';
     const esRemera = Boolean(product.remera || product.name.toLowerCase().includes('remera'));
@@ -213,6 +219,8 @@
           productId: currentProduct.id,
           nombre: currentProduct.name,
           precio: currentProduct.price,
+          precioMayorista: currentProduct.precioMayorista || null,
+          cantidadMinimaMayorista: currentProduct.cantidadMinimaMayorista || 10,
           icon: currentProduct.icon,
           foto: fotoVariante,
           cat: currentProduct.cat,

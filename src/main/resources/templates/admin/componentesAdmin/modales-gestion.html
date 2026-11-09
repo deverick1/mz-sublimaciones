@@ -75,14 +75,23 @@
 
           <div class="field-row">
             <div class="field">
-              <label for="insPrecio">Precio individual ($)</label>
-              <input type="number" id="insPrecio" min="0" step="1" required placeholder="0">
+              <label for="insPrecio">Precio minorista / individual ($)</label>
+              <input type="number" id="insPrecio" min="0" step="0.01" required placeholder="0">
             </div>
-            <div class="field"></div>
+            <div class="field">
+              <label for="insPrecioMayorista">Precio mayorista ($)</label>
+              <input type="number" id="insPrecioMayorista" min="0" step="0.01" placeholder="Ej: 4500 (opcional)">
+            </div>
           </div>
-          <div class="field">
-            <label for="insProveedor">Proveedor (opcional)</label>
-            <input type="text" id="insProveedor" placeholder="Ej: Distribuidora Chaco">
+          <div class="field-row">
+            <div class="field">
+              <label for="insCantidadMinimaMayorista">Cantidad mínima mayorista</label>
+              <input type="number" id="insCantidadMinimaMayorista" min="1" step="1" placeholder="Ej: 10 (por defecto 10)">
+            </div>
+            <div class="field">
+              <label for="insProveedor">Proveedor (opcional)</label>
+              <input type="text" id="insProveedor" placeholder="Ej: Distribuidora Chaco">
+            </div>
           </div>
           <div class="field">
             <label for="insPublicar">Publicación</label>

@@ -19,6 +19,14 @@ function getToken() {
   return localStorage.getItem(TOKEN_KEY);
 }
 
+const ROLES_PERMITIDOS = ['ADMIN', 'EMPLEADO', 'CAJERO'];
+
+const PERMISOS_POR_ROL = {
+  ADMIN: ['pedidos', 'stock', 'clientes', 'pagos', 'reportes'],
+  EMPLEADO: ['pedidos'],
+  CAJERO: ['pedidos', 'pagos', 'clientes']
+};
+
 function getSesionActual() {
   try {
     return JSON.parse(localStorage.getItem(USER_KEY));
@@ -32,12 +40,12 @@ function limpiarSesion() {
   localStorage.removeItem(USER_KEY);
 }
 
-/* Sin sesión de admin no hay nada que mostrar: se vuelve a la home
-   en lugar de disparar un montón de requests que van a fallar. */
+/* [SEG-01] Validar sesión para roles de taller (ADMIN, EMPLEADO, CAJERO).
+   Si no hay sesión válida se redirige a la home. */
 function exigirSesionAdmin() {
   const usuario = getSesionActual();
 
-  if (!getToken() || !usuario || usuario.rol !== 'ADMIN') {
+  if (!getToken() || !usuario || !ROLES_PERMITIDOS.includes(usuario.rol)) {
     limpiarSesion();
     window.location.href = '/';
     return false;
@@ -46,8 +54,19 @@ function exigirSesionAdmin() {
   return true;
 }
 
-/* Request único para todo el panel: siempre adjunta el token y da de
-   baja la sesión cuando el backend responde que ya no tiene acceso. */
+function mostrarError403(mensaje) {
+  const banner = document.getElementById('accessDeniedBanner');
+  const text = document.getElementById('accessDeniedText');
+  if (banner && text) {
+    text.textContent = mensaje || '403 Acceso Denegado: No tenés permisos para realizar esta operación.';
+    banner.style.display = 'flex';
+  } else {
+    alert(mensaje || '403 Acceso Denegado: No tenés permisos para realizar esta operación.');
+  }
+}
+window.mostrarError403 = mostrarError403;
+
+/* Request único para todo el panel: siempre adjunta el token y maneja 401/403 */
 async function apiRequest(path, options, mensajeError) {
   const token = getToken();
 
@@ -62,10 +81,15 @@ async function apiRequest(path, options, mensajeError) {
     Object.assign({}, options, { headers })
   );
 
-  if (res.status === 401 || res.status === 403) {
+  if (res.status === 401) {
     limpiarSesion();
     window.location.href = '/';
-    throw new Error(mensajeError + ' ' + path + ' (sesión vencida)');
+    throw new Error('Sesión vencida. Por favor, iniciá sesión nuevamente.');
+  }
+
+  if (res.status === 403) {
+    mostrarError403('403 Acceso Denegado: No tenés permisos para realizar esta operación.');
+    throw new Error('403 Acceso Denegado: No tenés permisos para ' + path);
   }
 
   if (!res.ok) {
@@ -122,15 +146,29 @@ async function cargarInsumos() { insumosData = await apiGet('/api/insumos'); }
 async function cargarPagos() { pagosData = await apiGet('/api/pagos'); }
 
 async function recargarTodo() {
-  await Promise.all([cargarClientes(), cargarPedidos(), cargarInsumos(), cargarPagos()]);
+  const usuario = getSesionActual();
+  const rol = usuario?.rol || 'EMPLEADO';
+  const tareas = [cargarPedidos()];
+
+  if (rol === 'ADMIN' || rol === 'CAJERO') {
+    tareas.push(cargarClientes());
+    tareas.push(cargarPagos());
+  }
+  if (rol === 'ADMIN') {
+    tareas.push(cargarInsumos());
+  }
+
+  await Promise.all(tareas);
+
   if (typeof window.renderPedidos === 'function') window.renderPedidos();
-  if (typeof window.renderStock === 'function') window.renderStock();
-  if (typeof window.renderClientes === 'function') window.renderClientes();
-  if (typeof window.renderRecentPayments === 'function') window.renderRecentPayments();
-  if (typeof window.fillPagoClientes === 'function') window.fillPagoClientes();
-  if (typeof window.fillPagoPedidos === 'function') {
+  if (rol === 'ADMIN' && typeof window.renderStock === 'function') window.renderStock();
+  if ((rol === 'ADMIN' || rol === 'CAJERO') && typeof window.renderClientes === 'function') window.renderClientes();
+  if ((rol === 'ADMIN' || rol === 'CAJERO') && typeof window.renderRecentPayments === 'function') window.renderRecentPayments();
+  if ((rol === 'ADMIN' || rol === 'CAJERO') && typeof window.fillPagoClientes === 'function') window.fillPagoClientes();
+  if ((rol === 'ADMIN' || rol === 'CAJERO') && typeof window.fillPagoPedidos === 'function') {
     window.fillPagoPedidos(document.getElementById('pagoCliente')?.value);
   }
+  actualizarAlertasStock();
 }
 
 /* ============================================================
@@ -145,7 +183,7 @@ const rankingProductos = [];
 const finanzas = { ingresos: 0, costos: 0, ganancia: 0, margen: 0 };
 
 /* ============================================================
-   NAVEGACIÓN ENTRE VISTAS
+   NAVEGACIÓN ENTRE VISTAS Y CONTROL DE ACCESO [SEG-01]
    ============================================================ */
 const titles = {
   pedidos: ['Pedidos', 'Todos los pedidos del taller, con búsqueda y filtro por estado.'],
@@ -155,17 +193,37 @@ const titles = {
   reportes: ['Reportes y estadísticas', 'Ventas, balance de costos y ranking de productos.'],
 };
 
+function puedeAccederA(viewName) {
+  const usuario = getSesionActual();
+  if (!usuario) return false;
+  const permitidas = PERMISOS_POR_ROL[usuario.rol] || ['pedidos'];
+  return permitidas.includes(viewName);
+}
+
 function switchView(viewName) {
+  if (!puedeAccederA(viewName)) {
+    const usuario = getSesionActual();
+    mostrarError403(`403 Acceso Denegado: El rol ${usuario?.rol || 'actual'} no tiene permisos para acceder a la sección de ${titles[viewName]?.[0] || viewName}.`);
+    return false;
+  }
   const item = document.querySelector(`.nav-item[data-view="${viewName}"]`);
   if (item) item.click();
+  return true;
 }
 window.switchView = switchView;
 
 document.querySelectorAll('.nav-item[data-view]').forEach(item => {
-  item.addEventListener('click', () => {
+  item.addEventListener('click', (e) => {
+    const view = item.dataset.view;
+    if (!puedeAccederA(view)) {
+      e.preventDefault();
+      e.stopPropagation();
+      const usuario = getSesionActual();
+      mostrarError403(`403 Acceso Denegado: El rol ${usuario?.rol || 'actual'} no tiene permisos para acceder a la sección de ${titles[view]?.[0] || view}.`);
+      return;
+    }
     document.querySelectorAll('.nav-item[data-view]').forEach(i => i.classList.remove('active'));
     item.classList.add('active');
-    const view = item.dataset.view;
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
     const target = document.getElementById('view-' + view);
     if (target) target.classList.add('active');
@@ -175,6 +233,86 @@ document.querySelectorAll('.nav-item[data-view]').forEach(item => {
     if (descEl) descEl.textContent = titles[view][1];
   });
 });
+
+/* [SEG-01] Adaptar elementos de la interfaz según el rol del usuario */
+function aplicarPermisosUI() {
+  const usuario = getSesionActual();
+  if (!usuario) return;
+
+  const rol = usuario.rol || 'EMPLEADO';
+  const vistasPermitidas = PERMISOS_POR_ROL[rol] || ['pedidos'];
+
+  const topbarUserRole = document.getElementById('topbarUserRole');
+  if (topbarUserRole) {
+    topbarUserRole.innerHTML = `
+      <span class="user-badge-role role-${rol.toLowerCase()}">${rol}</span>
+      <span class="user-email">${escapeHtml(usuario.email || usuario.nombre || '')}</span>
+      <button type="button" class="btn-logout" id="btnLogoutAdmin" title="Cerrar sesión">Salir</button>
+    `;
+    document.getElementById('btnLogoutAdmin')?.addEventListener('click', () => {
+      limpiarSesion();
+      window.location.href = '/';
+    });
+  }
+
+  document.querySelectorAll('.nav-item[data-view]').forEach(item => {
+    const view = item.dataset.view;
+    item.style.display = vistasPermitidas.includes(view) ? '' : 'none';
+  });
+
+  const navLabelCaja = document.querySelector('.nav-label');
+  if (navLabelCaja) {
+    const tieneCaja = vistasPermitidas.includes('pagos') || vistasPermitidas.includes('reportes');
+    navLabelCaja.style.display = tieneCaja ? '' : 'none';
+  }
+
+  if (rol === 'EMPLEADO') {
+    const btnNuevoPedido = document.getElementById('openAddPedidoBtn');
+    if (btnNuevoPedido) btnNuevoPedido.style.display = 'none';
+    const btnRegPago = document.getElementById('pedidoRegistrarPago');
+    if (btnRegPago) btnRegPago.style.display = 'none';
+  }
+}
+
+/* [STK-02] Alerta de stock mínimo con condición menor o igual (<=) */
+function actualizarAlertasStock() {
+  const stockBadge = document.getElementById('navBadgeStock');
+  const alertBanner = document.getElementById('stockAlertBanner');
+  const alertText = document.getElementById('stockAlertText');
+
+  if (!insumosData || insumosData.length === 0) {
+    if (stockBadge) stockBadge.style.display = 'none';
+    if (alertBanner) alertBanner.style.display = 'none';
+    return;
+  }
+
+  const lowStockItems = insumosData.filter(i => (i.cantidad ?? i.stock ?? 0) <= (i.minimo ?? 0));
+  const count = lowStockItems.length;
+
+  if (stockBadge) {
+    if (count > 0) {
+      stockBadge.textContent = count;
+      stockBadge.style.display = 'inline-block';
+    } else {
+      stockBadge.style.display = 'none';
+    }
+  }
+
+  const usuario = getSesionActual();
+  const puedeVerStock = usuario && (usuario.rol === 'ADMIN');
+
+  if (alertBanner) {
+    if (count > 0 && puedeVerStock) {
+      if (alertText) {
+        alertText.textContent = `Atención: Hay ${count} producto${count > 1 ? 's' : ''} con stock igual o menor al mínimo configurado.`;
+      }
+      alertBanner.style.display = 'flex';
+    } else {
+      alertBanner.style.display = 'none';
+    }
+  }
+}
+window.actualizarAlertasStock = actualizarAlertasStock;
 
 /* ============================================================
    HELPERS
@@ -298,6 +436,8 @@ window.wireFotoPreview = wireFotoPreview;
 async function init() {
   if (!exigirSesionAdmin()) return;
 
+  aplicarPermisosUI();
+
   const pagoFechaEl = document.getElementById('pagoFecha');
   if (pagoFechaEl) pagoFechaEl.value = new Date().toISOString().slice(0, 10);
 
@@ -305,21 +445,43 @@ async function init() {
   wireFotoPreview('pagoComprobante', 'pagoComprobantePreviewWrap', 'pagoComprobantePreview', 'pagoComprobanteRemove');
   wireFotoPreview('pedFotoDiseno', 'pedFotoDisenoPreviewWrap', 'pedFotoDisenoPreview', 'pedFotoDisenoRemove');
 
+  document.getElementById('stockAlertBtn')?.addEventListener('click', () => {
+    switchView('stock');
+  });
+
+  document.getElementById('accessDeniedClose')?.addEventListener('click', () => {
+    const banner = document.getElementById('accessDeniedBanner');
+    if (banner) banner.style.display = 'none';
+  });
+
+  const usuario = getSesionActual();
+  const rol = usuario?.rol || 'EMPLEADO';
+
   try {
-    await Promise.all([cargarClientes(), cargarPedidos(), cargarInsumos(), cargarPagos()]);
+    const tareas = [cargarPedidos()];
+    if (rol === 'ADMIN' || rol === 'CAJERO') {
+      tareas.push(cargarClientes());
+      tareas.push(cargarPagos());
+    }
+    if (rol === 'ADMIN') {
+      tareas.push(cargarInsumos());
+    }
+    await Promise.all(tareas);
   } catch (err) {
     console.error(err);
     alert('No se pudo conectar con el servidor. Verificá que el backend esté corriendo.');
   }
 
   if (typeof window.renderPedidos === 'function') window.renderPedidos();
-  if (typeof window.renderStock === 'function') window.renderStock();
-  if (typeof window.renderClientes === 'function') window.renderClientes();
-  if (typeof window.renderRecentPayments === 'function') window.renderRecentPayments();
-  if (typeof window.fillPagoClientes === 'function') window.fillPagoClientes();
-  if (typeof window.renderReportChart === 'function') window.renderReportChart();
-  if (typeof window.renderFinanzas === 'function') window.renderFinanzas();
-  if (typeof window.renderRanking === 'function') window.renderRanking();
+  if (rol === 'ADMIN' && typeof window.renderStock === 'function') window.renderStock();
+  if ((rol === 'ADMIN' || rol === 'CAJERO') && typeof window.renderClientes === 'function') window.renderClientes();
+  if ((rol === 'ADMIN' || rol === 'CAJERO') && typeof window.renderRecentPayments === 'function') window.renderRecentPayments();
+  if ((rol === 'ADMIN' || rol === 'CAJERO') && typeof window.fillPagoClientes === 'function') window.fillPagoClientes();
+  if (rol === 'ADMIN' && typeof window.renderReportChart === 'function') window.renderReportChart();
+  if (rol === 'ADMIN' && typeof window.renderFinanzas === 'function') window.renderFinanzas();
+  if (rol === 'ADMIN' && typeof window.renderRanking === 'function') window.renderRanking();
+
+  actualizarAlertasStock();
 }
 
 window.addEventListener('DOMContentLoaded', init);

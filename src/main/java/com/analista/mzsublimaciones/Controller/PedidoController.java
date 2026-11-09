@@ -123,8 +123,9 @@ public class PedidoController {
             item.setPedido(pedido);
             item.setProductoId(pedido.getProducto().getId());
             item.setNombreProducto(pedido.getProducto().getNombre());
-            item.setPrecioUnitario(pedido.getProducto().getPrecio());
-            item.setCantidad(pedido.getCantidad() > 0 ? pedido.getCantidad() : 1);
+            int cant = pedido.getCantidad() > 0 ? pedido.getCantidad() : 1;
+            item.setPrecioUnitario(pedido.getProducto().getPrecioEfectivo(cant));
+            item.setCantidad(cant);
             item.setNotas(pedido.getDetalle());
             pedido.getItems().add(item);
         }

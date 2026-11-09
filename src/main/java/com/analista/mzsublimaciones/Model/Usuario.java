@@ -21,7 +21,7 @@ public class Usuario {
     private String nombre;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, length = 30)
     private Rol rol;
 
     private boolean activo = true;

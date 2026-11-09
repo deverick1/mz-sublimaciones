@@ -38,6 +38,12 @@ public class Producto {
     @Column(nullable = false)
     private double precio;
 
+    @Column(name = "precio_mayorista")
+    private Double precioMayorista;
+
+    @Column(name = "cantidad_minima_mayorista")
+    private Integer cantidadMinimaMayorista = 10;
+
     @Column(nullable = false, columnDefinition = "int default 0")
     private int stock;
 
@@ -109,6 +115,14 @@ public class Producto {
     public void agregarVariante(ProductoVariante variante) {
         variantes.add(variante);
         variante.setProducto(this);
+    }
+
+    public double getPrecioEfectivo(int cantidad) {
+        if (precioMayorista != null && precioMayorista > 0
+                && cantidadMinimaMayorista != null && cantidad >= cantidadMinimaMayorista) {
+            return precioMayorista;
+        }
+        return precio;
     }
 
     public void removerVariante(ProductoVariante variante) {
