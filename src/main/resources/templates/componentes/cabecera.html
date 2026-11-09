@@ -43,6 +43,20 @@
               </button>
             </div>
           </div>
+          <script>
+            (function() {
+              try {
+                var u = localStorage.getItem('mzsub_user');
+                var t = localStorage.getItem('mzsub_token');
+                if (u && (t || u.indexOf('rol') !== -1 || u.indexOf('email') !== -1)) {
+                  var b = document.getElementById('registerBtn');
+                  var c = document.getElementById('userChip');
+                  if (b) { b.hidden = true; b.style.setProperty('display', 'none', 'important'); }
+                  if (c) { c.hidden = false; c.style.removeProperty('display'); }
+                }
+              } catch(e) {}
+            })();
+          </script>
         </div>
 
         <a href="/carrito" class="cart-btn" id="cartBtn" aria-label="Carrito">

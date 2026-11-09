@@ -38,6 +38,10 @@
 
 * { box-sizing: border-box; }
 
+[hidden] {
+  display: none !important;
+}
+
 html { scroll-behavior: smooth; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -640,6 +644,13 @@ button { font-family: inherit; cursor: pointer; }
 
 .nav-auth { display: flex; align-items: center; margin-left: auto; }
 
+#registerBtn[hidden],
+.btn-nav-register[hidden],
+#userChip[hidden],
+.user-chip[hidden] {
+  display: none !important;
+}
+
 .btn-nav-register {
   background: #EAE8E3;
   color: var(--ink-900);
@@ -1207,8 +1218,8 @@ button { font-family: inherit; cursor: pointer; }
   flex-shrink: 0;
 }
 
-.catalog-page .btn-nav-register,
-.catalog-page .user-chip-btn {
+.catalog-page .btn-nav-register:not([hidden]),
+.catalog-page .user-chip-btn:not([hidden]) {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-pill);
   background: var(--color-surface);
@@ -1219,6 +1230,13 @@ button { font-family: inherit; cursor: pointer; }
   letter-spacing: 0;
   padding: 9px 14px;
   text-transform: none;
+}
+
+.catalog-page .btn-nav-register[hidden],
+.catalog-page #registerBtn[hidden],
+.catalog-page .user-chip[hidden],
+.catalog-page #userChip[hidden] {
+  display: none !important;
 }
 
 .catalog-page .cart-btn {
@@ -1778,8 +1796,8 @@ button { font-family: inherit; cursor: pointer; }
   margin-left: 0;
 }
 
-.home-page .btn-nav-register,
-.home-page .user-chip-btn {
+.home-page .btn-nav-register:not([hidden]),
+.home-page .user-chip-btn:not([hidden]) {
   align-items: center;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
@@ -1795,6 +1813,13 @@ button { font-family: inherit; cursor: pointer; }
   text-decoration: none;
   text-transform: none;
   white-space: nowrap;
+}
+
+.home-page .btn-nav-register[hidden],
+.home-page #registerBtn[hidden],
+.home-page .user-chip[hidden],
+.home-page #userChip[hidden] {
+  display: none !important;
 }
 
 .home-page .nav-auth > a.btn-nav-register {

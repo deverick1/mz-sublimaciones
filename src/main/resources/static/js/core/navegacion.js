@@ -77,13 +77,19 @@
     const user = typeof window.getUser === 'function' ? window.getUser() : null;
     const token = typeof window.getToken === 'function' ? window.getToken() : null;
 
-    if (user && token) {
+    if (user && (token || user.rol || user.email)) {
       const esAdmin = user.rol === 'ADMIN';
       const esCliente = user.rol === 'CLIENTE';
       const primerNombre = String(user.nombre || '').trim().split(/\s+/)[0] || 'Usuario';
 
-      if (registerBtn) registerBtn.hidden = true;
-      if (userChip) userChip.hidden = false;
+      if (registerBtn) {
+        registerBtn.hidden = true;
+        registerBtn.style.setProperty('display', 'none', 'important');
+      }
+      if (userChip) {
+        userChip.hidden = false;
+        userChip.style.removeProperty('display');
+      }
 
       if (userAvatar && typeof window.initials === 'function') {
         userAvatar.textContent = window.initials(user.nombre);
@@ -96,20 +102,35 @@
       }
       if (menuItemAdmin) {
         menuItemAdmin.hidden = !esAdmin;
+        if (esAdmin) menuItemAdmin.style.removeProperty('display');
+        else menuItemAdmin.style.setProperty('display', 'none', 'important');
       }
       if (menuItemPerfil) {
         menuItemPerfil.hidden = !esCliente;
+        if (esCliente) menuItemPerfil.style.removeProperty('display');
+        else menuItemPerfil.style.setProperty('display', 'none', 'important');
       }
     } else {
       closeUserMenu();
-      if (userChip) userChip.hidden = true;
-      if (registerBtn) registerBtn.hidden = false;
-      if (menuItemAdmin) menuItemAdmin.hidden = true;
-      if (menuItemPerfil) menuItemPerfil.hidden = true;
+      if (userChip) {
+        userChip.hidden = true;
+        userChip.style.setProperty('display', 'none', 'important');
+      }
+      if (registerBtn) {
+        registerBtn.hidden = false;
+        registerBtn.style.removeProperty('display');
+      }
+      if (menuItemAdmin) {
+        menuItemAdmin.hidden = true;
+        menuItemAdmin.style.setProperty('display', 'none', 'important');
+      }
+      if (menuItemPerfil) {
+        menuItemPerfil.hidden = true;
+        menuItemPerfil.style.setProperty('display', 'none', 'important');
+      }
     }
   }
 
   window.renderAuth = renderAuth;
   renderAuth();
 })();
-
