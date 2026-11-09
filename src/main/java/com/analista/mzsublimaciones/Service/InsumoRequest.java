@@ -5,6 +5,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.util.Map;
+
 @Getter
 @Setter
 @NoArgsConstructor
@@ -25,6 +27,6 @@ public class InsumoRequest {
     private Double precio;
     private String proveedor;
     private String foto;
-    private java.util.Map<String, String> fotosPorColor;
     private Boolean publicarEnTienda;
+    private Map<String, String> fotosPorColor;
 }

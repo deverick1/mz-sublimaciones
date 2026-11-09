@@ -7,10 +7,12 @@ import com.analista.mzsublimaciones.Model.Cliente;
 import com.analista.mzsublimaciones.Model.Pedido;
 import com.analista.mzsublimaciones.Model.PedidoItem;
 import com.analista.mzsublimaciones.Model.PedidoItemDiseno;
-import com.analista.mzsublimaciones.Model.producto;
+import com.analista.mzsublimaciones.Model.Producto;
+import com.analista.mzsublimaciones.Model.ProductoVariante;
 import com.analista.mzsublimaciones.Repository.ClienteRepository;
 import com.analista.mzsublimaciones.Repository.PedidoRepository;
 import com.analista.mzsublimaciones.Repository.ProductoRepository;
+import com.analista.mzsublimaciones.Repository.ProductoVarianteRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,6 +36,7 @@ public class CheckoutService {
     private final ClienteRepository clienteRepository;
     private final PedidoRepository pedidoRepository;
     private final ProductoRepository productoRepository;
+    private final ProductoVarianteRepository productoVarianteRepository;
     private final DisenoService disenoService;
 
     public CheckoutService(
@@ -42,9 +45,21 @@ public class CheckoutService {
             ProductoRepository productoRepository,
             DisenoService disenoService
     ) {
+        this(clienteRepository, pedidoRepository, productoRepository, null, disenoService);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public CheckoutService(
+            ClienteRepository clienteRepository,
+            PedidoRepository pedidoRepository,
+            ProductoRepository productoRepository,
+            ProductoVarianteRepository productoVarianteRepository,
+            DisenoService disenoService
+    ) {
         this.clienteRepository = clienteRepository;
         this.pedidoRepository = pedidoRepository;
         this.productoRepository = productoRepository;
+        this.productoVarianteRepository = productoVarianteRepository;
         this.disenoService = disenoService;
     }
 
@@ -189,11 +204,8 @@ public class CheckoutService {
                 );
             }
 
-            producto productoActual = productoRepository.findById(item.productoId())
-                    .orElseThrow(() -> error(
-                            HttpStatus.NOT_FOUND,
-                            "Uno de los productos ya no está disponible."
-                    ));
+            Producto productoActual = productoRepository.findById(item.productoId())
+                    .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Uno de los productos ya no está disponible."));
 
             if (!productoActual.isPublicado() || productoActual.getStock() <= 0) {
                 throw error(
@@ -202,43 +214,51 @@ public class CheckoutService {
                 );
             }
 
-            if (!Double.isFinite(productoActual.getPrecio())
-                    || productoActual.getPrecio() <= 0) {
-                throw error(
-                        HttpStatus.CONFLICT,
-                        "No se puede pedir " + productoActual.getNombre()
-                                + " porque no tiene un precio válido."
-                );
+            if (!Double.isFinite(productoActual.getPrecio()) || productoActual.getPrecio() <= 0) {
+                throw error(HttpStatus.CONFLICT, "No se puede pedir " + productoActual.getNombre() + " porque no tiene un precio válido.");
             }
 
-            requestedByProduct.merge(
-                    productoActual.getId(),
-                    item.cantidad(),
-                    Integer::sum
-            );
+            ProductoVariante varianteSeleccionada = null;
+            if (item.varianteId() != null && productoVarianteRepository != null) {
+                varianteSeleccionada = productoVarianteRepository.findById(item.varianteId()).orElse(null);
+            }
+            String itemColor = textoOpcional(item.color());
+            String itemTalle = textoOpcional(item.talle());
+            String itemModelo = textoOpcional(item.modelo());
 
+            if (varianteSeleccionada != null) {
+                if (itemColor.isBlank() && varianteSeleccionada.getColor() != null) {
+                    itemColor = varianteSeleccionada.getColor();
+                }
+                if (itemTalle.isBlank() && varianteSeleccionada.getTalle() != null) {
+                    itemTalle = varianteSeleccionada.getTalle();
+                }
+                if (itemModelo.isBlank() && varianteSeleccionada.getModelo() != null) {
+                    itemModelo = varianteSeleccionada.getModelo();
+                }
+            }
+
+            requestedByProduct.merge(productoActual.getId(), item.cantidad(), Integer::sum);
             BigDecimal subtotal = BigDecimal.valueOf(productoActual.getPrecio())
                     .multiply(BigDecimal.valueOf(item.cantidad()));
 
             total = total.add(subtotal);
             totalQuantity += item.cantidad();
-            String itemTalle = textoOpcional(item.talle());
-            String itemColor = textoOpcional(item.color());
-            resolvedItems.add(
-                    new ResolvedItem(
-                            productoActual,
-                            item.cantidad(),
-                            itemTalle,
-                            itemColor,
-                            itemNotes,
-                            resolvedUnits
-                    )
-            );
+            resolvedItems.add(new ResolvedItem(
+                    productoActual,
+                    varianteSeleccionada,
+                    itemColor,
+                    itemTalle,
+                    itemModelo,
+                    item.cantidad(),
+                    itemNotes,
+                    resolvedUnits
+            ));
         }
 
         // Comprobar el stock total solicitado por producto.
         for (Map.Entry<Integer, Integer> requested : requestedByProduct.entrySet()) {
-            producto productoActual = resolvedItems.stream()
+            Producto productoActual = resolvedItems.stream()
                     .map(ResolvedItem::producto)
                     .filter(producto -> producto.getId() == requested.getKey())
                     .findFirst()
@@ -305,11 +325,11 @@ public class CheckoutService {
             pedidoItem.setNombreProducto(resolved.producto().getNombre());
             pedidoItem.setPrecioUnitario(resolved.producto().getPrecio());
             pedidoItem.setCantidad(resolved.cantidad());
-            pedidoItem.setTalle(resolved.talle().isBlank() ? null : resolved.talle());
+            pedidoItem.setNotas(resolved.notas().isBlank() ? null : resolved.notas());
+            pedidoItem.setVariante(resolved.variante());
             pedidoItem.setColor(resolved.color().isBlank() ? null : resolved.color());
-            pedidoItem.setNotas(
-                    resolved.notas().isBlank() ? null : resolved.notas()
-            );
+            pedidoItem.setTalle(resolved.talle().isBlank() ? null : resolved.talle());
+            pedidoItem.setModelo(resolved.modelo().isBlank() ? null : resolved.modelo());
             pedido.getItems().add(pedidoItem);
         }
 
@@ -491,10 +511,12 @@ public class CheckoutService {
     }
 
     private record ResolvedItem(
-            producto producto,
-            int cantidad,
-            String talle,
+            Producto producto,
+            ProductoVariante variante,
             String color,
+            String talle,
+            String modelo,
+            int cantidad,
             String notas,
             List<ResolvedUnit> unidades
     ) {

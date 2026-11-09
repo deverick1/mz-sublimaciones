@@ -4,8 +4,7 @@ package com.analista.mzsublimaciones.Service;
 import com.analista.mzsublimaciones.Model.Pedido;
 import com.analista.mzsublimaciones.Model.PedidoItem;
 import com.analista.mzsublimaciones.Model.Cliente;
-import com.analista.mzsublimaciones.Model.Insumo;
-import com.analista.mzsublimaciones.Model.producto;
+import com.analista.mzsublimaciones.Model.Producto;
 import com.analista.mzsublimaciones.Model.Pago;
 import com.analista.mzsublimaciones.Repository.PagoRepository;
 import com.analista.mzsublimaciones.Repository.PedidoRepository;
@@ -111,11 +110,11 @@ public Pedido confirmarPagoMercadoPago(
         );
     }
 
-    Map<Integer, producto> productos = bloquearProductos(cantidades);
+    Map<Integer, Producto> productos = bloquearProductos(cantidades);
 
     // Primero se verifica todo el stock; todavía no se modifica.
     for (Map.Entry<Integer, Integer> entry : cantidades.entrySet()) {
-        producto actual = productos.get(entry.getKey());
+        Producto actual = productos.get(entry.getKey());
 
         if (actual.getStock() < entry.getValue()) {
             throw error(
@@ -128,7 +127,7 @@ public Pedido confirmarPagoMercadoPago(
 
     // El pago y el descuento de stock se guardan en una transacción.
     for (Map.Entry<Integer, Integer> entry : cantidades.entrySet()) {
-        producto actual = productos.get(entry.getKey());
+        Producto actual = productos.get(entry.getKey());
         actual.setStock(actual.getStock() - entry.getValue());
         productoRepository.save(actual);
     }
@@ -174,11 +173,10 @@ public Pedido confirmarPagoMercadoPago(
             return pedidoRepository.save(pedido);
         }
 
-        Map<Integer, producto> productos = bloquearProductos(cantidades);
+        Map<Integer, Producto> productos = bloquearProductos(cantidades);
 
         for (Map.Entry<Integer, Integer> entry : cantidades.entrySet()) {
-            producto actual = productos.get(entry.getKey());
-
+            Producto actual = productos.get(entry.getKey());
             if (actual.getStock() < entry.getValue()) {
                 throw error(
                         HttpStatus.CONFLICT,
@@ -189,8 +187,7 @@ public Pedido confirmarPagoMercadoPago(
         }
 
         for (Map.Entry<Integer, Integer> entry : cantidades.entrySet()) {
-            producto actual = productos.get(entry.getKey());
-
+            Producto actual = productos.get(entry.getKey());
             actual.setStock(actual.getStock() - entry.getValue());
             productoRepository.save(actual);
         }
@@ -219,11 +216,10 @@ public Pedido confirmarPagoMercadoPago(
         }
 
         Map<Integer, Integer> cantidades = cantidadesPorProducto(pedido);
-        Map<Integer, producto> productos = bloquearProductos(cantidades);
+        Map<Integer, Producto> productos = bloquearProductos(cantidades);
 
         for (Map.Entry<Integer, Integer> entry : cantidades.entrySet()) {
-            producto actual = productos.get(entry.getKey());
-
+            Producto actual = productos.get(entry.getKey());
             try {
                 actual.setStock(
                         Math.addExact(actual.getStock(), entry.getValue())
@@ -277,16 +273,11 @@ public Pedido confirmarPagoMercadoPago(
     }
 
     @Transactional
-    public Pedido actualizarDatos(
-            int pedidoId,
-            Pedido datos,
-            Cliente cliente,
-            Insumo insumo
-    ) {
+    public Pedido actualizarDatos(int pedidoId, Pedido datos, Cliente cliente, Producto producto) {
         Pedido pedido = obtenerPedidoBloqueado(pedidoId);
 
         if (!"pendiente".equals(pedido.getEstado()) && !"pendiente_pago".equals(pedido.getEstado())) {
-            if (cambiaronDatosComerciales(pedido, datos, cliente, insumo)) {
+            if (cambiaronDatosComerciales(pedido, datos, cliente, producto)) {
                 throw error(
                         HttpStatus.CONFLICT,
                         "No se pueden modificar productos, cantidades ni importes después de confirmar el pedido."
@@ -294,10 +285,23 @@ public Pedido confirmarPagoMercadoPago(
             }
         } else {
             pedido.setCliente(cliente);
-            pedido.setProducto(insumo);
+            pedido.setProducto(producto);
             pedido.setDetalle(datos.getDetalle());
             pedido.setCantidad(datos.getCantidad());
             pedido.setMonto(datos.getMonto());
+            if (producto != null && (pedido.getItems() == null || pedido.getItems().size() <= 1)) {
+                if (pedido.getItems().isEmpty()) {
+                    PedidoItem item = new PedidoItem();
+                    item.setPedido(pedido);
+                    pedido.getItems().add(item);
+                }
+                PedidoItem item = pedido.getItems().get(0);
+                item.setProductoId(producto.getId());
+                item.setNombreProducto(producto.getNombre());
+                item.setPrecioUnitario(producto.getPrecio());
+                item.setCantidad(datos.getCantidad() > 0 ? datos.getCantidad() : 1);
+                item.setNotas(datos.getDetalle());
+            }
         }
 
         pedido.setFechaEntrega(datos.getFechaEntrega());
@@ -367,18 +371,10 @@ public Pedido confirmarPagoMercadoPago(
         pedidoRepository.deleteAll(pedidos);
     }
 
-    private boolean cambiaronDatosComerciales(
-            Pedido actual,
-            Pedido nuevos,
-            Cliente cliente,
-            Insumo insumo
-    ) {
+    private boolean cambiaronDatosComerciales(Pedido actual, Pedido nuevos, Cliente cliente, Producto producto) {
         return !mismoId(actual.getCliente(), cliente)
-                || !mismoId(actual.getProducto(), insumo)
-                || !java.util.Objects.equals(
-                        actual.getDetalle(),
-                        nuevos.getDetalle()
-                )
+                || !mismoId(actual.getProducto(), producto)
+                || !java.util.Objects.equals(actual.getDetalle(), nuevos.getDetalle())
                 || actual.getCantidad() != nuevos.getCantidad()
                 || Double.compare(
                         actual.getMonto(),
@@ -396,9 +392,8 @@ public Pedido confirmarPagoMercadoPago(
             return actualCliente.getId() == nuevoCliente.getId();
         }
 
-        if (actual instanceof Insumo actualInsumo
-                && nuevo instanceof Insumo nuevoInsumo) {
-            return actualInsumo.getId() == nuevoInsumo.getId();
+        if (actual instanceof Producto actualProducto && nuevo instanceof Producto nuevoProducto) {
+            return actualProducto.getId() == nuevoProducto.getId();
         }
 
         return false;
@@ -445,46 +440,30 @@ public Pedido confirmarPagoMercadoPago(
 
     private Map<Integer, Integer> cantidadesPorProducto(Pedido pedido) {
         Map<Integer, Integer> cantidades = new TreeMap<>();
-
-        for (PedidoItem item : pedido.getItems()) {
-            if (item.getProductoId() <= 0 || item.getCantidad() <= 0) {
-                throw error(
-                        HttpStatus.CONFLICT,
-                        "El pedido contiene un artículo inválido."
-                );
+        if (pedido.getItems() != null && !pedido.getItems().isEmpty()) {
+            for (PedidoItem item : pedido.getItems()) {
+                if (item.getProductoId() <= 0 || item.getCantidad() <= 0) {
+                    throw error(HttpStatus.CONFLICT, "El pedido contiene un artículo inválido.");
+                }
+                try {
+                    cantidades.merge(item.getProductoId(), item.getCantidad(), Math::addExact);
+                } catch (ArithmeticException exception) {
+                    throw error(HttpStatus.CONFLICT, "La cantidad total del pedido es inválida.");
+                }
             }
-
-            try {
-                cantidades.merge(
-                        item.getProductoId(),
-                        item.getCantidad(),
-                        Math::addExact
-                );
-            } catch (ArithmeticException exception) {
-                throw error(
-                        HttpStatus.CONFLICT,
-                        "La cantidad total del pedido es inválida."
-                );
-            }
+        } else if (pedido.getProducto() != null && pedido.getCantidad() > 0) {
+            cantidades.put(pedido.getProducto().getId(), pedido.getCantidad());
         }
 
         return cantidades;
     }
 
-    private Map<Integer, producto> bloquearProductos(
-            Map<Integer, Integer> cantidades
-    ) {
-        Map<Integer, producto> productos = new TreeMap<>();
-
+    private Map<Integer, Producto> bloquearProductos(Map<Integer, Integer> cantidades) {
+        Map<Integer, Producto> productos = new TreeMap<>();
         for (Integer id : cantidades.keySet()) {
-            producto actual = productoRepository.findByIdForUpdate(id)
-                    .orElseThrow(() ->
-                            error(
-                                    HttpStatus.CONFLICT,
-                                    "Uno de los productos del pedido ya no existe."
-                            )
-                    );
-
+            Producto actual = productoRepository.findByIdForUpdate(id)
+                    .orElseThrow(() -> error(HttpStatus.CONFLICT,
+                            "Uno de los productos del pedido ya no existe."));
             productos.put(id, actual);
         }
 
