@@ -3,7 +3,9 @@
     const pedidos = pedidosData
       .filter(p => p.cliente && p.cliente.id === clienteId)
       .sort((a, b) => (b.fechaEntrega || '').localeCompare(a.fechaEntrega || ''));
-    const saldo = pedidos.filter(p => !p.pagado).reduce((s, p) => s + p.monto, 0);
+    const saldo = pedidos
+      .filter(p => p.estado !== 'cancelado')
+      .reduce((s, p) => s + (p.saldoRestante != null ? p.saldoRestante : (p.pagado ? 0 : p.monto)), 0);
     return { pedidos, saldo, ultimo: pedidos[0] };
   }
 
@@ -70,6 +72,14 @@
         hist.innerHTML = '<div style="color:var(--text-dim);font-size:13px;">Todavía no tiene pedidos registrados.</div>';
       } else {
         pedidos.forEach(p => {
+          const saldoP = p.saldoRestante != null ? p.saldoRestante : (p.pagado ? 0 : p.monto);
+          let flagPago = '<span class="pay-flag no">Pendiente de pago</span>';
+          if (p.pagado || saldoP === 0) {
+            flagPago = '<span class="pay-flag si">Pagado</span>';
+          } else if (saldoP < p.monto) {
+            flagPago = `<span class="pay-flag senia">Señado (resta ${fmtMoney(saldoP)})</span>`;
+          }
+
           const item = document.createElement('div');
           item.className = 'hist-item';
           item.style.cursor = 'pointer';
@@ -81,7 +91,7 @@
             <div class="hist-prod">${escapeHtml(productoLabel(p))}</div>
             <div class="hist-meta">
               <span>${fmtFecha(p.fechaEntrega)} · ${p.cantidad} unid. · ${fmtMoney(p.monto)}</span>
-              <span class="pay-flag ${p.pagado ? 'si' : 'no'}">${p.pagado ? 'Pagado' : 'Pendiente de pago'}</span>
+              ${flagPago}
             </div>
           `;
           item.addEventListener('click', () => openPedidoDrawer(p.id));

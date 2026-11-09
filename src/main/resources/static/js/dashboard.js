@@ -155,6 +155,12 @@ const titles = {
   reportes: ['Reportes y estadísticas', 'Ventas, balance de costos y ranking de productos.'],
 };
 
+function switchView(viewName) {
+  const item = document.querySelector(`.nav-item[data-view="${viewName}"]`);
+  if (item) item.click();
+}
+window.switchView = switchView;
+
 document.querySelectorAll('.nav-item[data-view]').forEach(item => {
   item.addEventListener('click', () => {
     document.querySelectorAll('.nav-item[data-view]').forEach(i => i.classList.remove('active'));

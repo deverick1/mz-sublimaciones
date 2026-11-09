@@ -1,33 +1,133 @@
 (() => {
-  function fillPagoClientes() {
+  function fillPagoClientes(clienteSeleccionadoId) {
     const sel = document.getElementById('pagoCliente');
     if (!sel) return;
 
-    const seleccionado = sel.value;
+    const seleccionado = clienteSeleccionadoId !== undefined ? clienteSeleccionadoId : sel.value;
     sel.innerHTML = '<option value="">Seleccionar cliente...</option>' +
-      clientesData.map(c => `<option value="${c.id}">${nombreCompleto(c)}</option>`).join('');
+      clientesData.map(c => `<option value="${c.id}">${escapeHtml(nombreCompleto(c))}</option>`).join('');
 
-    if (seleccionado) sel.value = seleccionado;
+    if (seleccionado) sel.value = String(seleccionado);
   }
 
-  function fillPagoPedidos(clienteId) {
+  function actualizarResumenPedido(pedido) {
+    const resumenBox = document.getElementById('pagoPedidoResumen');
+    if (!resumenBox) return;
+
+    if (!pedido) {
+      resumenBox.style.display = 'none';
+      return;
+    }
+
+    const montoTotal = Number(pedido.monto || 0);
+    const saldo = pedido.saldoRestante != null ? Number(pedido.saldoRestante) : (pedido.pagado ? 0 : montoTotal);
+    const abonado = pedido.totalPagado != null ? Number(pedido.totalPagado) : Math.max(0, montoTotal - saldo);
+    const esPrimerPago = (abonado === 0 || saldo === montoTotal);
+    const seniaMinima = Math.round(montoTotal * 0.5 * 100) / 100;
+
+    const totalEl = document.getElementById('pagoResumenTotal');
+    const abonadoEl = document.getElementById('pagoResumenAbonado');
+    const saldoEl = document.getElementById('pagoResumenSaldo');
+    const hintEl = document.getElementById('pagoResumenHint');
+    const btnSenia = document.getElementById('pagoBtnCobrarSenia');
+    const btnTotal = document.getElementById('pagoBtnCobrarTotal');
+    const montoInput = document.getElementById('pagoMonto');
+
+    if (totalEl) totalEl.textContent = fmtMoney(montoTotal);
+    if (abonadoEl) abonadoEl.textContent = fmtMoney(abonado);
+    if (saldoEl) saldoEl.textContent = fmtMoney(saldo);
+
+    if (hintEl) {
+      if (esPrimerPago) {
+        hintEl.innerHTML = `⚠️ <strong>Primer pago:</strong> Seña mínima del 50% requerida: <strong>${fmtMoney(seniaMinima)}</strong>.`;
+      } else {
+        hintEl.innerHTML = `✅ Pedido ya señado. Podés registrar pagos parciales hasta cancelar el saldo restante de <strong>${fmtMoney(saldo)}</strong>.`;
+      }
+    }
+
+    if (btnSenia) {
+      btnSenia.textContent = esPrimerPago
+        ? `Cobrar seña mínima 50% (${fmtMoney(seniaMinima)})`
+        : `Cobrar seña sugerida (${fmtMoney(Math.min(seniaMinima, saldo))})`;
+      btnSenia.onclick = () => {
+        if (montoInput) {
+          montoInput.value = esPrimerPago ? seniaMinima : Math.min(seniaMinima, saldo);
+        }
+      };
+    }
+
+    if (btnTotal) {
+      btnTotal.textContent = `Cobrar saldo restante (${fmtMoney(saldo)})`;
+      btnTotal.onclick = () => {
+        if (montoInput) {
+          montoInput.value = saldo;
+        }
+      };
+    }
+
+    if (montoInput) {
+      montoInput.max = saldo;
+      montoInput.value = saldo;
+    }
+
+    resumenBox.style.display = 'block';
+  }
+
+  function fillPagoPedidos(clienteId, pedidoSeleccionadoId) {
     const sel = document.getElementById('pagoPedido');
     if (!sel) return;
 
     if (!clienteId) {
       sel.innerHTML = '<option value="">Elegí primero un cliente</option>';
+      actualizarResumenPedido(null);
       return;
     }
 
-    const pendientes = pedidosData.filter(p => p.cliente && p.cliente.id === Number(clienteId) && !p.pagado);
+    const pendientes = pedidosData.filter(p => {
+      if (!p.cliente || p.cliente.id !== Number(clienteId)) return false;
+      if (p.estado === 'cancelado') return false;
+      const saldo = p.saldoRestante != null ? p.saldoRestante : (p.pagado ? 0 : p.monto);
+      return saldo > 0;
+    });
+
     if (pendientes.length === 0) {
-      sel.innerHTML = '<option value="">Sin pedidos pendientes de pago</option>';
+      sel.innerHTML = '<option value="">Sin pedidos con saldo pendiente</option>';
+      actualizarResumenPedido(null);
       return;
     }
 
-    sel.innerHTML = pendientes.map(p => `<option value="${p.id}">#${p.id} — ${productoLabel(p)} (${fmtMoney(p.monto)})</option>`).join('');
-    const montoEl = document.getElementById('pagoMonto');
-    if (montoEl) montoEl.value = pendientes[0].monto;
+    sel.innerHTML = pendientes.map(p => {
+      const saldo = p.saldoRestante != null ? p.saldoRestante : (p.pagado ? 0 : p.monto);
+      return `<option value="${p.id}">#${p.id} — ${escapeHtml(productoLabel(p))} (Saldo: ${fmtMoney(saldo)})</option>`;
+    }).join('');
+
+    let elegido = null;
+    if (pedidoSeleccionadoId) {
+      sel.value = String(pedidoSeleccionadoId);
+      elegido = pendientes.find(x => x.id === Number(pedidoSeleccionadoId));
+    }
+    if (!elegido && pendientes.length > 0) {
+      elegido = pendientes[0];
+      sel.value = String(elegido.id);
+    }
+
+    actualizarResumenPedido(elegido);
+  }
+
+  function toggleMetodoPago(metodo) {
+    const req = document.getElementById('pagoReferenciaReq');
+    const input = document.getElementById('pagoReferencia');
+    const hint = document.getElementById('pagoReferenciaHint');
+
+    const esTransferencia = (metodo || '').toLowerCase() === 'transferencia';
+    if (req) req.style.display = esTransferencia ? 'inline' : 'none';
+    if (input) input.required = esTransferencia;
+    if (hint) {
+      hint.style.color = esTransferencia ? 'var(--clay)' : 'var(--text-dim)';
+      hint.textContent = esTransferencia
+        ? 'Obligatorio: ingresá el N° de comprobante o referencia bancaria.'
+        : 'Opcional si el pago es en efectivo o tarjeta.';
+    }
   }
 
   function renderRecentPayments() {
@@ -40,13 +140,25 @@
       return;
     }
 
-    pagosData.slice(0, 10).forEach(p => {
+    pagosData.slice(0, 15).forEach(p => {
       const row = document.createElement('div');
       row.className = 'recent-pay-item';
+      const refHtml = p.referenciaComprobante
+        ? `<span class="rp-ref" title="Referencia de comprobante">Ref: ${escapeHtml(p.referenciaComprobante)}</span>`
+        : '';
+      const canalHtml = p.canalRecepcion
+        ? `<span class="rp-canal">${escapeHtml(p.canalRecepcion)}</span>`
+        : '';
       row.innerHTML = `
         <div>
-          <div class="rp-cliente">${nombreCompleto(p.cliente)}</div>
-          <div class="rp-meta">${p.pedido ? '#' + p.pedido.id + ' · ' : ''}${p.metodo} · ${fmtFecha(p.fecha)}</div>
+          <div class="rp-cliente">${escapeHtml(nombreCompleto(p.cliente))}</div>
+          <div class="rp-meta">
+            ${p.pedido ? '#' + p.pedido.id + ' · ' : ''}
+            ${escapeHtml(p.metodo || 'Pago')}
+            ${canalHtml ? ' · ' + canalHtml : ''}
+            ${refHtml ? ' · ' + refHtml : ''}
+            · ${fmtFecha(p.fecha)}
+          </div>
           ${p.comprobante ? `<button type="button" class="btn-ver-comprobante" data-ver-comprobante="${p.id}">Ver comprobante</button>` : ''}
         </div>
         <div style="display:flex;align-items:center;gap:10px;">
@@ -60,10 +172,35 @@
     });
   }
 
-  document.getElementById('pagoCliente')?.addEventListener('change', e => fillPagoPedidos(e.target.value));
+  function prepararPagoParaPedido(pedidoId, clienteId) {
+    if (typeof window.switchView === 'function') {
+      window.switchView('pagos');
+    }
+
+    const pedido = pedidosData.find(x => x.id === Number(pedidoId));
+    const cId = clienteId || (pedido && pedido.cliente ? pedido.cliente.id : null);
+
+    if (cId) {
+      fillPagoClientes(cId);
+      fillPagoPedidos(cId, pedidoId);
+    }
+
+    const form = document.getElementById('pagoForm');
+    if (form) form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.getElementById('pagoMonto')?.focus();
+  }
+
+  document.getElementById('pagoCliente')?.addEventListener('change', e => {
+    fillPagoPedidos(e.target.value);
+  });
+
   document.getElementById('pagoPedido')?.addEventListener('change', e => {
     const p = pedidosData.find(x => x.id === Number(e.target.value));
-    if (p) document.getElementById('pagoMonto').value = p.monto;
+    actualizarResumenPedido(p);
+  });
+
+  document.getElementById('pagoMetodo')?.addEventListener('change', e => {
+    toggleMetodoPago(e.target.value);
   });
 
   document.getElementById('recentPayList')?.addEventListener('click', async e => {
@@ -82,7 +219,7 @@
     const p = pagosData.find(x => x.id === id);
     if (!p) return;
 
-    const ok = window.confirm(`¿Eliminar el pago de ${nombreCompleto(p.cliente)} por ${fmtMoney(p.monto)}?`);
+    const ok = window.confirm(`¿Eliminar el pago de ${nombreCompleto(p.cliente)} por ${fmtMoney(p.monto)}? Se recalculará el saldo del pedido.`);
     if (!ok) return;
 
     try {
@@ -109,23 +246,63 @@
 
   document.getElementById('pagoForm')?.addEventListener('submit', async e => {
     e.preventDefault();
+    const errorEl = document.getElementById('pagoErrorMsg');
+    if (errorEl) {
+      errorEl.textContent = '';
+      errorEl.classList.remove('show');
+    }
+
     const clienteId = document.getElementById('pagoCliente').value;
     const pedidoId = document.getElementById('pagoPedido').value;
     const monto = Number(document.getElementById('pagoMonto').value);
     const metodo = document.getElementById('pagoMetodo').value;
+    const canal = document.getElementById('pagoCanal').value;
+    const referencia = (document.getElementById('pagoReferencia').value || '').trim();
     const fecha = document.getElementById('pagoFecha').value;
     const comprobanteFile = document.getElementById('pagoComprobante')?.files?.[0] || null;
 
-    if (!clienteId || !pedidoId || !monto || !fecha) return;
+    if (!clienteId || !pedidoId) {
+      if (errorEl) {
+        errorEl.textContent = 'Por favor, seleccioná un cliente y un pedido con saldo pendiente.';
+        errorEl.classList.add('show');
+      }
+      return;
+    }
+
+    if (!monto || monto <= 0) {
+      if (errorEl) {
+        errorEl.textContent = 'El monto del pago debe ser mayor a cero.';
+        errorEl.classList.add('show');
+      }
+      return;
+    }
+
+    if (metodo.toLowerCase() === 'transferencia' && !referencia) {
+      if (errorEl) {
+        errorEl.textContent = 'El número de comprobante o referencia es obligatorio para transferencias.';
+        errorEl.classList.add('show');
+      }
+      return;
+    }
+
+    if (!fecha) {
+      if (errorEl) {
+        errorEl.textContent = 'La fecha del pago es obligatoria.';
+        errorEl.classList.add('show');
+      }
+      return;
+    }
 
     try {
       const comprobante = await fileToBase64(comprobanteFile);
 
       await apiPost('/api/pagos', {
-        cliente: { id: Number(clienteId) },
-        pedido: { id: Number(pedidoId) },
+        clienteId: Number(clienteId),
+        pedidoId: Number(pedidoId),
         monto,
         metodo,
+        canal,
+        referencia,
         fecha,
         comprobante
       });
@@ -135,7 +312,7 @@
       const cliente = clienteById(Number(clienteId));
       const toast = document.getElementById('pagoToast');
       if (toast) {
-        toast.textContent = `Pago de ${fmtMoney(monto)} registrado para ${nombreCompleto(cliente)}.`;
+        toast.textContent = `Pago de ${fmtMoney(monto)} registrado correctamente para ${nombreCompleto(cliente)}.`;
         toast.classList.add('show');
         setTimeout(() => toast.classList.remove('show'), 3500);
       }
@@ -143,17 +320,28 @@
       e.target.reset();
       const fechaEl = document.getElementById('pagoFecha');
       if (fechaEl) fechaEl.value = new Date().toISOString().slice(0, 10);
-      document.getElementById('pagoComprobantePreviewWrap').style.display = 'none';
+      const previewWrap = document.getElementById('pagoComprobantePreviewWrap');
+      if (previewWrap) previewWrap.style.display = 'none';
+
       fillPagoClientes();
+      actualizarResumenPedido(null);
+      toggleMetodoPago('Efectivo');
     } catch (err) {
-      alert('No se pudo registrar el pago. Revisá la conexión con el servidor.');
+      if (errorEl) {
+        errorEl.textContent = err.message || 'No se pudo registrar el pago. Verificá los datos ingresados.';
+        errorEl.classList.add('show');
+      } else {
+        alert(err.message || 'No se pudo registrar el pago.');
+      }
     }
   });
 
   window.fillPagoClientes = fillPagoClientes;
   window.fillPagoPedidos = fillPagoPedidos;
   window.renderRecentPayments = renderRecentPayments;
+  window.prepararPagoParaPedido = prepararPagoParaPedido;
 
   renderRecentPayments();
   fillPagoClientes();
+  toggleMetodoPago(document.getElementById('pagoMetodo')?.value || 'Efectivo');
 })();

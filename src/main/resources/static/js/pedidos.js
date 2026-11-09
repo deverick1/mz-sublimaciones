@@ -16,9 +16,13 @@
 
     tbody.innerHTML = '';
     if (filtrados.length === 0) {
-      tbody.innerHTML = '<tr class="empty-row"><td colspan="7">No se encontraron pedidos con ese criterio.</td></tr>';
+      tbody.innerHTML = '<tr class="empty-row"><td colspan="8">No se encontraron pedidos con ese criterio.</td></tr>';
     } else {
       filtrados.forEach(p => {
+        const saldo = p.saldoRestante != null ? p.saldoRestante : (p.pagado ? 0 : p.monto);
+        const saldoHtml = saldo > 0
+          ? `<span class="debt-tag">${fmtMoney(saldo)}</span>`
+          : '<span class="pay-flag si">Saldado</span>';
         const tr = document.createElement('tr');
         tr.className = 'clickable';
         tr.innerHTML = `
@@ -28,6 +32,7 @@
           <td class="mono">${p.cantidad}</td>
           <td>${fmtFecha(p.fechaEntrega)}</td>
           <td class="mono">${fmtMoney(p.monto)}</td>
+          <td class="mono">${saldoHtml}</td>
           <td><span class="status ${p.estado}">${estadoLabel[p.estado] || p.estado}</span></td>
         `;
         tr.addEventListener('click', () => openPedidoDrawer(p.id));
@@ -186,12 +191,23 @@
         `;
       }).join('');
 
+      const saldo = p.saldoRestante != null ? p.saldoRestante : (p.pagado ? 0 : p.monto);
+      const totalPagado = p.totalPagado != null ? p.totalPagado : (p.pagado ? p.monto : Math.max(0, p.monto - saldo));
+      let flagPago = '<span class="pay-flag no">Pendiente de pago</span>';
+      if (p.pagado || saldo === 0) {
+        flagPago = '<span class="pay-flag si">Pagado</span>';
+      } else if (totalPagado > 0) {
+        flagPago = `<span class="pay-flag senia">Señado (resta ${fmtMoney(saldo)})</span>`;
+      }
+
       detalle.innerHTML =
         detailRow('Producto / detalle', escapeHtml(productoLabel(p))) +
         (itemsDetalle ? detailRow('Artículos del pedido', itemsDetalle, 'detail-row--block') : '') +
         detailRow('Cantidad', `${p.cantidad} unid.`) +
         detailRow('Precio unitario', fmtMoney(precioUnitario)) +
-        detailRow('Precio total', fmtMoney(p.monto)) +
+        detailRow('Monto total', fmtMoney(p.monto)) +
+        detailRow('Total abonado', fmtMoney(totalPagado)) +
+        detailRow('Saldo pendiente', fmtMoney(saldo)) +
         detailRow('Fecha de entrega', fmtFecha(p.fechaEntrega)) +
         (p.formaEntrega ? detailRow(
           'Forma de entrega',
@@ -202,12 +218,13 @@
         detailRow('Cliente', escapeHtml(nombreCompleto(p.cliente))) +
         detailRow('Teléfono', escapeHtml(p.cliente ? (p.cliente.telefono || '—') : '—')) +
         detailRow('Estado del pedido', estadoLabel[p.estado] || p.estado) +
-        detailRow('Pago', p.pagado ? '<span class="pay-flag si">Pagado</span>' : '<span class="pay-flag no">Pendiente de pago</span>');
+        detailRow('Estado de pago', flagPago);
     }
 
     const confirmar = document.getElementById('pedidoConfirmar');
     const avanzar = document.getElementById('pedidoAvanzar');
     const cancelar = document.getElementById('pedidoCancelar');
+    const registrarPago = document.getElementById('pedidoRegistrarPago');
     if (confirmar) {
       confirmar.style.display = p.estado === 'pendiente' ? 'inline-flex' : 'none';
     }
@@ -219,6 +236,10 @@
       avanzar.textContent = siguiente?.label || '';
       avanzar.dataset.endpoint = siguiente?.endpoint || '';
       avanzar.style.display = siguiente ? 'inline-flex' : 'none';
+    }
+    if (registrarPago) {
+      const saldo = p.saldoRestante != null ? p.saldoRestante : (p.pagado ? 0 : p.monto);
+      registrarPago.style.display = (saldo > 0 && p.estado !== 'cancelado') ? 'inline-flex' : 'none';
     }
     if (cancelar) {
       cancelar.style.display = ['pendiente', 'produccion', 'pendiente_pago'].includes(p.estado) ? 'inline-flex' : 'none';
@@ -239,6 +260,16 @@
 
   document.getElementById('pedidoDrawerClose')?.addEventListener('click', closePedidoDrawer);
   pedidoDrawerOverlay?.addEventListener('click', closePedidoDrawer);
+
+  document.getElementById('pedidoRegistrarPago')?.addEventListener('click', () => {
+    if (!pedidoDrawerActualId) return;
+    const pedido = pedidosData.find(p => p.id === pedidoDrawerActualId);
+    if (!pedido) return;
+    closePedidoDrawer();
+    if (typeof window.prepararPagoParaPedido === 'function') {
+      window.prepararPagoParaPedido(pedido.id, pedido.cliente ? pedido.cliente.id : null);
+    }
+  });
 
   document.getElementById('pedidoConfirmar')?.addEventListener('click', async () => {
     if (!pedidoDrawerActualId) return;
