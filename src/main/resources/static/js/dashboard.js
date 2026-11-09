@@ -168,19 +168,13 @@ async function recargarTodo() {
   if ((rol === 'ADMIN' || rol === 'CAJERO') && typeof window.fillPagoPedidos === 'function') {
     window.fillPagoPedidos(document.getElementById('pagoCliente')?.value);
   }
+  window.pagosData = pagosData;
+  window.pedidosData = pedidosData;
+  if (rol === 'ADMIN' && typeof window.renderReportes === 'function') {
+    window.renderReportes();
+  }
   actualizarAlertasStock();
 }
-
-/* ============================================================
-   DATOS DE EJEMPLO SOLO PARA REPORTES / DEMO
-   NO se usan en el módulo de pedidos. Si no hay endpoint real,
-   no se cargan ni se muestran en esta sección.
-   ============================================================ */
-const ventasDiarias = [];
-const ventasSemanales = [];
-const ventasMensuales = [];
-const rankingProductos = [];
-const finanzas = { ingresos: 0, costos: 0, ganancia: 0, margen: 0 };
 
 /* ============================================================
    NAVEGACIÓN ENTRE VISTAS Y CONTROL DE ACCESO [SEG-01]
@@ -190,7 +184,7 @@ const titles = {
   stock: ['Productos', 'Productos y materiales del taller, organizados por categoría.'],
   clientes: ['Clientes', 'Base de clientes registrados y su historial de compras.'],
   pagos: ['Registro de pagos', 'Registrá los pagos que realizan los clientes en el mostrador.'],
-  reportes: ['Reportes y estadísticas', 'Ventas, balance de costos y ranking de productos.'],
+  reportes: ['Reportes y estadísticas', 'Ingresos, cobros por período y balance de saldos pendientes.'],
 };
 
 function puedeAccederA(viewName) {
@@ -231,6 +225,9 @@ document.querySelectorAll('.nav-item[data-view]').forEach(item => {
     const descEl = document.getElementById('topbarDesc');
     if (titleEl) titleEl.textContent = titles[view][0];
     if (descEl) descEl.textContent = titles[view][1];
+    if (view === 'reportes' && typeof window.renderReportes === 'function') {
+      window.renderReportes();
+    }
   });
 });
 

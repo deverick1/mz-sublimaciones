@@ -23,6 +23,7 @@ class SecurityAccessTest {
         mockMvc.perform(get("/api/pagos")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/clientes")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/insumos")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/reportes/financiero")).andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -32,6 +33,7 @@ class SecurityAccessTest {
         mockMvc.perform(get("/api/pagos")).andExpect(status().isForbidden());
         mockMvc.perform(get("/api/clientes")).andExpect(status().isForbidden());
         mockMvc.perform(get("/api/insumos")).andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/reportes/financiero")).andExpect(status().isForbidden());
     }
 
     @Test
@@ -41,6 +43,7 @@ class SecurityAccessTest {
         mockMvc.perform(get("/api/pagos")).andExpect(status().isOk());
         mockMvc.perform(get("/api/clientes")).andExpect(status().isOk());
         mockMvc.perform(get("/api/insumos")).andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/reportes/financiero")).andExpect(status().isForbidden());
     }
 
     @Test
@@ -50,5 +53,6 @@ class SecurityAccessTest {
         mockMvc.perform(get("/api/pagos")).andExpect(status().isOk());
         mockMvc.perform(get("/api/clientes")).andExpect(status().isOk());
         mockMvc.perform(get("/api/insumos")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/reportes/financiero")).andExpect(status().isOk());
     }
 }
