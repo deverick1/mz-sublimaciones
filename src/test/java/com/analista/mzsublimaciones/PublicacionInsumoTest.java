@@ -2,9 +2,8 @@ package com.analista.mzsublimaciones;
 
 import com.analista.mzsublimaciones.Model.Producto;
 import com.analista.mzsublimaciones.Repository.ProductoRepository;
-import com.analista.mzsublimaciones.Service.InsumoService;
 import com.analista.mzsublimaciones.Service.InsumoRequest;
-
+import com.analista.mzsublimaciones.Service.InsumoService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -23,7 +22,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Reglas de publicación en el catálogo público a partir de un producto.
+ * Unit test suite for {@link InsumoService} publication and variant rules following ATDD and AAA pattern.
+ * Covers Acceptance Criteria CA-03, CA-04 and Business Rules RN-02 to RN-04 of [STK-01].
  */
 class PublicacionInsumoTest {
 
@@ -43,6 +43,97 @@ class PublicacionInsumoTest {
                 .thenAnswer(invocation -> Optional.of(productoExistente()));
     }
 
+    @Test
+    @DisplayName("RN-03: Un guardado parcial sin publicarEnTienda conserva publicado el producto")
+    void shouldKeepProductPublished_whenPartialUpdateHasNullPublishFlag() {
+        // ARRANGE
+        InsumoRequest request = crearRequest(null);
+
+        // ACT
+        insumoService.actualizarInsumo(7, request);
+
+        // ASSERT
+        ArgumentCaptor<Producto> captor = ArgumentCaptor.forClass(Producto.class);
+        verify(productoRepository).save(captor.capture());
+        assertTrue(captor.getValue().isPublicado());
+    }
+
+    @Test
+    @DisplayName("RN-03: Un guardado sin publicarEnTienda actualiza los atributos del producto publicado")
+    void shouldUpdateProductPriceAndKeepPublished_whenPublishFlagIsNull() {
+        // ARRANGE
+        InsumoRequest request = crearRequest(null);
+        request.setPrecio(2500.0);
+
+        // ACT
+        insumoService.actualizarInsumo(7, request);
+
+        // ASSERT
+        ArgumentCaptor<Producto> captor = ArgumentCaptor.forClass(Producto.class);
+        verify(productoRepository).save(captor.capture());
+        Producto guardado = captor.getValue();
+        assertTrue(guardado.isPublicado());
+        assertEquals(2500.0, guardado.getPrecio());
+        assertEquals(12, guardado.getStock());
+    }
+
+    @Test
+    @DisplayName("RN-04: Enviar publicarEnTienda en false despublica el producto de la tienda")
+    void shouldUnpublishProduct_whenPublishFlagIsFalse() {
+        // ARRANGE
+        InsumoRequest request = crearRequest(false);
+
+        // ACT
+        insumoService.actualizarInsumo(7, request);
+
+        // ASSERT
+        ArgumentCaptor<Producto> captor = ArgumentCaptor.forClass(Producto.class);
+        verify(productoRepository).save(captor.capture());
+        assertFalse(captor.getValue().isPublicado());
+    }
+
+    @Test
+    @DisplayName("RN-02: Impide publicar un producto cuando su stock es cero incluso con publicarEnTienda en true")
+    void shouldNotPublishProduct_whenStockIsZeroDespitePublishFlagTrue() {
+        // ARRANGE
+        when(productoRepository.findByNombreIgnoreCase(NOMBRE)).thenReturn(Optional.empty());
+        InsumoRequest request = crearRequest(true);
+        request.setCantidad(0);
+
+        // ACT
+        insumoService.guardarInsumo(request);
+
+        // ASSERT
+        ArgumentCaptor<Producto> captor = ArgumentCaptor.forClass(Producto.class);
+        verify(productoRepository).save(captor.capture());
+        assertFalse(captor.getValue().isPublicado());
+    }
+
+    @Test
+    @DisplayName("CA-03: Guardar insumo con fotos por color crea las variantes correspondientes en el producto")
+    void shouldCreateColorVariants_whenPhotosByColorAreProvided() {
+        // ARRANGE
+        when(productoRepository.findByNombreIgnoreCase(NOMBRE)).thenReturn(Optional.empty());
+        InsumoRequest request = crearRequest(true);
+        request.setFotosPorColor(Map.of(
+                "BLANCO", "data:image/png;base64,blanco123",
+                "NEGRO", "data:image/png;base64,negro123",
+                "GRIS", "data:image/png;base64,gris123"
+        ));
+
+        // ACT
+        insumoService.guardarInsumo(request);
+
+        // ASSERT
+        ArgumentCaptor<Producto> captor = ArgumentCaptor.forClass(Producto.class);
+        verify(productoRepository).save(captor.capture());
+        Producto guardado = captor.getValue();
+        assertEquals(3, guardado.getVariantes().size());
+        assertEquals("data:image/png;base64,blanco123", guardado.getFotosPorColor().get("BLANCO"));
+        assertEquals("data:image/png;base64,negro123", guardado.getFotosPorColor().get("NEGRO"));
+        assertEquals("data:image/png;base64,gris123", guardado.getFotosPorColor().get("GRIS"));
+    }
+
     private Producto productoExistente() {
         Producto producto = new Producto();
         producto.setId(7);
@@ -57,7 +148,7 @@ class PublicacionInsumoTest {
         return producto;
     }
 
-    private InsumoRequest request(Boolean publicarEnTienda) {
+    private InsumoRequest crearRequest(Boolean publicarEnTienda) {
         InsumoRequest request = new InsumoRequest();
         request.setNombre(NOMBRE);
         request.setCantidad(12);
@@ -68,75 +159,5 @@ class PublicacionInsumoTest {
         request.setProveedor("Proveedor ABC");
         request.setPublicarEnTienda(publicarEnTienda);
         return request;
-    }
-
-    private Producto productoGuardado() {
-        ArgumentCaptor<Producto> captor = ArgumentCaptor.forClass(Producto.class);
-        verify(productoRepository).save(captor.capture());
-        return captor.getValue();
-    }
-
-    @Test
-    @DisplayName("Un guardado sin publicarEnTienda no saca el producto de la tienda")
-    void unGuardadoParcialNoDespublica() {
-        insumoService.actualizarInsumo(7, request(null));
-
-        assertTrue(productoGuardado().isPublicado(),
-                "El producto ya estaba publicado y un guardado parcial no debe despublicarlo");
-    }
-
-    @Test
-    @DisplayName("Un guardado sin publicarEnTienda actualiza los datos del producto publicado")
-    void sinPedidoDePublicacionIgualSincronizaLosDatos() {
-        InsumoRequest request = request(null);
-        request.setPrecio(2500.0);
-
-        insumoService.actualizarInsumo(7, request);
-
-        Producto guardado = productoGuardado();
-        assertTrue(guardado.isPublicado());
-        assertEquals(2500.0, guardado.getPrecio(), "El precio tiene que reflejar el producto");
-        assertEquals(12, guardado.getStock(), "El stock tiene que reflejar el producto");
-    }
-
-    @Test
-    @DisplayName("publicarEnTienda en false saca el producto de la tienda")
-    void sePuedeDespublicar() {
-        insumoService.actualizarInsumo(7, request(false));
-
-        assertFalse(productoGuardado().isPublicado());
-    }
-
-    @Test
-    @DisplayName("publicarEnTienda en true publica, salvo que no quede stock")
-    void noSePublicaSinStock() {
-        when(productoRepository.findByNombreIgnoreCase(NOMBRE)).thenReturn(Optional.empty());
-
-        InsumoRequest request = request(true);
-        request.setCantidad(0);
-
-        insumoService.guardarInsumo(request);
-
-        assertFalse(productoGuardado().isPublicado(), "Sin stock no tiene sentido publicarlo");
-    }
-    @Test
-    @DisplayName("Guardar insumo con fotos por variante crea las variantes en el producto")
-    void guardarInsumoConFotosPorVarianteCreaVariantes() {
-        when(productoRepository.findByNombreIgnoreCase(NOMBRE)).thenReturn(Optional.empty());
-
-        InsumoRequest request = request(true);
-        request.setFotosPorColor(Map.of(
-                "BLANCO", "data:image/png;base64,blanco123",
-                "NEGRO", "data:image/png;base64,negro123",
-                "GRIS", "data:image/png;base64,gris123"
-        ));
-
-        insumoService.guardarInsumo(request);
-
-        Producto guardado = productoGuardado();
-        assertEquals(3, guardado.getVariantes().size());
-        assertEquals("data:image/png;base64,blanco123", guardado.getFotosPorColor().get("BLANCO"));
-        assertEquals("data:image/png;base64,negro123", guardado.getFotosPorColor().get("NEGRO"));
-        assertEquals("data:image/png;base64,gris123", guardado.getFotosPorColor().get("GRIS"));
     }
 }
