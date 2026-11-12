@@ -15,20 +15,31 @@ import com.analista.mzsublimaciones.Repository.ProductoVarianteRepository;
 import com.analista.mzsublimaciones.Service.CheckoutService;
 import com.analista.mzsublimaciones.Service.DisenoService;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.ArgumentCaptor;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/**
+ * Unit test suite for {@link CheckoutService} following ATDD and AAA pattern.
+ * Covers Acceptance Criterion CA-01 and Business Rules RN-01 to RN-04 of [WEB-04].
+ */
 class CheckoutServiceTest {
 
     private ClienteRepository clienteRepository;
@@ -45,8 +56,6 @@ class CheckoutServiceTest {
         productoRepository = mock(ProductoRepository.class);
         productoVarianteRepository = mock(ProductoVarianteRepository.class);
         disenoService = mock(DisenoService.class);
-        when(disenoService.validarArchivos(any())).thenReturn(List.of());
-        when(disenoService.guardarDiseno(any(), any())).thenAnswer(invocation -> invocation.getArgument(0));
         checkoutService = new CheckoutService(
                 clienteRepository,
                 pedidoRepository,
@@ -54,24 +63,13 @@ class CheckoutServiceTest {
                 productoVarianteRepository,
                 disenoService
         );
-
-        when(clienteRepository.findByEmailIgnoreCase("cliente@example.com"))
-                .thenReturn(Optional.empty());
-        when(clienteRepository.findFirstByTelefonoOrderByIdAsc("3624000000"))
-                .thenReturn(Optional.empty());
-        when(clienteRepository.save(any(Cliente.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
-        when(pedidoRepository.save(any(Pedido.class))).thenAnswer(invocation -> {
-            Pedido pedido = invocation.getArgument(0);
-            pedido.setId(42);
-            return pedido;
-        });
-        when(productoRepository.findById(7))
-                .thenReturn(Optional.of(productoPublicado()));
     }
 
     @Test
-    void registraPedidoConPreciosDelCatalogoYVariasUnidades() {
+    @DisplayName("CA-01: Registra el pedido con precios de catálogo y múltiples unidades sin descontar stock")
+    void shouldRegisterOrderWithCatalogPrices_whenMultipleUnitsAreRequested() {
+        // ARRANGE
+        stubBasePersistence("cliente@example.com", "3624000000", 42, productoPublicado());
         CheckoutPedidoRequest request = new CheckoutPedidoRequest(
                 "Ana Pérez",
                 "3624000000",
@@ -82,14 +80,16 @@ class CheckoutServiceTest {
                 List.of(new CheckoutPedidoRequest.Item(7, 3, "Un diseño distinto por taza"))
         );
 
+        // ACT
         CheckoutPedidoResponse response = checkoutService.registrarPedido(request);
 
+        // ASSERT
         assertEquals(42, response.pedidoId());
         assertEquals("pendiente_pago", response.estado());
         assertEquals(1, response.cantidadItems());
         assertEquals(15000.0, response.total());
 
-        var captor = org.mockito.ArgumentCaptor.forClass(Pedido.class);
+        ArgumentCaptor<Pedido> captor = ArgumentCaptor.forClass(Pedido.class);
         verify(pedidoRepository).save(captor.capture());
         Pedido pedido = captor.getValue();
         assertEquals(3, pedido.getCantidad());
@@ -101,12 +101,14 @@ class CheckoutServiceTest {
         assertEquals(3, item.getCantidad());
         assertEquals("Un diseño distinto por taza", item.getNotas());
         assertEquals("Avisar antes de retirar", pedido.getNotas());
-
         verify(productoRepository, never()).save(any(Producto.class));
     }
 
     @Test
-    void rechazaPedidoQueSuperaElStockSinGuardarlo() {
+    @DisplayName("RN-01: Rechaza el pedido con HTTP 409 Conflict cuando la cantidad solicitada supera el stock")
+    void shouldRejectOrderWithConflict_whenRequestedQuantityExceedsAvailableStock() {
+        // ARRANGE
+        when(productoRepository.findById(7)).thenReturn(Optional.of(productoPublicado()));
         CheckoutPedidoRequest request = new CheckoutPedidoRequest(
                 "Ana Pérez",
                 "3624000000",
@@ -117,14 +119,43 @@ class CheckoutServiceTest {
                 List.of(new CheckoutPedidoRequest.Item(7, 21, ""))
         );
 
-        assertThrows(ResponseStatusException.class,
+        // ACT & ASSERT
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
                 () -> checkoutService.registrarPedido(request));
 
+        assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
+        assertEquals("No hay stock suficiente de Taza. Disponible: 20.", ex.getReason());
         verify(pedidoRepository, never()).save(any(Pedido.class));
     }
 
     @Test
-    void guardaElDisenoYLasNotasAsociadasACadaUnidad() {
+    @DisplayName("RN-04: Rechaza el pedido con HTTP 400 Bad Request cuando la entrega es envío y falta dirección")
+    void shouldRejectOrderWithBadRequest_whenDeliveryIsShippingAndAddressIsBlank() {
+        // ARRANGE
+        CheckoutPedidoRequest request = new CheckoutPedidoRequest(
+                "Ana Pérez",
+                "3624000000",
+                "cliente@example.com",
+                "envio",
+                "   ",
+                "",
+                List.of(new CheckoutPedidoRequest.Item(7, 1, ""))
+        );
+
+        // ACT & ASSERT
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> checkoutService.registrarPedido(request));
+
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+        assertEquals("La dirección es obligatoria para el envío.", ex.getReason());
+        verify(pedidoRepository, never()).save(any(Pedido.class));
+    }
+
+    @Test
+    @DisplayName("CA-01: Guarda los archivos de diseño y notas asociadas a cada unidad del ítem")
+    void shouldSaveDesignAndNotesPerUnit_whenOrderContainsUnitDesigns() {
+        // ARRANGE
+        stubBasePersistence("cliente@example.com", "3624000000", 42, productoPublicado());
         CheckoutPedidoRequest request = new CheckoutPedidoRequest(
                 "Ana Pérez",
                 "3624000000",
@@ -143,18 +174,23 @@ class CheckoutServiceTest {
                 ))
         );
 
+        // ACT
         checkoutService.registrarPedido(request);
 
-        var captor = org.mockito.ArgumentCaptor.forClass(PedidoItemDiseno.class);
-        verify(disenoService, org.mockito.Mockito.times(2)).guardarDiseno(captor.capture(), any());
+        // ASSERT
+        ArgumentCaptor<PedidoItemDiseno> captor = ArgumentCaptor.forClass(PedidoItemDiseno.class);
+        verify(disenoService, times(2)).guardarDiseno(captor.capture(), any());
         assertEquals(1, captor.getAllValues().get(0).getNumeroUnidad());
         assertEquals("Diseño frente", captor.getAllValues().get(0).getNotas());
         assertEquals(2, captor.getAllValues().get(1).getNumeroUnidad());
-        assertEquals("Diseño dorso", captor.getAllValues().get(1).getNumeroUnidad() == 2 ? captor.getAllValues().get(1).getNotas() : "");
+        assertEquals("Diseño dorso", captor.getAllValues().get(1).getNotas());
     }
 
     @Test
-    void registraPedidoGuardandoVariantesTalleYColorEnPedidoItem() {
+    @DisplayName("CA-01: Guarda los atributos de variante talle y color en el ítem del pedido")
+    void shouldSaveSizeAndColorInOrderItem_whenVariantAttributesAreProvided() {
+        // ARRANGE
+        stubBasePersistence("carlos@example.com", "3624111222", 42, productoPublicado());
         CheckoutPedidoRequest request = new CheckoutPedidoRequest(
                 "Carlos Gómez",
                 "3624111222",
@@ -172,18 +208,23 @@ class CheckoutServiceTest {
                 ))
         );
 
+        // ACT
         CheckoutPedidoResponse response = checkoutService.registrarPedido(request);
 
+        // ASSERT
         assertEquals(42, response.pedidoId());
-        var captor = org.mockito.ArgumentCaptor.forClass(Pedido.class);
-        verify(pedidoRepository, org.mockito.Mockito.atLeastOnce()).save(captor.capture());
+        ArgumentCaptor<Pedido> captor = ArgumentCaptor.forClass(Pedido.class);
+        verify(pedidoRepository).save(captor.capture());
         PedidoItem item = captor.getValue().getItems().get(0);
         assertEquals("XL", item.getTalle());
         assertEquals("NEGRO", item.getColor());
     }
 
     @Test
-    void cancelaPedidosPreviosEnPendientePagoAlIniciarNuevoPedido() {
+    @DisplayName("RN-02: Cancela pedidos previos abandonados en pendiente_pago y elimina sus diseños")
+    void shouldCancelPreviousPendingPaymentOrders_whenExistingCustomerStartsNewOrder() {
+        // ARRANGE
+        stubBasePersistence("cliente@example.com", "3624000000", 42, productoPublicado());
         Cliente clienteExistente = new Cliente();
         clienteExistente.setId(10);
         clienteExistente.setEmail("cliente@example.com");
@@ -193,7 +234,6 @@ class CheckoutServiceTest {
         Pedido pedidoAbandonado = new Pedido();
         pedidoAbandonado.setId(99);
         pedidoAbandonado.setEstado("pendiente_pago");
-
         when(pedidoRepository.findByClienteIdAndEstado(10, "pendiente_pago"))
                 .thenReturn(List.of(pedidoAbandonado));
 
@@ -207,15 +247,20 @@ class CheckoutServiceTest {
                 List.of(new CheckoutPedidoRequest.Item(7, 1, ""))
         );
 
+        // ACT
         checkoutService.registrarPedido(request);
 
+        // ASSERT
         verify(disenoService).eliminarDisenosDelPedido(99);
         assertEquals("cancelado", pedidoAbandonado.getEstado());
         verify(pedidoRepository).save(pedidoAbandonado);
     }
 
     @Test
-    void deberiaRegistrarPedidoConVarianteYDetalles() {
+    @DisplayName("CA-01: Asocia la entidad ProductoVariante y sus detalles cuando existe varianteId")
+    void shouldAssociateProductVariantEntity_whenVarianteIdExists() {
+        // ARRANGE
+        stubBasePersistence("cliente@example.com", "3624000000", 42, productoPublicado());
         ProductoVariante variante = new ProductoVariante();
         variante.setId(10L);
         variante.setColor("Negro");
@@ -242,10 +287,12 @@ class CheckoutServiceTest {
                 ))
         );
 
+        // ACT
         CheckoutPedidoResponse response = checkoutService.registrarPedido(request);
-        assertEquals(42, response.pedidoId());
 
-        var captor = org.mockito.ArgumentCaptor.forClass(Pedido.class);
+        // ASSERT
+        assertEquals(42, response.pedidoId());
+        ArgumentCaptor<Pedido> captor = ArgumentCaptor.forClass(Pedido.class);
         verify(pedidoRepository).save(captor.capture());
         Pedido guardado = captor.getValue();
         assertEquals(1, guardado.getItems().size());
@@ -256,19 +303,24 @@ class CheckoutServiceTest {
         assertEquals(variante, item.getVariante());
     }
 
-    @Test
-    void aplicaPrecioMayoristaCuandoCantidadSuperaLimite() {
+    @ParameterizedTest(name = "RN-03: Cantidad {0} -> Precio unitario {1} y Total {2}")
+    @CsvSource({
+            "5, 5000.0, 25000.0",
+            "10, 4000.0, 40000.0"
+    })
+    @DisplayName("RN-03: Aplica precio mayorista al alcanzar el mínimo o mantiene minorista debajo del umbral")
+    void shouldApplyExpectedUnitPriceAndTotal_whenQuantityIsEvaluatedAgainstWholesaleThreshold(
+            int quantity,
+            double expectedUnitPrice,
+            double expectedTotal
+    ) {
+        // ARRANGE
         Producto producto = productoPublicado();
         producto.setStock(50);
         producto.setPrecio(5000.0);
         producto.setPrecioMayorista(4000.0);
         producto.setCantidadMinimaMayorista(10);
-        when(productoRepository.findById(7)).thenReturn(Optional.of(producto));
-        when(pedidoRepository.save(any(Pedido.class))).thenAnswer(invocation -> {
-            Pedido pedido = invocation.getArgument(0);
-            pedido.setId(55);
-            return pedido;
-        });
+        stubBasePersistence("cliente@example.com", "3624000000", 55, producto);
 
         CheckoutPedidoRequest request = new CheckoutPedidoRequest(
                 "Cliente Test",
@@ -283,61 +335,36 @@ class CheckoutServiceTest {
                         "",
                         "",
                         "",
-                        10,
+                        quantity,
                         "",
                         List.of()
                 ))
         );
 
+        // ACT
         checkoutService.registrarPedido(request);
 
-        var captor = org.mockito.ArgumentCaptor.forClass(Pedido.class);
+        // ASSERT
+        ArgumentCaptor<Pedido> captor = ArgumentCaptor.forClass(Pedido.class);
         verify(pedidoRepository).save(captor.capture());
         Pedido guardado = captor.getValue();
-        assertEquals(40000.0, guardado.getMonto());
-        assertEquals(4000.0, guardado.getItems().get(0).getPrecioUnitario());
+        assertNotNull(guardado);
+        assertEquals(expectedTotal, guardado.getMonto());
+        assertEquals(expectedUnitPrice, guardado.getItems().get(0).getPrecioUnitario());
     }
 
-    @Test
-    void mantienePrecioMinoristaCuandoCantidadNoAlcanzaLimite() {
-        Producto producto = productoPublicado();
-        producto.setStock(50);
-        producto.setPrecio(5000.0);
-        producto.setPrecioMayorista(4000.0);
-        producto.setCantidadMinimaMayorista(10);
-        when(productoRepository.findById(7)).thenReturn(Optional.of(producto));
+    private void stubBasePersistence(String email, String telefono, int savedPedidoId, Producto producto) {
+        when(disenoService.validarArchivos(any())).thenReturn(List.of());
+        when(disenoService.guardarDiseno(any(), any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(clienteRepository.findByEmailIgnoreCase(email)).thenReturn(Optional.empty());
+        when(clienteRepository.findFirstByTelefonoOrderByIdAsc(telefono)).thenReturn(Optional.empty());
+        when(clienteRepository.save(any(Cliente.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(pedidoRepository.save(any(Pedido.class))).thenAnswer(invocation -> {
             Pedido pedido = invocation.getArgument(0);
-            pedido.setId(56);
+            pedido.setId(savedPedidoId);
             return pedido;
         });
-
-        CheckoutPedidoRequest request = new CheckoutPedidoRequest(
-                "Cliente Test",
-                "3624000000",
-                "cliente@example.com",
-                "retiro",
-                "",
-                "",
-                List.of(new CheckoutPedidoRequest.Item(
-                        7,
-                        null,
-                        "",
-                        "",
-                        "",
-                        5,
-                        "",
-                        List.of()
-                ))
-        );
-
-        checkoutService.registrarPedido(request);
-
-        var captor = org.mockito.ArgumentCaptor.forClass(Pedido.class);
-        verify(pedidoRepository).save(captor.capture());
-        Pedido guardado = captor.getValue();
-        assertEquals(25000.0, guardado.getMonto());
-        assertEquals(5000.0, guardado.getItems().get(0).getPrecioUnitario());
+        when(productoRepository.findById(producto.getId())).thenReturn(Optional.of(producto));
     }
 
     private Producto productoPublicado() {
