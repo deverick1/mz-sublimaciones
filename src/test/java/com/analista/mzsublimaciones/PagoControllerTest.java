@@ -12,7 +12,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -20,6 +19,9 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+/**
+ * Suite de pruebas unitarias para {@link PagoController} bajo metodología ATDD y patrón AAA.
+ */
 class PagoControllerTest {
 
     private PagoService pagoService;
@@ -32,50 +34,60 @@ class PagoControllerTest {
     }
 
     @Test
-    @DisplayName("Listar pagos delega en PagoService")
-    void listarPagosDelegaEnService() {
+    @DisplayName("shouldDelegateToListAllPayments_whenListarPagosCalled")
+    void shouldDelegateToListAllPayments_whenListarPagosCalled() {
+        // ARRANGE
         Pago pago = new Pago();
         pago.setId(1);
         when(pagoService.listarPagos()).thenReturn(List.of(pago));
 
+        // ACT
         List<Pago> resultado = controller.listarPagos();
 
+        // ASSERT
         assertEquals(1, resultado.size());
         assertEquals(1, resultado.get(0).getId());
         verify(pagoService).listarPagos();
     }
 
     @Test
-    @DisplayName("Obtener pago por ID delega en PagoService")
-    void obtenerPagoPorIdDelegaEnService() {
+    @DisplayName("shouldDelegateToFindPaymentById_whenObtenerPagoCalled")
+    void shouldDelegateToFindPaymentById_whenObtenerPagoCalled() {
+        // ARRANGE
         Pago pago = new Pago();
         pago.setId(42);
         when(pagoService.obtenerPago(42)).thenReturn(Optional.of(pago));
 
+        // ACT
         Optional<Pago> resultado = controller.obtenerPago(42);
 
+        // ASSERT
         assertTrue(resultado.isPresent());
         assertEquals(42, resultado.get().getId());
         verify(pagoService).obtenerPago(42);
     }
 
     @Test
-    @DisplayName("Listar pagos por pedido delega en PagoService")
-    void listarPagosPorPedidoDelegaEnService() {
+    @DisplayName("shouldDelegateToFindPaymentsByOrderId_whenListarPagosPorPedidoCalled")
+    void shouldDelegateToFindPaymentsByOrderId_whenListarPagosPorPedidoCalled() {
+        // ARRANGE
         Pago pago = new Pago();
         pago.setId(10);
         when(pagoService.listarPagosPorPedido(101)).thenReturn(List.of(pago));
 
+        // ACT
         List<Pago> resultado = controller.listarPagosPorPedido(101);
 
+        // ASSERT
         assertEquals(1, resultado.size());
         assertEquals(10, resultado.get(0).getId());
         verify(pagoService).listarPagosPorPedido(101);
     }
 
     @Test
-    @DisplayName("Guardar pago delega en PagoService")
-    void guardarPagoDelegaEnService() {
+    @DisplayName("CA-02: shouldDelegateToSavePayment_whenGuardarPagoCalled")
+    void shouldDelegateToSavePayment_whenGuardarPagoCalled() {
+        // ARRANGE
         RegistrarPagoRequest request = new RegistrarPagoRequest();
         request.setPedidoId(101);
         request.setMonto(5000.0);
@@ -88,38 +100,52 @@ class PagoControllerTest {
 
         when(pagoService.registrarPago(request)).thenReturn(creado);
 
+        // ACT
         Pago resultado = controller.guardarPago(request);
 
+        // ASSERT
         assertNotNull(resultado);
         assertEquals(1, resultado.getId());
         verify(pagoService).registrarPago(request);
     }
 
     @Test
-    @DisplayName("Eliminar pago delega en PagoService")
-    void eliminarPagoDelegaEnService() {
-        String resultado = controller.eliminarPago(5);
+    @DisplayName("shouldDelegateToDeletePayment_whenEliminarPagoCalled")
+    void shouldDelegateToDeletePayment_whenEliminarPagoCalled() {
+        // ARRANGE
+        int pagoId = 5;
 
+        // ACT
+        String resultado = controller.eliminarPago(pagoId);
+
+        // ASSERT
         assertEquals("Pago eliminado correctamente", resultado);
-        verify(pagoService).eliminarPago(5);
+        verify(pagoService).eliminarPago(pagoId);
     }
 
     @Test
-    @DisplayName("Vaciar pagos delega en PagoService")
-    void vaciarPagosDelegaEnService() {
+    @DisplayName("shouldDelegateToClearAllPayments_whenVaciarPagosCalled")
+    void shouldDelegateToClearAllPayments_whenVaciarPagosCalled() {
+        // ARRANGE (No input needed)
+
+        // ACT
         String resultado = controller.vaciarPagos();
 
+        // ASSERT
         assertEquals("Todos los pagos fueron eliminados", resultado);
         verify(pagoService).vaciarPagos();
     }
 
     @Test
-    @DisplayName("Manejador de ResponseStatusException devuelve JSON estructurado con clave error")
-    void manejarErrorDePagoDevuelveJsonEstructurado() {
+    @DisplayName("shouldReturnStructuredErrorJson_whenResponseStatusExceptionThrown")
+    void shouldReturnStructuredErrorJson_whenResponseStatusExceptionThrown() {
+        // ARRANGE
         ResponseStatusException ex = new ResponseStatusException(HttpStatus.BAD_REQUEST, "El pedido asociado es obligatorio");
 
+        // ACT
         ResponseEntity<Map<String, String>> response = controller.manejarErrorDePago(ex);
 
+        // ASSERT
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
         assertNotNull(response.getBody());
         assertEquals("El pedido asociado es obligatorio", response.getBody().get("error"));

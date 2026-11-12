@@ -18,7 +18,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -27,6 +26,10 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
+/**
+ * Suite de pruebas unitarias para {@link PagoService} bajo metodología ATDD y patrón AAA.
+ * Cubre los Criterios de Aceptación CA-01 a CA-04 y Reglas de Negocio RN-01 a RN-05 de [FIN-01].
+ */
 class PagoServiceTest {
 
     private PagoRepository pagoRepository;
@@ -61,13 +64,13 @@ class PagoServiceTest {
     }
 
     // =========================================================================
-    // CAMINOS FELICES (HAPPY PATHS)
+    // CAMINOS FELICES (HAPPY PATHS) - CA-01, CA-02, CA-03, CA-04
     // =========================================================================
 
     @Test
-    @DisplayName("Registro exitoso de la seña del 50% en efectivo en el taller")
-    void registrarSenia50PorcientoEfectivoTaller() {
-        // Dado que existe un pedido con identificador 101 ("PED-101")
+    @DisplayName("CA-03/RN-01: Registro exitoso de la seña del 50% en efectivo en el taller")
+    void shouldRegisterFiftyPercentDeposit_whenCashInWorkshop() {
+        // ARRANGE
         Pedido pedido = crearPedidoBase(101, 10000.00, 10000.00, Pedido.FINANCIERO_PENDIENTE, false);
 
         when(pedidoRepository.findByIdForUpdate(101)).thenReturn(Optional.of(pedido));
@@ -75,7 +78,6 @@ class PagoServiceTest {
         when(pagoRepository.save(any(Pago.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(pedidoRepository.save(any(Pedido.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        // Cuando el cajero registra el pago del 50% en efectivo
         RegistrarPagoRequest request = new RegistrarPagoRequest();
         request.setPedidoId(101);
         request.setMonto(5000.00);
@@ -83,24 +85,17 @@ class PagoServiceTest {
         request.setCanalRecepcion("Taller");
         request.setFecha(LocalDate.now());
 
+        // ACT
         Pago resultado = pagoService.registrarPago(request);
 
-        // Entonces el sistema debe registrar el pago exitosamente
+        // ASSERT
         assertNotNull(resultado);
         assertEquals(5000.00, resultado.getMonto());
         assertEquals("Efectivo", resultado.getMetodo());
         assertEquals("Taller", resultado.getCanalRecepcion());
-
-        // Y el saldo restante del pedido debe actualizarse a 5000.00 pesos
         assertEquals(5000.00, pedido.getSaldoRestante());
-
-        // Y el estado financiero del pedido debe cambiar a "Señado"
         assertEquals(Pedido.FINANCIERO_SENIADO, pedido.getEstadoFinanciero());
-
-        // Y el estado operativo del pedido debe quedar habilitado para producción
         assertTrue(pedido.isHabilitadoParaProduccion());
-
-        // Y la bandera pagado debe mantenerse en falso
         assertFalse(pedido.isPagado());
 
         verify(pagoRepository).save(any(Pago.class));
@@ -108,9 +103,9 @@ class PagoServiceTest {
     }
 
     @Test
-    @DisplayName("Cancelación total del saldo restante por transferencia informada por WhatsApp")
-    void cancelacionTotalSaldoPorTransferenciaWhatsApp() {
-        // Dado que el pedido 101 cuenta con un pago de seña previo y saldo restante 5000.00
+    @DisplayName("CA-03/CA-04: Cancelación total del saldo restante por transferencia vía WhatsApp con referencia")
+    void shouldPayFullBalance_whenTransferViaWhatsAppWithReference() {
+        // ARRANGE
         Pedido pedido = crearPedidoBase(101, 10000.00, 5000.00, Pedido.FINANCIERO_SENIADO, false);
 
         Pago pagoPrevio = new Pago();
@@ -131,8 +126,10 @@ class PagoServiceTest {
         request.setReferenciaComprobante("TRANSF-89472190");
         request.setFecha(LocalDate.now());
 
+        // ACT
         Pago resultado = pagoService.registrarPago(request);
 
+        // ASSERT
         assertNotNull(resultado);
         assertEquals("TRANSF-89472190", resultado.getReferenciaComprobante());
         assertEquals(0.00, pedido.getSaldoRestante());
@@ -145,17 +142,18 @@ class PagoServiceTest {
     }
 
     // =========================================================================
-    // REGLAS DE NEGOCIO Y CASOS DE BORDE (EDGE CASES)
+    // REGLAS DE NEGOCIO Y CASOS DE BORDE (EDGE CASES) - RN-01 a RN-05
     // =========================================================================
 
-    @ParameterizedTest(name = "Rechazo seña menor a 50%: monto {0}, tipo {1}")
+    @ParameterizedTest(name = "RN-01: Rechazo de seña inferior al 50%: monto {0}, tipo {1}")
     @CsvSource({
             "1000.00, Efectivo",
             "2500.00, Transferencia",
             "4999.99, Efectivo"
     })
     @DisplayName("RN-01: Rechazo de pago de seña inicial inferior al 50%")
-    void rechazoSeniaInicialInferiorAl50Porciento(double montoSenia, String tipoPago) {
+    void shouldRejectDeposit_whenAmountIsLessThanFiftyPercent(double montoSenia, String tipoPago) {
+        // ARRANGE
         Pedido pedido = crearPedidoBase(101, 10000.00, 10000.00, Pedido.FINANCIERO_PENDIENTE, false);
 
         when(pedidoRepository.findByIdForUpdate(101)).thenReturn(Optional.of(pedido));
@@ -167,6 +165,7 @@ class PagoServiceTest {
         request.setMetodo(tipoPago);
         request.setReferenciaComprobante("REF-12345");
 
+        // ACT & ASSERT
         ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
                 pagoService.registrarPago(request));
 
@@ -176,14 +175,15 @@ class PagoServiceTest {
         verify(pagoRepository, never()).save(any(Pago.class));
     }
 
-    @ParameterizedTest(name = "RN-02: saldo actual {0}, monto intentado {1}, tipo {2}")
+    @ParameterizedTest(name = "RN-02: Rechazo sobrepago: saldo actual {0}, monto intentado {1}, tipo {2}")
     @CsvSource({
             "10000.00, 10000.01, Efectivo",
             "5000.00, 5000.50, Transferencia",
             "5000.00, 8000.00, Efectivo"
     })
     @DisplayName("RN-02: Prevención de pagos por montos que superen el saldo restante")
-    void rechazoPagoQueExcedeSaldoRestante(double saldoActual, double montoPago, String tipoPago) {
+    void shouldRejectPayment_whenAmountExceedsRemainingBalance(double saldoActual, double montoPago, String tipoPago) {
+        // ARRANGE
         Pedido pedido = crearPedidoBase(101, 10000.00, saldoActual,
                 saldoActual == 10000.00 ? Pedido.FINANCIERO_PENDIENTE : Pedido.FINANCIERO_SENIADO, false);
 
@@ -195,6 +195,7 @@ class PagoServiceTest {
         request.setMetodo(tipoPago);
         request.setReferenciaComprobante("TRANSF-999");
 
+        // ACT & ASSERT
         ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
                 pagoService.registrarPago(request));
 
@@ -203,15 +204,17 @@ class PagoServiceTest {
         verify(pagoRepository, never()).save(any(Pago.class));
     }
 
-    @ParameterizedTest(name = "RN-03: monto inválido {0}")
+    @ParameterizedTest(name = "RN-03: Rechazo de monto inválido {0}")
     @ValueSource(doubles = {0.00, -1.00, -5000.00})
     @DisplayName("RN-03: Rechazo de registros con montos menores o iguales a cero")
-    void rechazoMontosMenoresOIgualesACero(double montoInvalido) {
+    void shouldRejectPayment_whenAmountIsZeroOrNegative(double montoInvalido) {
+        // ARRANGE
         RegistrarPagoRequest request = new RegistrarPagoRequest();
         request.setPedidoId(101);
         request.setMonto(montoInvalido);
         request.setMetodo("Efectivo");
 
+        // ACT & ASSERT
         ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
                 pagoService.registrarPago(request));
 
@@ -221,13 +224,15 @@ class PagoServiceTest {
     }
 
     @Test
-    @DisplayName("CA-02: Validación cuando falta el pedido asociado")
-    void rechazoFaltaPedidoAsociado() {
+    @DisplayName("CA-02: Rechazo cuando falta el pedido asociado")
+    void shouldRejectPayment_whenPedidoIdIsMissing() {
+        // ARRANGE
         RegistrarPagoRequest request = new RegistrarPagoRequest();
         request.setPedidoId(null);
         request.setMonto(5000.00);
         request.setMetodo("Efectivo");
 
+        // ACT & ASSERT
         ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
                 pagoService.registrarPago(request));
 
@@ -235,13 +240,15 @@ class PagoServiceTest {
     }
 
     @Test
-    @DisplayName("CA-02: Validación cuando falta el monto abonado")
-    void rechazoFaltaMontoAbonado() {
+    @DisplayName("CA-02: Rechazo cuando falta el monto abonado")
+    void shouldRejectPayment_whenMontoIsMissing() {
+        // ARRANGE
         RegistrarPagoRequest request = new RegistrarPagoRequest();
         request.setPedidoId(101);
         request.setMonto(null);
         request.setMetodo("Efectivo");
 
+        // ACT & ASSERT
         ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
                 pagoService.registrarPago(request));
 
@@ -249,13 +256,15 @@ class PagoServiceTest {
     }
 
     @Test
-    @DisplayName("CA-02: Validación cuando el tipo de pago es inválido o nulo")
-    void rechazoTipoPagoInvalido() {
+    @DisplayName("CA-02: Rechazo cuando el tipo de pago es inválido o nulo")
+    void shouldRejectPayment_whenPaymentMethodIsInvalid() {
+        // ARRANGE
         RegistrarPagoRequest request = new RegistrarPagoRequest();
         request.setPedidoId(101);
         request.setMonto(5000.00);
         request.setMetodo("Inexistente");
 
+        // ACT & ASSERT
         ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
                 pagoService.registrarPago(request));
 
@@ -264,13 +273,15 @@ class PagoServiceTest {
 
     @Test
     @DisplayName("RN-04: Rechazo de pago por transferencia sin número de comprobante o referencia")
-    void rechazoTransferenciaSinComprobante() {
+    void shouldRejectTransferPayment_whenReferenceIsBlank() {
+        // ARRANGE
         RegistrarPagoRequest request = new RegistrarPagoRequest();
         request.setPedidoId(101);
         request.setMonto(5000.00);
         request.setMetodo("Transferencia");
         request.setReferenciaComprobante("   ");
 
+        // ACT & ASSERT
         ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
                 pagoService.registrarPago(request));
 
@@ -278,8 +289,9 @@ class PagoServiceTest {
     }
 
     @Test
-    @DisplayName("Reversión contable al eliminar un pago")
-    void reversionContableAlEliminarPago() {
+    @DisplayName("RN-05: Reversión contable y estado financiero al eliminar un pago")
+    void shouldRevertBalanceAndStatus_whenPaymentIsDeleted() {
+        // ARRANGE
         Pedido pedido = crearPedidoBase(101, 10000.00, 0.00, Pedido.FINANCIERO_PAGADO, true);
 
         Pago pago1 = new Pago(1, pedido.getCliente(), pedido, 5000.00, "Efectivo", "Taller", null, LocalDate.now(), null);
@@ -289,8 +301,10 @@ class PagoServiceTest {
         when(pedidoRepository.findByIdForUpdate(101)).thenReturn(Optional.of(pedido));
         when(pagoRepository.findByPedidoId(101)).thenReturn(List.of(pago1));
 
+        // ACT
         pagoService.eliminarPago(2);
 
+        // ASSERT
         verify(pagoRepository).delete(pago2);
         assertEquals(5000.00, pedido.getSaldoRestante());
         assertEquals(Pedido.FINANCIERO_SENIADO, pedido.getEstadoFinanciero());
