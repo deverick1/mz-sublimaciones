@@ -91,10 +91,15 @@ document.addEventListener('DOMContentLoaded', () => {
           priceLabel = `<p class="cart-item-price">${money(item.precio)}</p>`;
         }
 
+        const fallbackIcon = (window.ICONS && window.ICONS[item.icon]) || (window.ICONS && window.ICONS.paper) || '';
+
         return `
           <div class="cart-item-card">
             <div class="cart-item-img-wrapper">
-              <img src="${escapeAttr(previewImg)}" class="cart-item-img" alt="${escapeAttr(item.nombre || '')}">
+              ${previewImg
+                ? `<img src="${escapeAttr(previewImg)}" class="cart-item-img" alt="${escapeAttr(item.nombre || '')}">`
+                : `<div class="cart-item-img" style="display:flex;align-items:center;justify-content:center;background:#1f2937;border-radius:8px;padding:10px;">${fallbackIcon}</div>`
+              }
             </div>
 
             <div class="cart-item-details">

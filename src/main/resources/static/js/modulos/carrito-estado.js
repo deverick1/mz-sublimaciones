@@ -27,8 +27,12 @@
 
   function saveCart() {
     cartItems = window.mzCart.items || cartItems;
+    if (typeof window.saveCartToStorage === 'function') {
+      cartItems = window.saveCartToStorage(cartItems);
+    } else {
+      localStorage.setItem('mz_cart', JSON.stringify(cartItems));
+    }
     window.mzCart.items = cartItems;
-    localStorage.setItem('mz_cart', JSON.stringify(cartItems));
   }
 
   function addToCart(item) {
@@ -523,7 +527,6 @@
           throw new Error(
             'El pedido pudo haberse registrado, pero no se recibió un enlace de pago válido. Verificá el pedido antes de volver a enviarlo.'
           );
-        }
         }
 
         orderMsg.style.color = '#12A6B0';

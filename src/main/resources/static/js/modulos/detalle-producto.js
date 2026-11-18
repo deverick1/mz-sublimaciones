@@ -208,10 +208,14 @@
           : `(Color: ${colorVal}, Tamaño: ${talleVal})`;
         const notasFinales = notasValue ? `${labelVariante}\n${notasValue}`.trim() : labelVariante;
 
-        const fotoVariante =
+        const rawFotoVariante =
           currentProduct.fotosPorColor && currentProduct.fotosPorColor[colorVal]
             ? currentProduct.fotosPorColor[colorVal]
             : currentProduct.photo;
+        const fotoVariante =
+          typeof window.sanitizeCartImageRef === 'function'
+            ? window.sanitizeCartImageRef(rawFotoVariante)
+            : rawFotoVariante;
 
         const cartItemId = `${currentProduct.id}-${Date.now()}`;
         window.mzCart.addToCart({

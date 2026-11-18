@@ -80,6 +80,68 @@
     }, 2200);
   }
 
+  const MAX_CART_IMAGE_DATA_URL_LENGTH = 32768;
+
+  function sanitizeCartImageRef(value, maxLength = MAX_CART_IMAGE_DATA_URL_LENGTH) {
+    if (typeof value !== 'string') return value;
+    if (value.startsWith('data:image/') && value.length > maxLength) {
+      return null;
+    }
+    return value;
+  }
+
+  function sanitizeUnitImages(unit, stripAllDataUrls) {
+    if (!unit || typeof unit !== 'object') return unit;
+    const maxLen = stripAllDataUrls ? 0 : MAX_CART_IMAGE_DATA_URL_LENGTH;
+    const sanitizedUnit = Object.assign({}, unit);
+    ['preview', 'previewFrente', 'previewEspalda'].forEach((prop) => {
+      if (sanitizedUnit[prop]) {
+        sanitizedUnit[prop] = sanitizeCartImageRef(sanitizedUnit[prop], maxLen);
+      }
+    });
+    return sanitizedUnit;
+  }
+
+  function sanitizeCartItemsForStorage(items, options = {}) {
+    const stripAllDataUrls = Boolean(options.stripAllDataUrls);
+    const maxFotoLen = stripAllDataUrls ? 0 : MAX_CART_IMAGE_DATA_URL_LENGTH;
+    return (Array.isArray(items) ? items : []).map((item) => {
+      if (!item || typeof item !== 'object') return item;
+      const sanitizedItem = Object.assign({}, item);
+      if (sanitizedItem.foto) {
+        sanitizedItem.foto = sanitizeCartImageRef(sanitizedItem.foto, maxFotoLen);
+      }
+      if (Array.isArray(sanitizedItem.unidades)) {
+        sanitizedItem.unidades = sanitizedItem.unidades.map((u) => sanitizeUnitImages(u, stripAllDataUrls));
+      }
+      return sanitizedItem;
+    });
+  }
+
+  function isQuotaExceededError(err) {
+    if (!err) return false;
+    return (
+      err.name === 'QuotaExceededError' ||
+      err.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+      err.code === 22 ||
+      err.code === 1014 ||
+      (typeof err.message === 'string' && err.message.toLowerCase().includes('quota'))
+    );
+  }
+
+  function saveCartToStorage(items) {
+    const primaryPayload = sanitizeCartItemsForStorage(items, { stripAllDataUrls: false });
+    try {
+      localStorage.setItem('mz_cart', JSON.stringify(primaryPayload));
+      return primaryPayload;
+    } catch (err) {
+      if (!isQuotaExceededError(err)) throw err;
+      const compactPayload = sanitizeCartItemsForStorage(items, { stripAllDataUrls: true });
+      localStorage.setItem('mz_cart', JSON.stringify(compactPayload));
+      return compactPayload;
+    }
+  }
+
   window.CATEGORY_LABELS = CATEGORY_LABELS;
   window.CATEGORY_COLORS = CATEGORY_COLORS;
   window.ICONS = ICONS;
@@ -90,5 +152,8 @@
   window.initials = initials;
   window.productVisual = productVisual;
   window.showToast = showToast;
+  window.sanitizeCartImageRef = sanitizeCartImageRef;
+  window.sanitizeCartItemsForStorage = sanitizeCartItemsForStorage;
+  window.saveCartToStorage = saveCartToStorage;
 })();
 

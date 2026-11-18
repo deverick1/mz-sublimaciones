@@ -352,7 +352,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const previewDataUrl = canvas.toDataURL({
             format: 'jpeg',
-            quality: 0.8
+            quality: 0.7,
+            multiplier: 0.4
         });
 
         if (zonaVisual) {
@@ -540,7 +541,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     u[propDpi] = resultado.dpi;
                 });
 
-                localStorage.setItem('mz_cart', JSON.stringify(cartItems));
+                if (typeof window.saveCartToStorage === 'function') {
+                    window.saveCartToStorage(cartItems);
+                } else {
+                    localStorage.setItem('mz_cart', JSON.stringify(cartItems));
+                }
 
                 const toast = document.getElementById('toast');
                 if (toast) {
