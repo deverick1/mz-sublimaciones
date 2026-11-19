@@ -15,6 +15,7 @@ import jakarta.persistence.OneToMany;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -61,6 +62,15 @@ public class PedidoItem {
 
     @Column(length = 100)
     private String modelo;
+
+    @Column(name = "descarga_habilitada", nullable = false)
+    private boolean descargaHabilitada = false;
+
+    @Column(name = "descargas_realizadas", nullable = false)
+    private int descargasRealizadas = 0;
+
+    @Column(name = "ultima_descarga_en")
+    private LocalDateTime ultimaDescargaEn;
 
     @OneToMany(mappedBy = "pedidoItem", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<PedidoItemDiseno> disenos = new ArrayList<>();

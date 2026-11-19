@@ -58,7 +58,8 @@ class ViewRenderingTest {
             "src/main/resources/static/js/modulos/detalle-producto.js",
             "src/main/resources/static/js/modulos/catalogo.js",
             "src/main/resources/static/js/carrito.js",
-            "src/main/resources/static/js/editor-diseno.js"
+            "src/main/resources/static/js/editor-diseno.js",
+            "src/main/resources/static/js/perfil.js"
     })
     @DisplayName("Regresión JS: Valida que los módulos JavaScript de tienda no tengan errores de sintaxis")
     void shouldPassJavaScriptSyntaxCheck_whenStaticModuleIsValidated(String scriptRelativePath) throws Exception {

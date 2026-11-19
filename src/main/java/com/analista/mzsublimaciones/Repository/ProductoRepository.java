@@ -22,6 +22,8 @@ public interface ProductoRepository extends JpaRepository<Producto, Integer> {
 
     List<Producto> findByActivoTrueOrderByNombreAsc();
 
+    List<Producto> findByTipoAndActivoTrueOrderByNombreAsc(TipoProducto tipo);
+
     @Query("""
             select p from Producto p
             left join fetch p.insumoBase

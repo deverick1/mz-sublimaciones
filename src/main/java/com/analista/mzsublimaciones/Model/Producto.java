@@ -108,6 +108,15 @@ public class Producto {
     @Column(name = "archivo_digital_key", length = 500)
     private String archivoDigitalKey;
 
+    @Column(name = "archivo_digital_nombre", length = 255)
+    private String archivoDigitalNombre;
+
+    @Column(name = "archivo_digital_content_type", length = 120)
+    private String archivoDigitalContentType;
+
+    @Column(name = "archivo_digital_tamano_bytes")
+    private Long archivoDigitalTamanoBytes;
+
     @Column(name = "imagen_portada_url", length = 500)
     private String imagenPortadaUrl;
 

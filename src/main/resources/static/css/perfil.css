@@ -646,3 +646,74 @@
       padding: 2rem 0 4rem;
     }
   }
+
+
+/* =====================================================
+   M04 MIS DESCARGAS DIGITALES
+   ===================================================== */
+.descarga-header{
+  display: flex;
+  align-items: center;
+  gap: .85rem;
+  margin-bottom: .75rem;
+}
+
+.descarga-cover{
+  width: 58px;
+  height: 58px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  flex-shrink: 0;
+}
+
+.descarga-title{
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0 0 .2rem;
+}
+
+.descarga-meta{
+  margin: 0;
+  font-size: .8rem;
+  color: var(--muted);
+}
+
+.badge-descarga{
+  display: inline-block;
+  font-size: .72rem;
+  font-weight: 700;
+  padding: .25rem .55rem;
+  border-radius: 999px;
+}
+
+.badge-descarga--ok{
+  background: rgba(16, 185, 129, .16);
+  color: #6ee7b7;
+  border: 1px solid rgba(16, 185, 129, .4);
+}
+
+.badge-descarga--senado{
+  background: rgba(244, 180, 74, .16);
+  color: #fcd34d;
+  border: 1px solid rgba(244, 180, 74, .4);
+}
+
+.btn-descargar-pack,
+.btn-pagar-saldo{
+  width: 100%;
+  text-align: center;
+}
+
+.btn-pagar-saldo{
+  background: rgba(244, 180, 74, .16);
+  border-color: rgba(244, 180, 74, .45);
+  color: #fde68a;
+}
+
+.btn-pagar-saldo:hover:not(:disabled){
+  background: rgba(244, 180, 74, .28);
+  border-color: var(--orange);
+}

@@ -363,4 +363,94 @@ class SecurityAccessTest {
         // ASSERT
         result.andExpect(status().isBadRequest());
     }
+
+    @ParameterizedTest(name = "M04-RNF01: Anónimo recibe 401 en {0}")
+    @ValueSource(strings = {
+            "/api/admin/packs-digitales",
+            "/api/cliente/descargas",
+            "/cliente/packs/descargar/999999"
+    })
+    @DisplayName("M04-RNF01: Rechaza con 401 Unauthorized a anónimos en endpoints de Packs Digitales")
+    void shouldReturnUnauthorized_whenAnonymousRequestsM04Endpoints(String endpoint) throws Exception {
+        // ARRANGE
+        var request = get(endpoint);
+
+        // ACT
+        ResultActions result = mockMvc.perform(request);
+
+        // ASSERT
+        result.andExpect(status().isUnauthorized());
+    }
+
+    @ParameterizedTest(name = "M04-RNF01: Rol EMPLEADO recibe 403 en {0}")
+    @ValueSource(strings = {
+            "/api/admin/packs-digitales",
+            "/api/cliente/descargas",
+            "/cliente/packs/descargar/999999"
+    })
+    @WithMockUser(roles = "EMPLEADO")
+    @DisplayName("M04-RNF01: Bloquea con 403 Forbidden al rol EMPLEADO en CRUD y descargas de Packs Digitales")
+    void shouldReturnForbidden_whenEmpleadoRequestsM04Endpoints(String endpoint) throws Exception {
+        // ARRANGE
+        var request = get(endpoint);
+
+        // ACT
+        ResultActions result = mockMvc.perform(request);
+
+        // ASSERT
+        result.andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(roles = "CLIENTE")
+    @DisplayName("M04-CA02: Rol CLIENTE recibe 403 Forbidden en CRUD administrativo /api/admin/packs-digitales")
+    void shouldReturnForbidden_whenClienteRequestsAdminPacksEndpoint() throws Exception {
+        // ARRANGE
+        var request = get("/api/admin/packs-digitales");
+
+        // ACT
+        ResultActions result = mockMvc.perform(request);
+
+        // ASSERT
+        result.andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("M04-CA04/CA06: Autentica Mis Descargas y descarga directa vía Cookie HttpOnly MZ_AUTH_TOKEN")
+    void shouldAuthenticateDownloadAndMyDownloadsViaHttpOnlyCookie_whenClienteUsesCookie() throws Exception {
+        // ARRANGE
+        String email = "cookie-client-test@mzsublimaciones.com";
+        Usuario clienteUsuario = usuarioRepository.findByEmail(email)
+                .orElseGet(() -> {
+                    Usuario u = new Usuario("Cliente Cookie", email, passwordEncoder.encode("Secret123"), Rol.CLIENTE);
+                    u.setActivo(true);
+                    return usuarioRepository.save(u);
+                });
+        String token = jwtService.generarToken(clienteUsuario);
+        Cookie cookie = new Cookie(JwtAuthFilter.AUTH_COOKIE_NAME, token);
+
+        // ACT
+        ResultActions downloadsResult = mockMvc.perform(get("/api/cliente/descargas").cookie(cookie));
+        ResultActions detailResult = mockMvc.perform(get("/cliente/packs/descargar/999999").cookie(cookie));
+
+        // ASSERT
+        downloadsResult.andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("archivoDigitalKey"))))
+                .andExpect(content().string(not(containsString("costoFijo"))));
+        detailResult.andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    @DisplayName("M04-CA02: Rol ADMIN accede con 200 OK a /api/admin/packs-digitales")
+    void shouldAllowAdminAccessToAdminPacksEndpoint_whenAdminRequests() throws Exception {
+        // ARRANGE
+        var request = get("/api/admin/packs-digitales");
+
+        // ACT
+        ResultActions result = mockMvc.perform(request);
+
+        // ASSERT
+        result.andExpect(status().isOk());
+    }
 }

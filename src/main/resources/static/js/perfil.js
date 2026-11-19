@@ -210,6 +210,13 @@
 
       <button
         class="perfil-tab"
+        data-tab="descargas"
+        type="button">
+        Mis descargas
+      </button>
+
+      <button
+        class="perfil-tab"
         data-tab="datos"
         type="button">
         Mis datos
@@ -238,6 +245,27 @@
 
         <p class="loading-state">
           Cargando tus pedidos...
+        </p>
+
+      </div>
+
+    </div>
+
+
+    <!-- ================= DESCARGAS DIGITALES (M04) ================= -->
+
+    <div
+      class="perfil-panel"
+      id="panelDescargas"
+      data-panel="descargas"
+      hidden>
+
+      <div
+        class="pedidos-grid descargas-grid"
+        id="descargasGrid">
+
+        <p class="loading-state">
+          Cargando tus packs digitales...
         </p>
 
       </div>
@@ -672,6 +700,123 @@
     }
   }
 
+
+  const descargasGrid =
+    document.getElementById('descargasGrid');
+
+  function formatBytes(bytes) {
+    const val = Number(bytes || 0);
+    if (!val || val <= 0) return 'Archivo digital';
+    if (val < 1024) return `${val} B`;
+    if (val < 1024 * 1024) return `${(val / 1024).toFixed(1)} KB`;
+    return `${(val / (1024 * 1024)).toFixed(2)} MB`;
+  }
+
+  function renderDescargas(descargas) {
+    if (!descargasGrid) return;
+    if (!Array.isArray(descargas) || descargas.length === 0) {
+      descargasGrid.innerHTML = `
+        <p class="empty-state--pedidos">
+          Todavía no compraste ningún pack digital descargable.
+        </p>
+      `;
+      return;
+    }
+
+    descargasGrid.innerHTML = descargas
+      .map((d) => {
+        const habilitada = d.descargaHabilitada === true && Boolean(d.descargaUrl);
+        const badgeHtml = habilitada
+          ? '<span class="badge-descarga badge-descarga--ok">Pagado / Disponible</span>'
+          : '<span class="badge-descarga badge-descarga--senado">Señado 50% — Pendiente de saldo para habilitar descarga</span>';
+
+        const actionHtml = habilitada
+          ? `<a href="${escapeHtml(d.descargaUrl)}" class="btn btn-primary btn-descargar-pack">Descargar Pack</a>`
+          : `<button type="button" class="btn btn-pagar-saldo" data-pedido-saldo="${escapeHtml(String(d.pedidoId))}">Pagar Saldo 50% (${money(d.saldoPendiente)})</button>`;
+
+        return `
+          <div class="pedido-card descarga-card">
+            <div class="pedido-card-top">
+              <span class="pedido-id">Pedido #${escapeHtml(String(d.pedidoId))}</span>
+              ${badgeHtml}
+            </div>
+            <div class="descarga-header">
+              ${d.imagenPortadaUrl
+                ? `<img src="${escapeHtml(d.imagenPortadaUrl)}" alt="${escapeHtml(d.nombrePack)}" class="descarga-cover">`
+                : ''}
+              <div>
+                <h3 class="descarga-title">${escapeHtml(d.nombrePack || 'Pack Digital')}</h3>
+                <p class="descarga-meta">
+                  ${escapeHtml(d.archivoNombre || 'Pack descargable')} · ${escapeHtml(formatBytes(d.archivoTamanoBytes))}
+                </p>
+                <p class="descarga-meta">Descargas realizadas: ${Number(d.descargasRealizadas || 0)}</p>
+              </div>
+            </div>
+            <div class="pedido-finanzas-box">
+              <div class="pedido-total-row">
+                <span>Total pack:</span>
+                <span>${money(d.totalPedido)}</span>
+              </div>
+              ${Number(d.saldoPendiente || 0) > 0
+                ? `<div class="pedido-saldo-row"><span>Saldo pendiente:</span><span>${money(d.saldoPendiente)}</span></div>`
+                : ''}
+            </div>
+            <div class="pedido-card-actions">
+              ${actionHtml}
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+  }
+
+  async function cargarDescargas() {
+    if (!descargasGrid) return;
+    try {
+      const res = await authFetch(`${API_BASE}/api/cliente/descargas`);
+      if (res.status === 401 || res.status === 403) {
+        clearSession();
+        window.location.href = '/';
+        return;
+      }
+      if (!res.ok) {
+        throw new Error('No se pudieron cargar tus descargas.');
+      }
+      const descargas = await res.json();
+      renderDescargas(descargas);
+    } catch (error) {
+      console.error('Error cargando descargas:', error);
+      descargasGrid.innerHTML = `
+        <p class="empty-state--pedidos">
+          No pudimos cargar tus descargas digitales. Intentá nuevamente.
+        </p>
+      `;
+    }
+  }
+
+  if (descargasGrid) {
+    descargasGrid.addEventListener('click', async (e) => {
+      const btnSaldo = e.target.closest('.btn-pagar-saldo');
+      if (!btnSaldo) return;
+      const pedidoId = btnSaldo.dataset.pedidoSaldo;
+      btnSaldo.disabled = true;
+      try {
+        const res = await authFetch(`${API_BASE}/api/cliente/pedidos/${encodeURIComponent(pedidoId)}/saldo-preferencia`, {
+          method: 'POST'
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.initPoint) {
+          window.location.assign(data.initPoint);
+          return;
+        }
+        alert(data.error || 'El cobro online de saldo 50% se completará desde Checkout Mercado Pago (M05) o presencialmente en caja.');
+      } catch (err) {
+        alert('No se pudo iniciar el pago de saldo restante en este momento.');
+      } finally {
+        btnSaldo.disabled = false;
+      }
+    });
+  }
 
   // =====================================================
   // DATOS DEL CLIENTE
@@ -1299,5 +1444,6 @@
 
   cargarDatosCliente();
   cargarPedidos();
+  cargarDescargas();
 
 })();
