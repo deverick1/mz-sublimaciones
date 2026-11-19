@@ -1,6 +1,8 @@
 package com.analista.mzsublimaciones.Repository;
 
+import com.analista.mzsublimaciones.Model.CategoriaProducto;
 import com.analista.mzsublimaciones.Model.Producto;
+import com.analista.mzsublimaciones.Model.TipoProducto;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -17,4 +19,20 @@ public interface ProductoRepository extends JpaRepository<Producto, Integer> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Producto p where p.id = :id")
     Optional<Producto> findByIdForUpdate(@Param("id") int id);
+
+    List<Producto> findByActivoTrueOrderByNombreAsc();
+
+    @Query("""
+            select p from Producto p
+            left join fetch p.insumoBase
+            where p.activo = true
+              and p.publicado = true
+              and (:categoria is null or p.categoriaComercial = :categoria)
+              and (:tipo is null or p.tipo = :tipo)
+            order by p.nombre asc
+            """)
+    List<Producto> findCatalogoPublico(
+            @Param("categoria") CategoriaProducto categoria,
+            @Param("tipo") TipoProducto tipo
+    );
 }

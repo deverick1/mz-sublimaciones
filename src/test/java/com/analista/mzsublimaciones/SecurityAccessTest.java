@@ -19,7 +19,12 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.greaterThanOrEqualTo;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -163,5 +168,119 @@ class SecurityAccessTest {
 
         // ASSERT
         result.andExpect(status().isUnauthorized());
+    }
+
+    @ParameterizedTest(name = "M02-RNF01: Anónimo recibe 401 en {0}")
+    @ValueSource(strings = {
+            "/api/insumos-base",
+            "/api/insumos-base/consumibles",
+            "/api/insumos-base/alertas",
+            "/api/admin/tarifas",
+            "/api/admin/productos"
+    })
+    @DisplayName("M02-RNF01: Rechaza con 401 Unauthorized a anónimos en endpoints administrativos de M02")
+    void shouldReturnUnauthorized_whenUnauthenticatedUserRequestsM02Endpoints(String endpoint) throws Exception {
+        // ARRANGE
+        var request = get(endpoint);
+
+        // ACT
+        ResultActions result = mockMvc.perform(request);
+
+        // ASSERT
+        result.andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("M02-CA01/CA05: Consulta pública de tarifas expone seed oficial (>=10) sin costoInsumoTotal")
+    void shouldAllowPublicAccessToOfficialSeedRatesWithoutCost_whenUnauthenticated() throws Exception {
+        // ARRANGE
+        var request = get("/api/publico/tarifas");
+
+        // ACT
+        ResultActions result = mockMvc.perform(request);
+
+        // ASSERT
+        result.andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(greaterThanOrEqualTo(10)))
+                .andExpect(content().string(containsString("Logo bolsillo")))
+                .andExpect(content().string(containsString("Pedido mínimo (1 remera = 1m)")))
+                .andExpect(content().string(not(containsString("costoInsumoTotal"))));
+    }
+
+    @ParameterizedTest(name = "M02-RNF01: Rol EMPLEADO recibe HTTP {1} en {0}")
+    @CsvSource({
+            "/api/insumos-base/consumibles, 200",
+            "/api/insumos-base, 403",
+            "/api/insumos-base/alertas, 403",
+            "/api/admin/tarifas, 403",
+            "/api/admin/productos, 403"
+    })
+    @WithMockUser(roles = "EMPLEADO")
+    @DisplayName("M02-RNF01: Permite consumibles a EMPLEADO y bloquea inventario global, alertas y tarifas")
+    void shouldEnforceM02EmpleadoAccessMatrix_whenEndpointIsRequested(String endpoint, int expectedStatus) throws Exception {
+        // ARRANGE
+        var request = get(endpoint);
+
+        // ACT
+        ResultActions result = mockMvc.perform(request);
+
+        // ASSERT
+        result.andExpect(status().is(expectedStatus));
+    }
+
+    @Test
+    @WithMockUser(roles = "EMPLEADO")
+    @DisplayName("M02-RN06: El listado de consumibles para EMPLEADO nunca expone costoUnitario")
+    void shouldHideInternalCostField_whenEmpleadoListsConsumibles() throws Exception {
+        // ARRANGE
+        var request = get("/api/insumos-base/consumibles");
+
+        // ACT
+        ResultActions result = mockMvc.perform(request);
+
+        // ASSERT
+        result.andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("costoUnitario"))));
+    }
+
+    @ParameterizedTest(name = "M02-RNF01: Rol CLIENTE recibe HTTP {1} en {0}")
+    @CsvSource({
+            "/api/insumos-base/consumibles, 403",
+            "/api/insumos-base, 403",
+            "/api/admin/tarifas, 403",
+            "/api/admin/productos, 403"
+    })
+    @WithMockUser(roles = "CLIENTE")
+    @DisplayName("M02-RNF01: Bloquea con 403 Forbidden al rol CLIENTE en endpoints internos de M02")
+    void shouldEnforceM02ClienteAccessMatrix_whenEndpointIsRequested(String endpoint, int expectedStatus) throws Exception {
+        // ARRANGE
+        var request = get(endpoint);
+
+        // ACT
+        ResultActions result = mockMvc.perform(request);
+
+        // ASSERT
+        result.andExpect(status().is(expectedStatus));
+    }
+
+    @ParameterizedTest(name = "M02-RNF01: Rol ADMIN accede con 200 OK a {0}")
+    @ValueSource(strings = {
+            "/api/insumos-base",
+            "/api/insumos-base/consumibles",
+            "/api/insumos-base/alertas",
+            "/api/admin/tarifas",
+            "/api/admin/productos"
+    })
+    @WithMockUser(roles = "ADMIN")
+    @DisplayName("M02-RNF01: Permite acceso total al rol ADMIN en endpoints de insumos, alertas, tarifas y productos")
+    void shouldAllowAdminAccessToM02Endpoints_whenAdminRequests(String endpoint) throws Exception {
+        // ARRANGE
+        var request = get(endpoint);
+
+        // ACT
+        ResultActions result = mockMvc.perform(request);
+
+        // ASSERT
+        result.andExpect(status().isOk());
     }
 }

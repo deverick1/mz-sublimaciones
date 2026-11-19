@@ -1,9 +1,14 @@
 package com.analista.mzsublimaciones.Service;
 
+import com.analista.mzsublimaciones.Model.CategoriaProducto;
+import com.analista.mzsublimaciones.Model.TecnicaEstampado;
+import com.analista.mzsublimaciones.Model.TipoProducto;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+
+import java.math.BigDecimal;
 
 @Getter
 @Setter
@@ -27,4 +32,13 @@ public class ProductoPublicDto {
     private Integer stock;
     private String foto;
     private java.util.Map<String, String> fotosPorColor;
+
+    // Campos v3.1 (nunca exponen costoFijo ni archivoDigitalKey)
+    private TipoProducto tipo;
+    private CategoriaProducto categoriaComercial;
+    private TecnicaEstampado tecnicaDefault;
+    private BigDecimal precioFijo;
+    private String imagenPortadaUrl;
+    private Long insumoBaseId;
+    private Boolean disponibleBajoProduccion;
 }

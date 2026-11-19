@@ -11,7 +11,7 @@ Este documento registra el plan de implementación **módulo por módulo** hacia
 | Orden | ID | Módulo | Carpeta ATDD (`docs/requirements/...`) | RF / CU Cubiertos | Dependencias | Estado | Tests | Commit |
 | :---: | :---: | :--- | :--- | :--- | :---: | :---: | :---: | :---: |
 | 1 | `M01` | Fundación, Seguridad RBAC, Flyway & Object Storage | `v3-01-fundacion-seguridad-storage` | `RNF01`, `RNF04`, `RF01` (base) | — | ✅ Completado | `47/47 M01 (152/152 total)` | `refactor/mvp-v3` |
-| 2 | `M02` | Insumos Base, Tarifas Oficiales, Catálogo & Consumibles | `v3-02-insumos-tarifas-catalogo` | `RF02`, `RF11` (base) | `M01` | ⬜ Pendiente | — | — |
+| 2 | `M02` | Insumos Base, Tarifas Oficiales, Catálogo & Consumibles | `v3-02-insumos-tarifas-catalogo` | `RF02`, `RF11` (base) | `M01` | ✅ Completado | `70/70 M02 (198/198 total)` | `refactor/mvp-v3` |
 | 3 | `M03` | Motor de Precios (`BigDecimal`), Carrito Dinámico & Personalización | `v3-03-motor-precios-carrito-personalizacion` | `RF03`, `RF04`, `CU01` (parcial) | `M01`, `M02` | ⬜ Pendiente | — | — |
 | 4 | `M04` | Packs Digitales (`.rar`/`.zip`/`.pdf`) & Descarga Segura Anti-IDOR | `v3-04-packs-digitales-descarga-segura` | `RF06`, `RF07`, `CU02`, `CU03` | `M01`, `M02` | ⬜ Pendiente | — | — |
 | 5 | `M05` | Checkout Pro Mercado Pago, Webhooks Idempotentes & Stock "A Producir" | `v3-05-checkout-mercadopago-webhooks` | `RF05`, `RF11`, `RNF03`, `CU01` | `M01`–`M04` | ⬜ Pendiente | — | — |
@@ -113,3 +113,6 @@ Para cada módulo `M0X`:
 | `2026-11-18` | `M01` (Fase 1 ATDD) | Generados `requirement.md`, `atdd.md` e `implementation-plan.md` en `docs/requirements/v3-01-fundacion-seguridad-storage/` (en espera de aprobación STOP GATE). | 📝 En ATDD |
 | `2026-11-18` | `M01` (Fase 2 TDD RED) | Tests AAA creados/actualizados en `src/test/` (`SecurityAccessTest`, `AuthServiceTest`, `AuthControllerTest`, `LocalObjectStorageServiceTest`, `S3ObjectStorageServiceTest`) con fallo RED verificado. | 🔄 TDD RED |
 | `2026-11-18` | `M01` (Fase 3-4 GREEN/REFACTOR) | Implementados Flyway (`V1`), perfiles/env vars, `ObjectStorageService` (Local + AWS SDK v2 S3), RBAC 3 roles sin `CAJERO`, Cookie `HttpOnly` y vínculo `Cliente.usuario_id`. Suite completa `./mvnw.cmd test`: **152/152 en verde**. Creado `walkthrough.md`. | ✅ Completado |
+| `2026-11-19` | `M02` (Fase 1 ATDD) | Generados `requirement.md`, `atdd.md` e `implementation-plan.md` en `docs/requirements/v3-02-insumos-tarifas-catalogo/` (en espera de aprobación STOP GATE). | 📝 En ATDD |
+| `2026-11-19` | `M02` (Fase 2 TDD RED) | Tests AAA creados/actualizados en `src/test/` (`InsumoBaseServiceTest`, `TarifaEstampadoServiceTest`, `CatalogoProductoServiceTest`, `PublicCatalogoControllerTest` y `SecurityAccessTest`) con fallo RED verificado. | 🔄 TDD RED |
+| `2026-11-19` | `M02` (Fase 3-4 GREEN/REFACTOR) | Implementados Flyway `V2` + seed oficial 3.4 A/B (10 tarifas), `InsumoBase`, `MovimientoStock`, `TarifaEstampado`, `Producto` v3.1 con portadas en `ObjectStorageService`, consumibles sin costos para `EMPLEADO` y catálogo filtrable. Suite completa `./mvnw.cmd test`: **198/198 en verde**. Creado `walkthrough.md`. | ✅ Completado |

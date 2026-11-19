@@ -1,19 +1,28 @@
 package com.analista.mzsublimaciones.Model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Lob;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 import org.springframework.format.annotation.DateTimeFormat;
+
+import java.math.BigDecimal;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -77,6 +86,40 @@ public class Producto {
     @Lob
     @Column(columnDefinition = "LONGTEXT")
     private String foto;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 40)
+    private TipoProducto tipo = TipoProducto.FISICO_PERSONALIZADO;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "categoria_comercial", nullable = false, length = 30)
+    private CategoriaProducto categoriaComercial = CategoriaProducto.TEXTIL;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "tecnica_default", nullable = false, length = 30)
+    private TecnicaEstampado tecnicaDefault = TecnicaEstampado.SUBLIMACION;
+
+    @Column(name = "precio_fijo", precision = 12, scale = 2)
+    private BigDecimal precioFijo;
+
+    @Column(name = "costo_fijo", precision = 12, scale = 2)
+    private BigDecimal costoFijo;
+
+    @Column(name = "archivo_digital_key", length = 500)
+    private String archivoDigitalKey;
+
+    @Column(name = "imagen_portada_url", length = 500)
+    private String imagenPortadaUrl;
+
+    @JsonIgnore
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "insumo_base_id")
+    private InsumoBase insumoBase;
+
+    @Column(nullable = false, columnDefinition = "boolean default true")
+    private boolean activo = true;
 
     @OneToMany(mappedBy = "producto", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     private List<ProductoVariante> variantes = new ArrayList<>();
