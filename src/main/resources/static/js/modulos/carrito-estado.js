@@ -39,6 +39,7 @@
     item.unidades = Array.from({ length: item.cantidad }, (_, index) =>
       (item.unidades && item.unidades[index]) || { archivoClave: null, archivoNombre: null, notas: '' }
     );
+    window.mzCart.ultimaCotizacion = null;
     cartItems.push(item);
     window.mzCart.items = cartItems;
     saveCart();
@@ -46,10 +47,65 @@
   }
 
   function removeFromCart(cartItemId) {
+    window.mzCart.ultimaCotizacion = null;
     cartItems = cartItems.filter((i) => i.cartItemId !== cartItemId);
     window.mzCart.items = cartItems;
     saveCart();
     renderCart();
+  }
+
+  function buildCotizacionRequest(items) {
+    const valid = (Array.isArray(items) ? items : []).filter(
+      (i) => i && Number.isInteger(Number(i.productId)) && Number(i.productId) > 0 && Number(i.cantidad) >= 1
+    );
+    if (valid.length === 0) return null;
+
+    return {
+      items: valid.map((i) => ({
+        productoId: Number(i.productId),
+        tarifaEstampadoId: i.tarifaEstampadoId != null ? Number(i.tarifaEstampadoId) : null,
+        insumoBaseId: i.insumoBaseId != null ? Number(i.insumoBaseId) : null,
+        tecnica: i.tecnica && i.tecnica !== 'NONE' ? i.tecnica : null,
+        cantidad: Number(i.cantidad),
+        talle: i.talle || null,
+        color: i.color || null
+      }))
+    };
+  }
+
+  async function cotizarEnServidor(items) {
+    if (typeof fetch !== 'function') return null;
+    const list = Array.isArray(items) ? items : cartItems;
+    if (list.length === 0) {
+      window.mzCart.ultimaCotizacion = null;
+      return null;
+    }
+
+    const req = buildCotizacionRequest(list);
+    if (!req) return null;
+
+    // Evitar 400 en carritos puramente legados sin tarifaEstampadoId seleccionada aún
+    const tienePersonalizadoSinTarifa = list.some(
+      (i) => i.tipo === 'FISICO_PERSONALIZADO' && i.categoriaComercial === 'TEXTIL' && i.tarifaEstampadoId == null
+    );
+    if (tienePersonalizadoSinTarifa) return null;
+
+    try {
+      const res = await fetch('/api/publico/carrito/cotizar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(req)
+      });
+      if (!res.ok) return null;
+      const quote = await res.json();
+      window.mzCart.ultimaCotizacion = quote;
+      if (cartTotalEl && quote && quote.total != null && typeof window.money === 'function') {
+        cartTotalEl.textContent = window.money(quote.total);
+      }
+      return quote;
+    } catch (ignored) {
+      return null;
+    }
   }
 
   function getEffectiveUnitPrice(item, allItems) {
@@ -66,6 +122,10 @@
   }
 
   function cartTotal() {
+    const serverQuote = window.mzCart && window.mzCart.ultimaCotizacion;
+    if (serverQuote && Array.isArray(serverQuote.items) && serverQuote.items.length === cartItems.length && serverQuote.total != null) {
+      return Number(serverQuote.total);
+    }
     return cartItems.reduce((acc, i) => acc + Number(i.cantidad) * getEffectiveUnitPrice(i, cartItems), 0);
   }
 
@@ -571,6 +631,8 @@
   window.mzCart.addToCart = addToCart;
   window.mzCart.removeFromCart = removeFromCart;
   window.mzCart.renderCart = renderCart;
+  window.mzCart.buildCotizacionRequest = buildCotizacionRequest;
+  window.mzCart.cotizarEnServidor = cotizarEnServidor;
 
   renderCart();
 })();

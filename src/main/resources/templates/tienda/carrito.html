@@ -34,6 +34,8 @@
       </div>
     </div>
 
+    <section id="sublimacionProgressBanner" class="sublimacion-progress-banner" hidden aria-live="polite"></section>
+
     <div class="cart-grid">
       <!-- Columna Izquierda: Items -->
       <section class="cart-items-col" id="cartItemsList" aria-label="Artículos en el carrito" aria-live="polite">
@@ -48,10 +50,25 @@
             <span id="summaryUnits">Subtotal (0 unidades)</span>
             <span id="summarySubtotal">$ 0</span>
           </div>
+          <div class="summary-row summary-row--savings" id="summarySavingsRow" hidden>
+            <span>Ahorro por tramos</span>
+            <span id="summarySavings">$ 0</span>
+          </div>
           <hr class="summary-divider">
           <div class="summary-row summary-total">
             <span>Total</span>
             <span id="summaryTotal">$ 0</span>
+          </div>
+
+          <div class="summary-sena-box" id="summarySenaBox" hidden>
+            <div class="summary-sena-row">
+              <span>Seña 50% para iniciar</span>
+              <strong id="summarySena50">$ 0</strong>
+            </div>
+            <div class="summary-sena-row">
+              <span>Saldo restante (al retirar/descargar)</span>
+              <span id="summarySaldo50">$ 0</span>
+            </div>
           </div>
 
           <button type="button" class="btn btn-primary btn-checkout" id="cartCheckoutBtn">Finalizar pedido <span aria-hidden="true">→</span></button>
@@ -73,4 +90,3 @@
 
 </body>
 </html>
-

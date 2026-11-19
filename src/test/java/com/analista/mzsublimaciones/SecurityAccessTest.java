@@ -14,6 +14,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
@@ -22,7 +23,9 @@ import org.springframework.test.web.servlet.ResultActions;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.hamcrest.Matchers.not;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -282,5 +285,82 @@ class SecurityAccessTest {
 
         // ASSERT
         result.andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("M03-CA07 / RN-06: GET /api/publico/insumos-disponibles responde 200 OK sin costos ni stock numérico")
+    void shouldAllowAnonymousPublicInsumosDisponiblesWithoutInternalFields_whenUnauthenticated() throws Exception {
+        // ARRANGE
+        var request = get("/api/publico/insumos-disponibles");
+
+        // ACT
+        ResultActions result = mockMvc.perform(request);
+
+        // ASSERT
+        result.andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("costoUnitario"))))
+                .andExpect(content().string(not(containsString("stockActual"))))
+                .andExpect(content().string(not(containsString("stockMinimo"))));
+    }
+
+    @Test
+    @DisplayName("M03-CA03: POST /api/publico/carrito/cotizar es público (devuelve 400 por vacío, no 401/403)")
+    void shouldAllowAnonymousPublicCartQuoteEndpoint_whenUnauthenticated() throws Exception {
+        // ARRANGE
+        var request = post("/api/publico/carrito/cotizar")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}");
+
+        // ACT
+        ResultActions result = mockMvc.perform(request);
+
+        // ASSERT
+        result.andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("M03-CA06: Anónimo recibe 401 Unauthorized al solicitar diseño privado de taller")
+    void shouldReturnUnauthorized_whenAnonymousRequestsPrivateWorkshopDesign() throws Exception {
+        // ARRANGE
+        var request = get("/api/pedidos/disenos/privado")
+                .param("storageKey", "private/disenos-clientes/test.png");
+
+        // ACT
+        ResultActions result = mockMvc.perform(request);
+
+        // ASSERT
+        result.andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @WithMockUser(roles = "CLIENTE")
+    @DisplayName("M03-CA06: Rol CLIENTE recibe 403 Forbidden al solicitar diseño privado de taller")
+    void shouldReturnForbidden_whenClienteRequestsPrivateWorkshopDesign() throws Exception {
+        // ARRANGE
+        var request = get("/api/pedidos/disenos/privado")
+                .param("storageKey", "private/disenos-clientes/test.png");
+
+        // ACT
+        ResultActions result = mockMvc.perform(request);
+
+        // ASSERT
+        result.andExpect(status().isForbidden());
+    }
+
+    @ParameterizedTest(name = "M03-CA06: Rol {0} recibe 400 Bad Request al pedir pack digital desde endpoint de taller")
+    @ValueSource(strings = {"EMPLEADO", "ADMIN"})
+    @DisplayName("M03-CA06: Rechaza con 400 Bad Request claves de packs digitales desde /api/pedidos/disenos/privado")
+    void shouldRejectPackDigitalKeyWithBadRequest_whenEmpleadoOrAdminRequestsWorkshopDesign(String role)
+            throws Exception {
+        // ARRANGE
+        var request = get("/api/pedidos/disenos/privado")
+                .param("storageKey", "private/packs-digitales/pack.rar")
+                .with(user("staff-test").roles(role));
+
+        // ACT
+        ResultActions result = mockMvc.perform(request);
+
+        // ASSERT
+        result.andExpect(status().isBadRequest());
     }
 }

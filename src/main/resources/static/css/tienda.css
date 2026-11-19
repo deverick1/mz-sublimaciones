@@ -2384,3 +2384,60 @@ button { font-family: inherit; cursor: pointer; }
   font-size: 0.88rem;
   font-family: inherit;
 }
+
+
+/* ============ M03 CONFIGURADOR GUIADO DE PERSONALIZACION ============ */
+.product-config-block {
+  background: rgba(18, 40, 42, 0.04);
+  border: 1px solid var(--cream-dim, var(--color-border));
+  border-radius: var(--radius-s, 8px);
+  padding: 12px;
+  margin-bottom: 0.85rem;
+}
+
+.product-config-hint {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: var(--ink-700, var(--color-text-muted));
+}
+
+.product-stock-badge {
+  display: inline-block;
+  margin: 0 0 10px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #FEF3C7;
+  border: 1px solid #F59E0B;
+  color: #92400E;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.product-double-file-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.product-file-input {
+  width: 100%;
+  font-size: 0.82rem;
+  padding: 6px;
+  background: #ffffff;
+  border: 1px dashed var(--cream-dim, var(--color-border));
+  border-radius: 6px;
+}
+
+.product-textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: var(--radius-s, 8px);
+  border: 1px solid var(--cream-dim, var(--color-border));
+  background: #ffffff;
+  color: var(--ink-900, var(--color-text));
+  font-size: 0.86rem;
+  font-family: inherit;
+  resize: vertical;
+}

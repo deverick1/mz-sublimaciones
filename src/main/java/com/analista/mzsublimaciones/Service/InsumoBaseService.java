@@ -5,8 +5,10 @@ import com.analista.mzsublimaciones.Dto.ConsumoInsumoRequest;
 import com.analista.mzsublimaciones.Dto.InsumoBaseRequest;
 import com.analista.mzsublimaciones.Dto.InsumoBaseResponse;
 import com.analista.mzsublimaciones.Dto.InsumoConsumibleDto;
+import com.analista.mzsublimaciones.Dto.InsumoVariantePublicaDto;
 import com.analista.mzsublimaciones.Dto.MovimientoStockResponse;
 import com.analista.mzsublimaciones.Dto.ReposicionInsumoRequest;
+import com.analista.mzsublimaciones.Model.CategoriaInsumo;
 import com.analista.mzsublimaciones.Model.InsumoBase;
 import com.analista.mzsublimaciones.Model.MovimientoStock;
 import com.analista.mzsublimaciones.Model.TipoMovimientoStock;
@@ -53,6 +55,21 @@ public class InsumoBaseService {
         return insumoBaseRepository.findByActivoTrueAndEsConsumibleTrueOrderByNombreAsc()
                 .stream()
                 .map(this::toConsumibleDto)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<InsumoVariantePublicaDto> listarVariantesPublicas(CategoriaInsumo categoria) {
+        if (categoria == CategoriaInsumo.CONSUMIBLE) {
+            throw error(HttpStatus.BAD_REQUEST, "Los consumibles internos no están disponibles en el catálogo público");
+        }
+        List<InsumoBase> insumos = categoria == null
+                ? insumoBaseRepository.findByActivoTrueOrderByNombreAsc()
+                : insumoBaseRepository.findByActivoTrueAndCategoriaOrderByNombreAsc(categoria);
+
+        return insumos.stream()
+                .filter(i -> !i.isEsConsumible())
+                .map(this::toVariantePublicaDto)
                 .toList();
     }
 
@@ -249,6 +266,17 @@ public class InsumoBaseService {
                 i.getColor(),
                 i.getStockActual(),
                 i.getStockMinimo()
+        );
+    }
+
+    private InsumoVariantePublicaDto toVariantePublicaDto(InsumoBase i) {
+        return new InsumoVariantePublicaDto(
+                i.getId(),
+                i.getNombre(),
+                i.getCategoria(),
+                i.getTalle(),
+                i.getColor(),
+                i.getStockActual() <= 0
         );
     }
 
