@@ -29,6 +29,10 @@
   function clearSession() {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(AUTH_KEY);
+    fetch(`${API_BASE}/api/auth/logout`, {
+      method: 'POST',
+      credentials: 'same-origin'
+    }).catch(() => {});
   }
 
   function authFetch(url, options = {}) {
@@ -37,12 +41,13 @@
       Authorization: token ? `Bearer ${token}` : ''
     });
 
-    return fetch(url, Object.assign({}, options, { headers }));
+    return fetch(url, Object.assign({ credentials: 'same-origin' }, options, { headers }));
   }
 
   async function registrarUsuario(nombre, email, password, apellido = '', telefono = '') {
     const res = await fetch(`${API_BASE}/api/auth/registro`, {
       method: 'POST',
+      credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ nombre, apellido, email, telefono, password })
     });
@@ -66,6 +71,7 @@
   async function loginUsuario(email, password) {
     const res = await fetch(`${API_BASE}/api/auth/login`, {
       method: 'POST',
+      credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password })
     });

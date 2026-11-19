@@ -69,26 +69,5 @@ public class DataSeeder implements CommandLineRunner {
                         System.out.println(" Rol: EMPLEADO");
                         System.out.println("==============================================");
                 }
-
-                // =========================================================
-                // USUARIO CAJERO INICIAL [SEG-01]
-                // =========================================================
-                if (!usuarioRepository.existsByEmail("cajero@mzsublimaciones.com")) {
-                        Usuario cajero = new Usuario();
-                        cajero.setNombre("Cajero Mostrador");
-                        cajero.setEmail("cajero@mzsublimaciones.com");
-                        cajero.setPassword(passwordEncoder.encode("Cajero1234"));
-                        cajero.setRol(Rol.CAJERO);
-                        cajero.setActivo(true);
-
-                        usuarioRepository.save(cajero);
-
-                        System.out.println("==============================================");
-                        System.out.println(" CAJERO INICIAL CREADO");
-                        System.out.println(" Email: cajero@mzsublimaciones.com");
-                        System.out.println(" Password: Cajero1234");
-                        System.out.println(" Rol: CAJERO");
-                        System.out.println("==============================================");
-                }
         }
 }

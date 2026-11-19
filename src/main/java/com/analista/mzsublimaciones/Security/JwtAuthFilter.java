@@ -7,6 +7,7 @@ import io.jsonwebtoken.JwtException;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -26,6 +27,8 @@ import java.io.IOException;
 
 @Component
 public class JwtAuthFilter extends OncePerRequestFilter {
+
+    public static final String AUTH_COOKIE_NAME = "MZ_AUTH_TOKEN";
 
     private static final Logger log = LoggerFactory.getLogger(JwtAuthFilter.class);
     private static final String BEARER_PREFIX = "Bearer ";
@@ -55,41 +58,44 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     }
 
     private String resolverToken(HttpServletRequest request) {
-
         String authHeader = request.getHeader("Authorization");
-
-        if (authHeader == null || !authHeader.startsWith(BEARER_PREFIX)) {
-            return null;
+        if (authHeader != null && authHeader.startsWith(BEARER_PREFIX)) {
+            String bearerToken = authHeader.substring(BEARER_PREFIX.length()).trim();
+            if (!bearerToken.isEmpty()) {
+                return bearerToken;
+            }
         }
 
-        return authHeader.substring(BEARER_PREFIX.length());
+        Cookie[] cookies = request.getCookies();
+        if (cookies != null) {
+            for (Cookie cookie : cookies) {
+                if (AUTH_COOKIE_NAME.equals(cookie.getName())
+                        && cookie.getValue() != null
+                        && !cookie.getValue().isBlank()) {
+                    return cookie.getValue().trim();
+                }
+            }
+        }
+        return null;
     }
 
     /**
      * Un token vencido, manipulado o con otro formato no es un error 500:
-     * es simplemente "no hay sesión". Si la excepción de JJWT sube hasta el
-     * dispatcher, el cliente recibe un stack trace interno en lugar del 401
-     * que corresponde.
+     * es simplemente "no hay sesión".
      */
     private void autenticar(String jwt, HttpServletRequest request) {
-
         try {
             String email = jwtService.extraerEmail(jwt);
-
             if (email == null || !jwtService.esTokenValido(jwt, email)) {
                 return;
             }
 
             UserDetails userDetails = userDetailService.loadUserByUsername(email);
-
             UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
                     userDetails, null, userDetails.getAuthorities());
-
             authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-
             SecurityContextHolder.getContext().setAuthentication(authToken);
-
-        } catch (JwtException | UsernameNotFoundException ex) {
+        } catch (JwtException | UsernameNotFoundException | IllegalArgumentException ex) {
             log.debug("Token rechazado: {}", ex.getMessage());
             SecurityContextHolder.clearContext();
         }

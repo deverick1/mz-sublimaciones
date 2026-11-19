@@ -309,8 +309,8 @@ public class ClientePerfilController {
                     ));
         }
 
-        Cliente cliente = clienteRepository
-                .findByEmailIgnoreCase(email)
+        Cliente cliente = clienteRepository.findByUsuarioId(usuario.getId())
+                .or(() -> clienteRepository.findByEmailIgnoreCase(email))
                 .orElse(null);
 
         /*
@@ -347,25 +347,24 @@ public class ClientePerfilController {
     // =========================================================
 
     private Cliente obtenerOCrearCliente(Usuario usuario) {
-
-        return clienteRepository
-                .findByEmailIgnoreCase(usuario.getEmail())
+        return clienteRepository.findByUsuarioId(usuario.getId())
+                .or(() -> clienteRepository.findByEmailIgnoreCase(usuario.getEmail())
+                        .map(existente -> {
+                            if (existente.getUsuario() == null) {
+                                existente.setUsuario(usuario);
+                                return clienteRepository.save(existente);
+                            }
+                            return existente;
+                        }))
                 .orElseGet(() -> {
-
                     Cliente nuevoCliente = new Cliente();
-
-                    nuevoCliente.setNombre(
-                            usuario.getNombre() != null
-                                    ? usuario.getNombre()
-                                    : ""
-                    );
-
+                    nuevoCliente.setUsuario(usuario);
+                    nuevoCliente.setNombre(usuario.getNombre() != null ? usuario.getNombre() : "");
                     nuevoCliente.setApellido("");
-                    nuevoCliente.setTelefono("");
+                    nuevoCliente.setTelefono(usuario.getTelefono() != null ? usuario.getTelefono() : "");
                     nuevoCliente.setDireccion("");
                     nuevoCliente.setEmail(usuario.getEmail());
                     nuevoCliente.setFechaAlta(LocalDate.now());
-
                     return clienteRepository.save(nuevoCliente);
                 });
     }

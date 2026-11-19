@@ -40,21 +40,22 @@ public class SecurityConfig {
             .csrf(csrf -> csrf.disable())
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                // el login/registro y la tienda son de acceso público
+                // el login/registro, almacenamiento público y la tienda son de acceso público
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers("/api/auth/**").permitAll()
                 .requestMatchers("/api/publico/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/storage/public/**").permitAll()
 
-                // [SEG-01] Niveles de acceso por roles en endpoints del taller
-                .requestMatchers("/api/pedidos/**").hasAnyRole("ADMIN", "EMPLEADO", "CAJERO")
-                .requestMatchers("/api/pagos/**").hasAnyRole("ADMIN", "CAJERO")
-                .requestMatchers("/api/clientes/**").hasAnyRole("ADMIN", "CAJERO")
+                // [SEG-01 / M01] Niveles de acceso por 3 roles (ADMIN, EMPLEADO, CLIENTE)
+                .requestMatchers("/api/pedidos/**").hasAnyRole("ADMIN", "EMPLEADO")
+                .requestMatchers("/api/pagos/**").hasAnyRole("ADMIN", "EMPLEADO")
+                .requestMatchers("/api/clientes/**").hasAnyRole("ADMIN", "EMPLEADO")
                 .requestMatchers("/api/insumos/**").hasRole("ADMIN")
                 .requestMatchers("/api/reportes/**").hasRole("ADMIN")
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
 
-                // perfil del cliente
-                .requestMatchers("/api/cliente/**").hasAnyRole("CLIENTE", "ADMIN")
+                // perfil y descargas protegidas del cliente
+                .requestMatchers("/api/cliente/**", "/cliente/packs/**").hasAnyRole("CLIENTE", "ADMIN")
 
                 // páginas Thymeleaf y assets estáticos
                 .anyRequest().permitAll()

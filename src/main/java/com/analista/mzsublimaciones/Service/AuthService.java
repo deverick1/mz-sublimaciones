@@ -8,99 +8,131 @@ import com.analista.mzsublimaciones.Model.Rol;
 import com.analista.mzsublimaciones.Model.Usuario;
 import com.analista.mzsublimaciones.Repository.ClienteRepository;
 import com.analista.mzsublimaciones.Repository.UsuarioRepository;
-
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
+import java.util.Locale;
 
 @Service
 public class AuthService {
 
-    @Autowired
-    private UsuarioRepository usuarioRepository;
+    private static final String EMAIL_REGEX = "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$";
 
-    @Autowired
-    private ClienteRepository clienteRepository;
+    private final UsuarioRepository usuarioRepository;
+    private final ClienteRepository clienteRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
+    private final AuthenticationManager authenticationManager;
 
-    @Autowired
-    private PasswordEncoder passwordEncoder;
+    public AuthService(
+            UsuarioRepository usuarioRepository,
+            ClienteRepository clienteRepository,
+            PasswordEncoder passwordEncoder,
+            JwtService jwtService,
+            AuthenticationManager authenticationManager
+    ) {
+        this.usuarioRepository = usuarioRepository;
+        this.clienteRepository = clienteRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
+        this.authenticationManager = authenticationManager;
+    }
 
-    @Autowired
-    private JwtService jwtService;
-
-    @Autowired
-    private AuthenticationManager authenticationManager;
-
+    @Transactional
     public AuthResponse registrar(RegistroRequest req) {
-
-        // Verificar si el usuario ya existe
-        if (usuarioRepository.existsByEmail(req.email())) {
-            throw new RuntimeException("El email ya está registrado");
+        if (req == null || req.nombre() == null || req.nombre().trim().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El nombre es obligatorio");
         }
 
-        // =========================
-        // CREAR USUARIO
-        // =========================
-        Usuario usuario = new Usuario();
+        String email = req.email() == null ? "" : req.email().trim().toLowerCase(Locale.ROOT);
+        if (email.isEmpty() || !email.matches(EMAIL_REGEX)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ingresá un email válido");
+        }
 
-        usuario.setNombre(req.nombre());
-        usuario.setEmail(req.email());
+        if (req.password() == null || req.password().length() < 6) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La contraseña debe tener al menos 6 caracteres");
+        }
+
+        if (usuarioRepository.existsByEmail(email)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "El email ya está registrado");
+        }
+
+        String nombre = req.nombre().trim();
+        String apellido = req.apellido() != null ? req.apellido().trim() : "";
+        String telefono = req.telefono() != null ? req.telefono().trim() : "";
+
+        Usuario usuario = new Usuario();
+        usuario.setNombre(nombre);
+        usuario.setEmail(email);
+        usuario.setTelefono(telefono);
         usuario.setPassword(passwordEncoder.encode(req.password()));
         usuario.setRol(Rol.CLIENTE);
         usuario.setActivo(true);
+        Usuario usuarioGuardado = usuarioRepository.save(usuario);
 
-        usuarioRepository.save(usuario);
+        reconciliarOVincularCliente(usuarioGuardado, nombre, apellido, telefono, email);
 
-        // =========================
-        // CREAR CLIENTE
-        // =========================
-        Cliente cliente = new Cliente();
-
-        cliente.setNombre(req.nombre() != null ? req.nombre().trim() : "");
-        cliente.setApellido(req.apellido() != null ? req.apellido().trim() : "");
-        cliente.setTelefono(req.telefono() != null ? req.telefono().trim() : "");
-        cliente.setDireccion("");
-        cliente.setEmail(req.email() != null ? req.email().trim().toLowerCase() : "");
-        cliente.setFechaAlta(LocalDate.now());
-
-        clienteRepository.save(cliente);
-
-        // =========================
-        // GENERAR TOKEN
-        // =========================
-        String token = jwtService.generarToken(usuario);
-
-        return new AuthResponse(
-                token,
-                usuario.getNombre(),
-                usuario.getRol().name()
-        );
+        String token = jwtService.generarToken(usuarioGuardado);
+        return new AuthResponse(token, usuarioGuardado.getNombre(), usuarioGuardado.getRol().name());
     }
 
     public AuthResponse login(LoginRequest req) {
+        if (req == null || req.email() == null || req.password() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ingresá email y contraseña");
+        }
 
+        String email = req.email().trim().toLowerCase(Locale.ROOT);
         authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(
-                        req.email(),
-                        req.password()
-                )
+                new UsernamePasswordAuthenticationToken(email, req.password())
         );
 
-        Usuario usuario = usuarioRepository.findByEmail(req.email())
-                .orElseThrow(() ->
-                        new RuntimeException("Usuario no encontrado")
-                );
+        Usuario usuario = usuarioRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuario no encontrado"));
 
         String token = jwtService.generarToken(usuario);
+        return new AuthResponse(token, usuario.getNombre(), usuario.getRol().name());
+    }
 
-        return new AuthResponse(
-                token,
-                usuario.getNombre(),
-                usuario.getRol().name()
-        );
+    private void reconciliarOVincularCliente(
+            Usuario usuarioGuardado,
+            String nombre,
+            String apellido,
+            String telefono,
+            String email
+    ) {
+        Cliente cliente = clienteRepository.findByEmailIgnoreCase(email).orElse(null);
+        if (cliente != null) {
+            if (cliente.getUsuario() != null) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "El email ya está asociado a otro cliente");
+            }
+            cliente.setUsuario(usuarioGuardado);
+            if (cliente.getNombre() == null || cliente.getNombre().isBlank()) {
+                cliente.setNombre(nombre);
+            }
+            if ((cliente.getApellido() == null || cliente.getApellido().isBlank()) && !apellido.isBlank()) {
+                cliente.setApellido(apellido);
+            }
+            if ((cliente.getTelefono() == null || cliente.getTelefono().isBlank()) && !telefono.isBlank()) {
+                cliente.setTelefono(telefono);
+            }
+            clienteRepository.save(cliente);
+            return;
+        }
+
+        Cliente nuevoCliente = new Cliente();
+        nuevoCliente.setUsuario(usuarioGuardado);
+        nuevoCliente.setNombre(nombre);
+        nuevoCliente.setApellido(apellido);
+        nuevoCliente.setTelefono(telefono);
+        nuevoCliente.setDireccion("");
+        nuevoCliente.setEmail(email);
+        nuevoCliente.setFechaAlta(LocalDate.now());
+        clienteRepository.save(nuevoCliente);
     }
 }

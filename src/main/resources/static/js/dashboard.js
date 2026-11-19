@@ -19,12 +19,11 @@ function getToken() {
   return localStorage.getItem(TOKEN_KEY);
 }
 
-const ROLES_PERMITIDOS = ['ADMIN', 'EMPLEADO', 'CAJERO'];
+const ROLES_PERMITIDOS = ['ADMIN', 'EMPLEADO'];
 
 const PERMISOS_POR_ROL = {
   ADMIN: ['pedidos', 'stock', 'clientes', 'pagos', 'reportes'],
-  EMPLEADO: ['pedidos'],
-  CAJERO: ['pedidos', 'pagos', 'clientes']
+  EMPLEADO: ['pedidos', 'clientes', 'pagos']
 };
 
 function getSesionActual() {
@@ -40,7 +39,7 @@ function limpiarSesion() {
   localStorage.removeItem(USER_KEY);
 }
 
-/* [SEG-01] Validar sesión para roles de taller (ADMIN, EMPLEADO, CAJERO).
+/* [SEG-01] Validar sesión para roles de taller (ADMIN, EMPLEADO).
    Si no hay sesión válida se redirige a la home. */
 function exigirSesionAdmin() {
   const usuario = getSesionActual();
@@ -78,7 +77,7 @@ async function apiRequest(path, options, mensajeError) {
 
   const res = await fetch(
     API_BASE + path,
-    Object.assign({}, options, { headers })
+    Object.assign({ credentials: 'same-origin' }, options, { headers })
   );
 
   if (res.status === 401) {
@@ -150,7 +149,7 @@ async function recargarTodo() {
   const rol = usuario?.rol || 'EMPLEADO';
   const tareas = [cargarPedidos()];
 
-  if (rol === 'ADMIN' || rol === 'CAJERO') {
+  if (rol === 'ADMIN' || rol === 'EMPLEADO') {
     tareas.push(cargarClientes());
     tareas.push(cargarPagos());
   }
@@ -162,10 +161,10 @@ async function recargarTodo() {
 
   if (typeof window.renderPedidos === 'function') window.renderPedidos();
   if (rol === 'ADMIN' && typeof window.renderStock === 'function') window.renderStock();
-  if ((rol === 'ADMIN' || rol === 'CAJERO') && typeof window.renderClientes === 'function') window.renderClientes();
-  if ((rol === 'ADMIN' || rol === 'CAJERO') && typeof window.renderRecentPayments === 'function') window.renderRecentPayments();
-  if ((rol === 'ADMIN' || rol === 'CAJERO') && typeof window.fillPagoClientes === 'function') window.fillPagoClientes();
-  if ((rol === 'ADMIN' || rol === 'CAJERO') && typeof window.fillPagoPedidos === 'function') {
+  if ((rol === 'ADMIN' || rol === 'EMPLEADO') && typeof window.renderClientes === 'function') window.renderClientes();
+  if ((rol === 'ADMIN' || rol === 'EMPLEADO') && typeof window.renderRecentPayments === 'function') window.renderRecentPayments();
+  if ((rol === 'ADMIN' || rol === 'EMPLEADO') && typeof window.fillPagoClientes === 'function') window.fillPagoClientes();
+  if ((rol === 'ADMIN' || rol === 'EMPLEADO') && typeof window.fillPagoPedidos === 'function') {
     window.fillPagoPedidos(document.getElementById('pagoCliente')?.value);
   }
   window.pagosData = pagosData;
@@ -246,7 +245,12 @@ function aplicarPermisosUI() {
       <span class="user-email">${escapeHtml(usuario.email || usuario.nombre || '')}</span>
       <button type="button" class="btn-logout" id="btnLogoutAdmin" title="Cerrar sesión">Salir</button>
     `;
-    document.getElementById('btnLogoutAdmin')?.addEventListener('click', () => {
+    document.getElementById('btnLogoutAdmin')?.addEventListener('click', async () => {
+      try {
+        await fetch(API_BASE + '/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+      } catch (e) {
+        /* continuar limpieza local */
+      }
       limpiarSesion();
       window.location.href = '/';
     });
@@ -261,13 +265,6 @@ function aplicarPermisosUI() {
   if (navLabelCaja) {
     const tieneCaja = vistasPermitidas.includes('pagos') || vistasPermitidas.includes('reportes');
     navLabelCaja.style.display = tieneCaja ? '' : 'none';
-  }
-
-  if (rol === 'EMPLEADO') {
-    const btnNuevoPedido = document.getElementById('openAddPedidoBtn');
-    if (btnNuevoPedido) btnNuevoPedido.style.display = 'none';
-    const btnRegPago = document.getElementById('pedidoRegistrarPago');
-    if (btnRegPago) btnRegPago.style.display = 'none';
   }
 }
 
@@ -456,7 +453,7 @@ async function init() {
 
   try {
     const tareas = [cargarPedidos()];
-    if (rol === 'ADMIN' || rol === 'CAJERO') {
+    if (rol === 'ADMIN' || rol === 'EMPLEADO') {
       tareas.push(cargarClientes());
       tareas.push(cargarPagos());
     }
@@ -471,9 +468,9 @@ async function init() {
 
   if (typeof window.renderPedidos === 'function') window.renderPedidos();
   if (rol === 'ADMIN' && typeof window.renderStock === 'function') window.renderStock();
-  if ((rol === 'ADMIN' || rol === 'CAJERO') && typeof window.renderClientes === 'function') window.renderClientes();
-  if ((rol === 'ADMIN' || rol === 'CAJERO') && typeof window.renderRecentPayments === 'function') window.renderRecentPayments();
-  if ((rol === 'ADMIN' || rol === 'CAJERO') && typeof window.fillPagoClientes === 'function') window.fillPagoClientes();
+  if ((rol === 'ADMIN' || rol === 'EMPLEADO') && typeof window.renderClientes === 'function') window.renderClientes();
+  if ((rol === 'ADMIN' || rol === 'EMPLEADO') && typeof window.renderRecentPayments === 'function') window.renderRecentPayments();
+  if ((rol === 'ADMIN' || rol === 'EMPLEADO') && typeof window.fillPagoClientes === 'function') window.fillPagoClientes();
   if (rol === 'ADMIN' && typeof window.renderReportChart === 'function') window.renderReportChart();
   if (rol === 'ADMIN' && typeof window.renderFinanzas === 'function') window.renderFinanzas();
   if (rol === 'ADMIN' && typeof window.renderRanking === 'function') window.renderRanking();
