@@ -599,4 +599,60 @@ class SecurityAccessTest {
         // ASSERT
         result.andExpect(status().isNotFound());
     }
+
+    @Test
+    @DisplayName("M07-RNF01: Anónimo recibe 401 Unauthorized en endpoints de Taller")
+    void shouldReturnUnauthorized_whenAnonymousRequestsM07TallerEndpoints() throws Exception {
+        // ARRANGE
+        var reqQueue = get("/api/pedidos/taller");
+        var reqDetail = get("/api/pedidos/taller/999999");
+        var reqEstado = post("/api/pedidos/taller/999999/estado").contentType(MediaType.APPLICATION_JSON).content("{}");
+        var reqCancelar = post("/api/pedidos/taller/999999/cancelar").contentType(MediaType.APPLICATION_JSON).content("{}");
+
+        // ACT & ASSERT
+        mockMvc.perform(reqQueue).andExpect(status().isUnauthorized());
+        mockMvc.perform(reqDetail).andExpect(status().isUnauthorized());
+        mockMvc.perform(reqEstado).andExpect(status().isUnauthorized());
+        mockMvc.perform(reqCancelar).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @WithMockUser(roles = "CLIENTE")
+    @DisplayName("M07-RNF01: Rol CLIENTE recibe 403 Forbidden en endpoints de Taller")
+    void shouldReturnForbidden_whenClienteRequestsM07TallerEndpoints() throws Exception {
+        // ARRANGE
+        var reqQueue = get("/api/pedidos/taller");
+        var reqDetail = get("/api/pedidos/taller/999999");
+        var reqEstado = post("/api/pedidos/taller/999999/estado").contentType(MediaType.APPLICATION_JSON).content("{}");
+        var reqCancelar = post("/api/pedidos/taller/999999/cancelar").contentType(MediaType.APPLICATION_JSON).content("{}");
+
+        // ACT & ASSERT
+        mockMvc.perform(reqQueue).andExpect(status().isForbidden());
+        mockMvc.perform(reqDetail).andExpect(status().isForbidden());
+        mockMvc.perform(reqEstado).andExpect(status().isForbidden());
+        mockMvc.perform(reqCancelar).andExpect(status().isForbidden());
+    }
+
+    @ParameterizedTest(name = "M07-CA06: Rol {0} accede a endpoints de Taller (cola 200, detalle/cancelar 404, estado vacío 400)")
+    @ValueSource(strings = {"EMPLEADO", "ADMIN"})
+    @DisplayName("M07-CA06: Permite a EMPLEADO y ADMIN acceder a cola, detalle, avance de estado y cancelación")
+    void shouldAllowEmpleadoAndAdminToAccessM07TallerEndpoints_whenAuthenticated(String role) throws Exception {
+        // ARRANGE
+        var reqQueue = get("/api/pedidos/taller").with(user("taller-m07@mzsublimaciones.com").roles(role));
+        var reqDetail = get("/api/pedidos/taller/999999").with(user("taller-m07@mzsublimaciones.com").roles(role));
+        var reqEstado = post("/api/pedidos/taller/999999/estado")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}")
+                .with(user("taller-m07@mzsublimaciones.com").roles(role));
+        var reqCancelar = post("/api/pedidos/taller/999999/cancelar")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}")
+                .with(user("taller-m07@mzsublimaciones.com").roles(role));
+
+        // ACT & ASSERT
+        mockMvc.perform(reqQueue).andExpect(status().isOk());
+        mockMvc.perform(reqDetail).andExpect(status().isNotFound());
+        mockMvc.perform(reqEstado).andExpect(status().isBadRequest());
+        mockMvc.perform(reqCancelar).andExpect(status().isNotFound());
+    }
 }

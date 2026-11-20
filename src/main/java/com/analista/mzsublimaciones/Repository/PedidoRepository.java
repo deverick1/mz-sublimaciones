@@ -1,5 +1,7 @@
 package com.analista.mzsublimaciones.Repository;
 
+import com.analista.mzsublimaciones.Model.CanalPedido;
+import com.analista.mzsublimaciones.Model.EstadoPedidoV3;
 import com.analista.mzsublimaciones.Model.Pedido;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -34,4 +36,19 @@ public interface PedidoRepository extends JpaRepository<Pedido, Integer> {
 
     @Query("select p from Pedido p where p.fechaInicioProduccion <= :limite and p.fotoDiseno is not null")
     List<Pedido> findByFechaInicioProduccionBeforeWithLegacyDesign(@Param("limite") LocalDateTime limite);
+
+    @Query("""
+            select p from Pedido p
+            left join fetch p.cliente
+            where p.estadoV3 is not null
+              and (:estadoV3 is null or p.estadoV3 = :estadoV3)
+              and (:requiereReposicion is null or p.requiereReposicion = :requiereReposicion)
+              and (:canal is null or p.canal = :canal)
+            order by p.requiereReposicion desc, p.fechaCreacion asc, p.id asc
+            """)
+    List<Pedido> findColaTaller(
+            @Param("estadoV3") EstadoPedidoV3 estadoV3,
+            @Param("requiereReposicion") Boolean requiereReposicion,
+            @Param("canal") CanalPedido canal
+    );
 }

@@ -16,7 +16,7 @@ Este documento registra el plan de implementación **módulo por módulo** hacia
 | 4 | `M04` | Packs Digitales (`.rar`/`.zip`/`.pdf`) & Descarga Segura Anti-IDOR | `v3-04-packs-digitales-descarga-segura` | `RF06`, `RF07`, `CU02`, `CU03` | `M01`, `M02` | ✅ Completado | `86/86 M04 (291/291 total)` | `refactor/mvp-v3` |
 | 5 | `M05` | Checkout Pro Mercado Pago, Webhooks Idempotentes & Stock "A Producir" | `v3-05-checkout-mercadopago-webhooks` | `RF05`, `RF11`, `RNF03`, `CU01` | `M01`–`M04` | ✅ Completado | `96/96 M05 (327/327 total)` | `refactor/mvp-v3` |
 | 6 | `M06` | Pedidos Presenciales (Mostrador) & Caja de Saldos | `v3-06-pedidos-presenciales-caja` | `RF08`, `RF10`, `CU04`, `CU06` | `M03`, `M05` | ✅ Completado | `101/101 M06 (361/361 total)` | `refactor/mvp-v3` |
-| 7 | `M07` | Gestión de Taller & Máquina de Estados Operativos | `v3-07-gestion-taller-maquina-estados` | `RF09`, `RF10`, `RF11`, `CU05` | `M05`, `M06` | ⬜ Pendiente | — | — |
+| 7 | `M07` | Gestión de Taller & Máquina de Estados Operativos | `v3-07-gestion-taller-maquina-estados` | `RF09`, `RF10`, `RF11`, `CU05` | `M05`, `M06` | ✅ Completado | `102/102 M07 (390/390 total)` | `refactor/mvp-v3` |
 | 8 | `M08` | Notificaciones Email `@Async`, Reportes Financieros & Dashboard | `v3-08-notificaciones-reportes-dashboard` | `RF12`, `RF11` (alertas) | `M05`–`M07` | ⬜ Pendiente | — | — |
 | 9 | `M09` | Pulido UX/UI Integral, Responsive Bootstrap 5 & Hardening Producción | `v3-09-pulido-ux-ui-hardening-produccion` | `RNF02`, End-to-End MVP | `M01`–`M08` | ⬜ Pendiente | — | — |
 
@@ -128,3 +128,6 @@ Para cada módulo `M0X`:
 | `2026-11-19` | `M06` (Fase 1 ATDD) | Generados `requirement.md`, `atdd.md` e `implementation-plan.md` en `docs/requirements/v3-06-pedidos-presenciales-caja/` (en espera de aprobación STOP GATE). | 📝 En ATDD |
 | `2026-11-19` | `M06` (Fase 2 TDD RED) | Tests AAA creados/ampliados en `src/test/` (`PedidoPresencialServiceTest`, `CajaSaldoServiceTest`, `MostradorYCajaControllerTest`, `SecurityAccessTest`) con fallo RED verificado. | 🔄 TDD RED |
 | `2026-11-19` | `M06` (Fase 3-4 GREEN/REFACTOR) | Implementados `PedidoPresencialService` (`POST /api/pedidos/presencial`), `CajaSaldoService` (`POST /api/pagos/caja/saldo`, `GET /api/pagos/caja/pedido/{id}`), DTOs `@JsonInclude(NON_NULL)` ocultando costos al `EMPLEADO` y helper DRY `PedidoAcreditacionSupport`. Suite completa `./mvnw.cmd test`: **361/361 en verde**. Creado `walkthrough.md`. | ✅ Completado |
+| `2026-11-19` | `M07` (Fase 1 ATDD) | Generados `requirement.md`, `atdd.md` e `implementation-plan.md` en `docs/requirements/v3-07-gestion-taller-maquina-estados/` (en espera de aprobación STOP GATE). | 📝 En ATDD |
+| `2026-11-19` | `M07` (Fase 2 TDD RED) | Tests AAA creados/ampliados en `src/test/` (`TallerPedidoServiceTest`, `TallerPedidoControllerTest`, `SecurityAccessTest`) con fallo RED verificado. | 🔄 TDD RED |
+| `2026-11-19` | `M07` (Fases 3-4 GREEN/REFACTOR) | Implementados DTOs, `PedidoRepository.findColaTaller`, `TallerPedidoService` y `TallerPedidoController` (`/api/pedidos/taller/**`); verificado `./mvnw.cmd test` (`102/102` M07, `390/390` total) y generado `walkthrough.md`. | ✅ Completado |
