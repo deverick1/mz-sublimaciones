@@ -3,15 +3,19 @@ package com.analista.mzsublimaciones.Model;
 import jakarta.persistence.Column;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Lob;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import jakarta.persistence.OneToMany;
-import jakarta.persistence.UniqueConstraint;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -101,6 +105,54 @@ public class Pedido {
     }
     @Column(name = "mercado_pago_order_id", unique = true, length = 100)
     private String mercadoPagoOrderId;
+
+    @Column(name = "codigo", unique = true, length = 40)
+    private String codigo;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "canal", length = 20)
+    private CanalPedido canal;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "estado_v3", length = 30)
+    private EstadoPedidoV3 estadoV3;
+
+    @Column(name = "total_decimal", precision = 12, scale = 2)
+    private BigDecimal totalDecimal;
+
+    @Column(name = "costo_total", precision = 12, scale = 2)
+    private BigDecimal costoTotal;
+
+    @Column(name = "ganancia_estimada", precision = 12, scale = 2)
+    private BigDecimal gananciaEstimada;
+
+    @Column(name = "monto_pagado", nullable = false, precision = 12, scale = 2)
+    private BigDecimal montoPagado = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+
+    @Column(name = "saldo_pendiente", precision = 12, scale = 2)
+    private BigDecimal saldoPendiente;
+
+    @Column(name = "requiere_reposicion", nullable = false)
+    private boolean requiereReposicion = false;
+
+    @Column(name = "stock_descontado", nullable = false)
+    private boolean stockDescontado = false;
+
+    @Column(name = "mp_preference_id", length = 120)
+    private String mpPreferenceId;
+
+    @Column(name = "fecha_creacion")
+    private LocalDateTime fechaCreacion;
+
+    @PrePersist
+    protected void onCreate() {
+        if (this.fechaCreacion == null) {
+            this.fechaCreacion = LocalDateTime.now();
+        }
+        if (this.montoPagado == null) {
+            this.montoPagado = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        }
+    }
 
     public double getSaldoRestante() {
         if (saldoRestante == null) {

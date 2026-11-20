@@ -107,6 +107,9 @@
   const ESTADO_COLOR = {
     pendiente: '#F4B44A',
     pendiente_pago: '#9AA6A4',
+    senado: '#1e40af',
+    pagado_disponible: '#059669',
+    confirmado: '#0D9488',
     produccion: '#F4B44A',
     terminado: '#9AA6A4',
     entregado: '#14B8C4',
@@ -116,6 +119,9 @@
   const ESTADO_LABEL = {
     pendiente: 'Pendiente',
     pendiente_pago: 'Esperando pago',
+    senado: 'Señado 50%',
+    pagado_disponible: 'Pagado / Disponible',
+    confirmado: 'Confirmado',
     produccion: 'En producción',
     terminado: 'Terminado',
     entregado: 'Entregado',
@@ -633,6 +639,9 @@
               </div>
 
               <div class="pedido-card-actions">
+                ${saldo > 0 && estado !== 'cancelado' && (estadoFinanciero === 'SENIADO' || saldo < total)
+                  ? `<button type="button" class="btn btn-pagar-saldo" data-pedido-saldo="${escapeHtml(String(p.id))}">Pagar Saldo Restante (${money(saldo)})</button>`
+                  : ''}
                 <a href="${waLink}" target="_blank" rel="noopener noreferrer" class="btn-wa-pedido">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-2px;margin-right:6px;">
                     <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2z"/>
@@ -794,28 +803,34 @@
     }
   }
 
-  if (descargasGrid) {
-    descargasGrid.addEventListener('click', async (e) => {
-      const btnSaldo = e.target.closest('.btn-pagar-saldo');
-      if (!btnSaldo) return;
-      const pedidoId = btnSaldo.dataset.pedidoSaldo;
-      btnSaldo.disabled = true;
-      try {
-        const res = await authFetch(`${API_BASE}/api/cliente/pedidos/${encodeURIComponent(pedidoId)}/saldo-preferencia`, {
-          method: 'POST'
-        });
-        const data = await res.json().catch(() => ({}));
-        if (res.ok && data.initPoint) {
-          window.location.assign(data.initPoint);
-          return;
-        }
-        alert(data.error || 'El cobro online de saldo 50% se completará desde Checkout Mercado Pago (M05) o presencialmente en caja.');
-      } catch (err) {
-        alert('No se pudo iniciar el pago de saldo restante en este momento.');
-      } finally {
-        btnSaldo.disabled = false;
+  async function manejarClickPagarSaldo(e) {
+    const btnSaldo = e.target.closest('.btn-pagar-saldo');
+    if (!btnSaldo) return;
+    const pedidoId = btnSaldo.dataset.pedidoSaldo;
+    btnSaldo.disabled = true;
+    try {
+      const res = await authFetch(`${API_BASE}/api/cliente/pedidos/${encodeURIComponent(pedidoId)}/saldo-preferencia`, {
+        method: 'POST'
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.initPoint) {
+        window.location.assign(data.initPoint);
+        return;
       }
-    });
+      alert(data.error || 'No se pudo iniciar el pago de saldo restante en Mercado Pago.');
+    } catch (err) {
+      alert('No se pudo iniciar el pago de saldo restante en este momento.');
+    } finally {
+      btnSaldo.disabled = false;
+    }
+  }
+
+  if (pedidosGrid) {
+    pedidosGrid.addEventListener('click', manejarClickPagarSaldo);
+  }
+
+  if (descargasGrid) {
+    descargasGrid.addEventListener('click', manejarClickPagarSaldo);
   }
 
   // =====================================================

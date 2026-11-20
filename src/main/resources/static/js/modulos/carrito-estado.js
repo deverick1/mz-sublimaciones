@@ -293,7 +293,10 @@
     const metodoPago = document.querySelector('input[name="orderMetodoPago"]:checked')?.value || 'mercadopago';
     const tipoCobro = document.querySelector('input[name="orderTipoCobro"]:checked')?.value || 'senia';
     const total = cartTotal();
-    const senia = Math.round(total / 2);
+    const serverQuote = window.mzCart && window.mzCart.ultimaCotizacion;
+    const senia = serverQuote && serverQuote.montoSena50 != null
+      ? Number(serverQuote.montoSena50)
+      : Math.round(total * 50) / 100;
     const money = window.money || ((n) => '$' + n);
 
     const mpOpcionesGroup = document.getElementById('mpOpcionesGroup');
@@ -347,6 +350,10 @@
       orderSubmitBtn.disabled = false;
     }
     if (orderDireccionGroup) orderDireccionGroup.hidden = true;
+    const soloDigital = cartItems.length > 0 && cartItems.every((i) => i.tipo === 'DIGITAL_PACK');
+    if (orderEntrega) {
+      orderEntrega.value = soloDigital && orderEntrega.querySelector('option[value="digital"]') ? 'digital' : 'retiro';
+    }
 
     // [WEB-02] Autocompletar datos del cliente desde la sesión activa
     const user = typeof window.getUser === 'function' ? window.getUser() : null;
@@ -412,6 +419,72 @@
     cartCheckoutBtn.addEventListener('click', openOrderForm);
   }
 
+  function extraerArchivosV3Item(unidades) {
+    const lista = Array.isArray(unidades) ? unidades : [];
+    const vistos = new Set();
+    const archivos = [];
+
+    const agregarArchivo = (cara, storageKey, nombreOriginal) => {
+      if (typeof storageKey !== 'string' || !storageKey.startsWith('private/disenos-clientes/')) {
+        return;
+      }
+      if (vistos.has(storageKey)) {
+        return;
+      }
+      vistos.add(storageKey);
+      archivos.push({
+        cara,
+        storageKey,
+        nombreOriginal: nombreOriginal || storageKey.split('/').pop() || 'diseno',
+        contentType: null,
+        tamanoBytes: null
+      });
+    };
+
+    lista.forEach((unit) => {
+      if (!unit || typeof unit !== 'object') return;
+      if (unit.archivoClaveFrente) {
+        agregarArchivo('FRENTE', unit.archivoClaveFrente, unit.archivoNombreFrente);
+      }
+      if (unit.archivoClaveEspalda) {
+        agregarArchivo('ESPALDA', unit.archivoClaveEspalda, unit.archivoNombreEspalda);
+      }
+      const claveSimple = unit.archivoClave || (unit.archivo && unit.archivo.clave) || null;
+      if (claveSimple) {
+        agregarArchivo(unit.cara || 'UNICA', claveSimple, unit.archivoNombre || (unit.archivo && unit.archivo.nombre));
+      }
+    });
+
+    return archivos;
+  }
+
+  function buildCheckoutProPayload(entrega, direccion, notas, tipoCobro) {
+    const formaEntrega = entrega === 'envio' ? 'ENVIO' : entrega === 'digital' ? 'DIGITAL' : 'RETIRO';
+    const tipoPago = tipoCobro === 'total' ? 'TOTAL_100' : 'SENA_50';
+
+    return {
+      tipoPago,
+      formaEntrega,
+      direccionEntrega: entrega === 'envio' ? direccion : null,
+      notas: notas || null,
+      items: cartItems.map((item) => {
+        const unidades = Array.isArray(item.unidades) ? item.unidades : [];
+        const notasUnit = unidades.map((u) => (u && u.notas ? u.notas.trim() : '')).filter(Boolean).join(' | ');
+        return {
+          productoId: Number(item.productId),
+          tarifaEstampadoId: item.tarifaEstampadoId != null ? Number(item.tarifaEstampadoId) : null,
+          insumoBaseId: item.insumoBaseId != null ? Number(item.insumoBaseId) : null,
+          tecnica: item.tecnica && item.tecnica !== 'NONE' ? item.tecnica : null,
+          cantidad: Number(item.cantidad),
+          talle: item.talle || null,
+          color: item.color || null,
+          notasDiseno: item.notas || notasUnit || null,
+          archivos: extraerArchivosV3Item(unidades)
+        };
+      })
+    };
+  }
+
   if (orderForm) {
     orderForm.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -437,7 +510,7 @@
         return;
       }
 
-      if (!['envio', 'retiro'].includes(entrega)) {
+      if (!['envio', 'retiro', 'digital'].includes(entrega)) {
         orderMsg.style.color = '#D6336C';
         orderMsg.textContent = 'Elegí una forma de entrega válida.';
         return;
@@ -467,9 +540,43 @@
       orderMsg.style.color = '#8E9A98';
       orderMsg.textContent = metodoPago === 'transferencia'
         ? 'Registrando tu pedido...'
-        : 'Registrando tu pedido y preparando el pago...';
+        : 'Registrando tu pedido y preparando Checkout Pro...';
 
       try {
+        if (metodoPago === 'mercadopago') {
+          const checkoutPayload = buildCheckoutProPayload(entrega, direccion, notas, tipoCobro);
+          const token = typeof window.getToken === 'function' ? window.getToken() : null;
+          const headers = {
+            'Content-Type': 'application/json',
+            Accept: 'application/json'
+          };
+          if (token) {
+            headers.Authorization = `Bearer ${token}`;
+          }
+
+          const mpRes = await fetch('/api/publico/checkout/mercadopago', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(checkoutPayload)
+          });
+
+          const mpData = await mpRes.json().catch(() => ({}));
+          if (mpRes.status === 401) {
+            throw new Error('Iniciá sesión con tu cuenta antes de finalizar el pago con Mercado Pago.');
+          }
+          if (!mpRes.ok) {
+            throw new Error(mpData?.error || mpData?.message || 'No se pudo iniciar Checkout Pro de Mercado Pago.');
+          }
+          if (typeof mpData?.initPoint !== 'string' || !/^https?:\/\/\S+$/i.test(mpData.initPoint)) {
+            throw new Error('No se recibió un enlace válido de Mercado Pago Checkout Pro.');
+          }
+
+          orderMsg.style.color = '#12A6B0';
+          orderMsg.textContent = `Pedido ${mpData.codigo || '#' + mpData.pedidoId} registrado. Redirigiendo a Mercado Pago...`;
+          window.location.assign(mpData.initPoint);
+          return;
+        }
+
         const items = cartItems.map((item) => {
           const unidadesOriginales = Array.isArray(item.unidades) ? item.unidades : [];
           const unidades = Array.from({ length: Number(item.cantidad) }, (_, index) => {

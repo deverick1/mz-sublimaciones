@@ -453,4 +453,83 @@ class SecurityAccessTest {
         // ASSERT
         result.andExpect(status().isOk());
     }
+
+    @ParameterizedTest(name = "M05-RNF01: Anónimo recibe 401 en POST {0}")
+    @ValueSource(strings = {
+            "/api/publico/checkout/mercadopago",
+            "/api/cliente/pedidos/999999/saldo-preferencia"
+    })
+    @DisplayName("M05-RNF01: Rechaza con 401 Unauthorized a anónimos en endpoints de Checkout Pro y Saldo")
+    void shouldReturnUnauthorized_whenAnonymousRequestsM05CheckoutEndpoints(String endpoint) throws Exception {
+        // ARRANGE
+        var request = post(endpoint)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}");
+
+        // ACT
+        ResultActions result = mockMvc.perform(request);
+
+        // ASSERT
+        result.andExpect(status().isUnauthorized());
+    }
+
+    @ParameterizedTest(name = "M05-RNF01: Rol EMPLEADO recibe 403 en POST {0}")
+    @ValueSource(strings = {
+            "/api/publico/checkout/mercadopago",
+            "/api/cliente/pedidos/999999/saldo-preferencia"
+    })
+    @WithMockUser(roles = "EMPLEADO")
+    @DisplayName("M05-RNF01: Bloquea con 403 Forbidden al rol EMPLEADO en Checkout Pro web y preferencia de saldo cliente")
+    void shouldReturnForbidden_whenEmpleadoRequestsM05CheckoutEndpoints(String endpoint) throws Exception {
+        // ARRANGE
+        var request = post(endpoint)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}");
+
+        // ACT
+        ResultActions result = mockMvc.perform(request);
+
+        // ASSERT
+        result.andExpect(status().isForbidden());
+    }
+
+    @ParameterizedTest(name = "M05-CA02: Rol {0} accede al endpoint Checkout Pro (devuelve 400 por payload vacío)")
+    @ValueSource(strings = {"CLIENTE", "ADMIN"})
+    @DisplayName("M05-CA02: Permite a CLIENTE y ADMIN alcanzar POST /api/publico/checkout/mercadopago")
+    void shouldAllowClienteAndAdminToReachCheckoutEndpoint_whenAuthenticated(String role) throws Exception {
+        // ARRANGE
+        var request = post("/api/publico/checkout/mercadopago")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}")
+                .with(user("cliente-m05@mzsublimaciones.com").roles(role));
+
+        // ACT
+        ResultActions result = mockMvc.perform(request);
+
+        // ASSERT
+        result.andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("M05-CA03: Autentica generación de preferencia de saldo vía Cookie HttpOnly MZ_AUTH_TOKEN")
+    void shouldAuthenticateSaldoPreferenciaViaHttpOnlyCookie_whenClienteUsesCookie() throws Exception {
+        // ARRANGE
+        String email = "cookie-client-test@mzsublimaciones.com";
+        Usuario clienteUsuario = usuarioRepository.findByEmail(email)
+                .orElseGet(() -> {
+                    Usuario u = new Usuario("Cliente Cookie", email, passwordEncoder.encode("Secret123"), Rol.CLIENTE);
+                    u.setActivo(true);
+                    return usuarioRepository.save(u);
+                });
+        String token = jwtService.generarToken(clienteUsuario);
+        Cookie cookie = new Cookie(JwtAuthFilter.AUTH_COOKIE_NAME, token);
+
+        // ACT
+        ResultActions result = mockMvc.perform(
+                post("/api/cliente/pedidos/999999/saldo-preferencia").cookie(cookie)
+        );
+
+        // ASSERT
+        result.andExpect(status().isNotFound());
+    }
 }

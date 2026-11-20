@@ -22,6 +22,12 @@ public interface PedidoRepository extends JpaRepository<Pedido, Integer> {
     @Query("select p from Pedido p where p.id = :id")
     Optional<Pedido> findByIdForUpdate(@Param("id") int id);
 
+    Optional<Pedido> findByCodigo(String codigo);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Pedido p where p.codigo = :codigo")
+    Optional<Pedido> findByCodigoForUpdate(@Param("codigo") String codigo);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Pedido p order by p.id")
     List<Pedido> findAllForUpdate();

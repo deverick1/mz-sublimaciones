@@ -3,6 +3,8 @@ package com.analista.mzsublimaciones.Model;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -15,6 +17,7 @@ import jakarta.persistence.OneToMany;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -71,6 +74,25 @@ public class PedidoItem {
 
     @Column(name = "ultima_descarga_en")
     private LocalDateTime ultimaDescargaEn;
+
+    @Column(name = "tarifa_estampado_id")
+    private Long tarifaEstampadoId;
+
+    @Column(name = "insumo_base_id")
+    private Long insumoBaseId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "tecnica_aplicada", length = 30)
+    private TecnicaEstampado tecnicaAplicada;
+
+    @Column(name = "precio_unitario_aplicado", precision = 12, scale = 2)
+    private BigDecimal precioUnitarioAplicado;
+
+    @Column(name = "costo_unitario_aplicado", precision = 12, scale = 2)
+    private BigDecimal costoUnitarioAplicado;
+
+    @Column(name = "subtotal_decimal", precision = 12, scale = 2)
+    private BigDecimal subtotalDecimal;
 
     @OneToMany(mappedBy = "pedidoItem", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<PedidoItemDiseno> disenos = new ArrayList<>();

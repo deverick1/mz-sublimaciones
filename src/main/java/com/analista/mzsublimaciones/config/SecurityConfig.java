@@ -43,6 +43,7 @@ public class SecurityConfig {
                 // el login/registro, almacenamiento público y la tienda son de acceso público
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers("/api/auth/**").permitAll()
+                .requestMatchers("/api/publico/checkout/**").hasAnyRole("CLIENTE", "ADMIN")
                 .requestMatchers("/api/publico/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/storage/public/**").permitAll()
 
