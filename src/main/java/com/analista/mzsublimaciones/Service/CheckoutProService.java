@@ -7,13 +7,10 @@ import com.analista.mzsublimaciones.Dto.CheckoutProResponse;
 import com.analista.mzsublimaciones.Dto.CotizacionCarritoInterna;
 import com.analista.mzsublimaciones.Dto.CotizacionCarritoRequest;
 import com.analista.mzsublimaciones.Dto.CotizacionItemInterno;
-import com.analista.mzsublimaciones.Dto.CotizacionItemPublicoDto;
-import com.analista.mzsublimaciones.Dto.CotizacionItemRequest;
 import com.analista.mzsublimaciones.Dto.MpPreferenciaCreada;
 import com.analista.mzsublimaciones.Dto.MpPreferenciaRequest;
 import com.analista.mzsublimaciones.Dto.SaldoPreferenciaResponse;
 import com.analista.mzsublimaciones.Model.CanalPedido;
-import com.analista.mzsublimaciones.Model.CaraDiseno;
 import com.analista.mzsublimaciones.Model.Cliente;
 import com.analista.mzsublimaciones.Model.DetallePedidoArchivo;
 import com.analista.mzsublimaciones.Model.EstadoPedidoV3;
@@ -34,11 +31,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -52,9 +47,6 @@ import java.util.UUID;
  */
 @Service
 public class CheckoutProService {
-
-    private static final String PRIVATE_DISENOS_PREFIX = "private/disenos-clientes/";
-    private static final BigDecimal ZERO = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
 
     private final PricingEngineService pricingEngineService;
     private final UsuarioRepository usuarioRepository;
@@ -86,22 +78,11 @@ public class CheckoutProService {
         Usuario usuario = resolverUsuarioAutenticado(usuarioEmail);
         Cliente cliente = obtenerOCrearCliente(usuario);
 
-        CotizacionCarritoRequest cotizacionRequest = new CotizacionCarritoRequest(
-                request.items().stream()
-                        .map(it -> new CotizacionItemRequest(
-                                it.productoId(),
-                                it.tarifaEstampadoId(),
-                                it.insumoBaseId(),
-                                it.tecnica(),
-                                it.cantidad(),
-                                it.talle(),
-                                it.color()
-                        ))
-                        .toList()
+        CotizacionCarritoInterna cotizacion = pricingEngineService.cotizarInterno(
+                new CotizacionCarritoRequest(PedidoAcreditacionSupport.toCotizacionItemRequests(request.items()))
         );
-        CotizacionCarritoInterna cotizacion = pricingEngineService.cotizarInterno(cotizacionRequest);
 
-        validarArchivosDobleCara(request.items(), cotizacion.items());
+        PedidoAcreditacionSupport.validarArchivosDobleCara(request.items(), cotizacion.items());
 
         boolean esDigitalPuro = cotizacion.items().stream()
                 .allMatch(it -> it.publico().tipoProducto() == TipoProducto.DIGITAL_PACK);
@@ -109,11 +90,11 @@ public class CheckoutProService {
                 ? EstadoPedidoV3.PENDIENTE_PAGO
                 : EstadoPedidoV3.PENDIENTE_SENA;
 
-        BigDecimal total = scale(cotizacion.total());
-        BigDecimal costoTotal = scale(cotizacion.costoTotal());
-        BigDecimal gananciaEstimada = scale(cotizacion.gananciaEstimada());
+        BigDecimal total = PedidoAcreditacionSupport.scale(cotizacion.total());
+        BigDecimal costoTotal = PedidoAcreditacionSupport.scale(cotizacion.costoTotal());
+        BigDecimal gananciaEstimada = PedidoAcreditacionSupport.scale(cotizacion.gananciaEstimada());
         BigDecimal montoACobrar = request.tipoPago() == TipoPago.SENA_50
-                ? scale(cotizacion.montoSena50())
+                ? PedidoAcreditacionSupport.scale(cotizacion.montoSena50())
                 : total;
 
         Pedido pedido = construirPedidoInicial(
@@ -133,7 +114,7 @@ public class CheckoutProService {
         for (int i = 0; i < cotizacion.items().size(); i++) {
             CotizacionItemInterno itemCot = cotizacion.items().get(i);
             CheckoutProItemRequest itemReq = request.items().get(i);
-            PedidoItem itemEntity = construirPedidoItem(pedido, itemCot, itemReq);
+            PedidoItem itemEntity = PedidoAcreditacionSupport.construirPedidoItem(pedido, itemCot, itemReq);
             pedido.getItems().add(itemEntity);
 
             if (itemReq.archivos() != null) {
@@ -149,7 +130,7 @@ public class CheckoutProService {
 
         if (!archivosPendientes.isEmpty()) {
             List<DetallePedidoArchivo> entidadesArchivos = archivosPendientes.stream()
-                    .map(ap -> toDetalleArchivoEntity(ap.item(), ap.request()))
+                    .map(ap -> PedidoAcreditacionSupport.toDetalleArchivoEntity(ap.item(), ap.request()))
                     .toList();
             archivoRepository.saveAll(entidadesArchivos);
         }
@@ -258,46 +239,11 @@ public class CheckoutProService {
             }
             if (item.archivos() != null) {
                 for (CheckoutArchivoRequest archivo : item.archivos()) {
-                    validarClaveArchivoDiseno(archivo != null ? archivo.storageKey() : null);
+                    PedidoAcreditacionSupport.validarClaveArchivoPrivado(
+                            archivo != null ? archivo.storageKey() : null,
+                            "Clave de archivo de diseño inválida para checkout"
+                    );
                 }
-            }
-        }
-    }
-
-    private void validarClaveArchivoDiseno(String storageKey) {
-        if (storageKey == null || storageKey.isBlank()) {
-            throw error(HttpStatus.BAD_REQUEST, "Clave de archivo de diseño inválida para checkout");
-        }
-        String clean = storageKey.trim();
-        if (!clean.startsWith(PRIVATE_DISENOS_PREFIX)
-                || clean.length() <= PRIVATE_DISENOS_PREFIX.length()
-                || clean.contains("..")
-                || clean.contains("\\")) {
-            throw error(HttpStatus.BAD_REQUEST, "Clave de archivo de diseño inválida para checkout");
-        }
-    }
-
-    private void validarArchivosDobleCara(
-            List<CheckoutProItemRequest> reqItems,
-            List<CotizacionItemInterno> cotizados
-    ) {
-        for (int i = 0; i < cotizados.size(); i++) {
-            CotizacionItemPublicoDto pub = cotizados.get(i).publico();
-            if (!pub.requiereDosCaras()) {
-                continue;
-            }
-            CheckoutProItemRequest reqItem = reqItems.get(i);
-            Set<CaraDiseno> caras = EnumSet.noneOf(CaraDiseno.class);
-            if (reqItem.archivos() != null) {
-                for (CheckoutArchivoRequest arch : reqItem.archivos()) {
-                    if (arch != null && arch.cara() != null) {
-                        caras.add(arch.cara());
-                    }
-                }
-            }
-            if (!caras.contains(CaraDiseno.FRENTE) || !caras.contains(CaraDiseno.ESPALDA)) {
-                throw error(HttpStatus.BAD_REQUEST,
-                        "La estampa Frente + espalda requiere archivos FRENTE y ESPALDA completos");
             }
         }
     }
@@ -324,7 +270,7 @@ public class CheckoutProService {
         pedido.setTotalDecimal(total);
         pedido.setCostoTotal(costoTotal);
         pedido.setGananciaEstimada(gananciaEstimada);
-        pedido.setMontoPagado(ZERO);
+        pedido.setMontoPagado(PedidoAcreditacionSupport.ZERO);
         pedido.setSaldoPendiente(total);
         pedido.setMonto(total.doubleValue());
         pedido.setSaldoRestante(total.doubleValue());
@@ -337,47 +283,9 @@ public class CheckoutProService {
         pedido.setNotas(request.notas() != null && !request.notas().isBlank() ? request.notas().trim() : null);
         pedido.setEmailContacto(usuario.getEmail());
         pedido.setCantidad(cotizacion.resumenPublico().cantidadTotalUnidades());
-        pedido.setDetalle(construirDetalleResumen(cotizacion));
+        pedido.setDetalle(PedidoAcreditacionSupport.construirDetalleResumen(cotizacion));
         pedido.setFechaCreacion(LocalDateTime.now());
         return pedido;
-    }
-
-    private PedidoItem construirPedidoItem(
-            Pedido pedido,
-            CotizacionItemInterno itemCot,
-            CheckoutProItemRequest itemReq
-    ) {
-        CotizacionItemPublicoDto pub = itemCot.publico();
-        PedidoItem item = new PedidoItem();
-        item.setPedido(pedido);
-        item.setProductoId(pub.productoId());
-        item.setNombreProducto(pub.nombreProducto());
-        item.setTarifaEstampadoId(pub.tarifaEstampadoId());
-        item.setInsumoBaseId(pub.insumoBaseId());
-        item.setTecnicaAplicada(pub.tecnicaAplicada());
-        item.setCantidad(pub.cantidad());
-        item.setTalle(pub.talle());
-        item.setColor(pub.color());
-        item.setNotas(itemReq.notasDiseno());
-        item.setPrecioUnitarioAplicado(scale(pub.precioUnitarioAplicado()));
-        item.setCostoUnitarioAplicado(scale(itemCot.costoUnitarioAplicado()));
-        item.setSubtotalDecimal(scale(pub.subtotal()));
-        item.setPrecioUnitario(scale(pub.precioUnitarioAplicado()).doubleValue());
-        item.setDescargaHabilitada(false);
-        return item;
-    }
-
-    private DetallePedidoArchivo toDetalleArchivoEntity(PedidoItem item, CheckoutArchivoRequest req) {
-        DetallePedidoArchivo archivo = new DetallePedidoArchivo();
-        archivo.setPedidoItem(item);
-        archivo.setCara(req.cara() != null ? req.cara() : CaraDiseno.UNICA);
-        archivo.setStorageKey(req.storageKey().trim());
-        archivo.setNombreOriginal(req.nombreOriginal() != null && !req.nombreOriginal().isBlank()
-                ? req.nombreOriginal().trim()
-                : extraerNombreDesdeClave(req.storageKey()));
-        archivo.setContentType(req.contentType());
-        archivo.setTamanoBytes(req.tamanoBytes());
-        return archivo;
     }
 
     private Usuario resolverUsuarioAutenticado(String usuarioEmail) {
@@ -432,17 +340,11 @@ public class CheckoutProService {
     }
 
     private BigDecimal resolverSaldoPendiente(Pedido pedido) {
-        if (pedido.getSaldoPendiente() != null) {
-            return scale(pedido.getSaldoPendiente().max(BigDecimal.ZERO));
-        }
-        return scale(BigDecimal.valueOf(Math.max(0.0, pedido.getSaldoRestante())));
+        return PedidoAcreditacionSupport.resolverSaldoPendiente(pedido);
     }
 
     private BigDecimal resolverMontoPagado(Pedido pedido) {
-        if (pedido.getMontoPagado() != null) {
-            return scale(pedido.getMontoPagado().max(BigDecimal.ZERO));
-        }
-        return ZERO;
+        return PedidoAcreditacionSupport.resolverMontoPagado(pedido);
     }
 
     private String resolverFormaEntregaTexto(FormaEntrega formaEntrega, boolean esDigitalPuro) {
@@ -454,18 +356,6 @@ public class CheckoutProService {
             case DIGITAL -> "digital";
             case RETIRO -> "retiro";
         };
-    }
-
-    private String construirDetalleResumen(CotizacionCarritoInterna cotizacion) {
-        List<CotizacionItemInterno> items = cotizacion.items();
-        if (items.isEmpty()) {
-            return "Pedido web";
-        }
-        String primero = items.get(0).publico().nombreProducto();
-        if (items.size() == 1) {
-            return primero + " x" + items.get(0).publico().cantidad();
-        }
-        return primero + " (+" + (items.size() - 1) + " ítem/s)";
     }
 
     private String construirTituloPreferencia(Pedido pedido, TipoPago tipoPago) {
@@ -484,15 +374,6 @@ public class CheckoutProService {
     private String generarCodigoPedido() {
         String sufijo = UUID.randomUUID().toString().replace("-", "").substring(0, 8).toUpperCase(Locale.ROOT);
         return "MZ-" + LocalDate.now().getYear() + "-" + sufijo;
-    }
-
-    private String extraerNombreDesdeClave(String storageKey) {
-        int slash = storageKey.lastIndexOf('/');
-        return slash >= 0 && slash + 1 < storageKey.length() ? storageKey.substring(slash + 1) : "diseno";
-    }
-
-    private BigDecimal scale(BigDecimal value) {
-        return value == null ? ZERO : value.setScale(2, RoundingMode.HALF_UP);
     }
 
     private ResponseStatusException error(HttpStatus status, String message) {

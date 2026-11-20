@@ -532,4 +532,71 @@ class SecurityAccessTest {
         // ASSERT
         result.andExpect(status().isNotFound());
     }
+
+    @Test
+    @DisplayName("M06-RNF01: Anónimo recibe 401 Unauthorized en Mostrador y Caja M06")
+    void shouldReturnUnauthorized_whenAnonymousRequestsM06Endpoints() throws Exception {
+        // ARRANGE
+        var reqPresencial = post("/api/pedidos/presencial").contentType(MediaType.APPLICATION_JSON).content("{}");
+        var reqSaldo = post("/api/pagos/caja/saldo").contentType(MediaType.APPLICATION_JSON).content("{}");
+        var reqResumen = get("/api/pagos/caja/pedido/999999");
+
+        // ACT & ASSERT
+        mockMvc.perform(reqPresencial).andExpect(status().isUnauthorized());
+        mockMvc.perform(reqSaldo).andExpect(status().isUnauthorized());
+        mockMvc.perform(reqResumen).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @WithMockUser(roles = "CLIENTE")
+    @DisplayName("M06-RNF01: Rol CLIENTE recibe 403 Forbidden en Mostrador y Caja M06")
+    void shouldReturnForbidden_whenClienteRequestsM06Endpoints() throws Exception {
+        // ARRANGE
+        var reqPresencial = post("/api/pedidos/presencial").contentType(MediaType.APPLICATION_JSON).content("{}");
+        var reqSaldo = post("/api/pagos/caja/saldo").contentType(MediaType.APPLICATION_JSON).content("{}");
+        var reqResumen = get("/api/pagos/caja/pedido/999999");
+
+        // ACT & ASSERT
+        mockMvc.perform(reqPresencial).andExpect(status().isForbidden());
+        mockMvc.perform(reqSaldo).andExpect(status().isForbidden());
+        mockMvc.perform(reqResumen).andExpect(status().isForbidden());
+    }
+
+    @ParameterizedTest(name = "M06-CA01/CA05: Rol {0} accede a POST mostrador y caja (400 por payload vacío)")
+    @ValueSource(strings = {"EMPLEADO", "ADMIN"})
+    @DisplayName("M06-CA01/CA05: Permite a EMPLEADO y ADMIN alcanzar POST /api/pedidos/presencial y /api/pagos/caja/saldo")
+    void shouldAllowEmpleadoAndAdminToReachM06PostEndpoints_whenAuthenticated(String role) throws Exception {
+        // ARRANGE
+        var reqPresencial = post("/api/pedidos/presencial")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}")
+                .with(user("operador-m06@mzsublimaciones.com").roles(role));
+        var reqSaldo = post("/api/pagos/caja/saldo")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}")
+                .with(user("operador-m06@mzsublimaciones.com").roles(role));
+
+        // ACT
+        ResultActions resPresencial = mockMvc.perform(reqPresencial);
+        ResultActions resSaldo = mockMvc.perform(reqSaldo);
+
+        // ASSERT
+        resPresencial.andExpect(status().isBadRequest());
+        resSaldo.andExpect(status().isBadRequest());
+    }
+
+    @ParameterizedTest(name = "M06-CA07: Rol {0} accede a GET /api/pagos/caja/pedido/999999 (404 si no existe)")
+    @ValueSource(strings = {"EMPLEADO", "ADMIN"})
+    @DisplayName("M06-CA07: Permite a EMPLEADO y ADMIN consultar resumen de caja")
+    void shouldAllowEmpleadoAndAdminToQueryCajaSummary_whenAuthenticated(String role) throws Exception {
+        // ARRANGE
+        var reqResumen = get("/api/pagos/caja/pedido/999999")
+                .with(user("operador-m06@mzsublimaciones.com").roles(role));
+
+        // ACT
+        ResultActions result = mockMvc.perform(reqResumen);
+
+        // ASSERT
+        result.andExpect(status().isNotFound());
+    }
 }
