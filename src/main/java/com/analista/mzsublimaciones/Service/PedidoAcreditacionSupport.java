@@ -6,7 +6,10 @@ import com.analista.mzsublimaciones.Dto.CotizacionCarritoInterna;
 import com.analista.mzsublimaciones.Dto.CotizacionItemInterno;
 import com.analista.mzsublimaciones.Dto.CotizacionItemPublicoDto;
 import com.analista.mzsublimaciones.Dto.CotizacionItemRequest;
+import com.analista.mzsublimaciones.Dto.PedidoNotificacionEvent;
+import com.analista.mzsublimaciones.Model.CanalPedido;
 import com.analista.mzsublimaciones.Model.CaraDiseno;
+import com.analista.mzsublimaciones.Model.Cliente;
 import com.analista.mzsublimaciones.Model.DetallePedidoArchivo;
 import com.analista.mzsublimaciones.Model.EstadoPedidoV3;
 import com.analista.mzsublimaciones.Model.InsumoBase;
@@ -15,11 +18,13 @@ import com.analista.mzsublimaciones.Model.Pedido;
 import com.analista.mzsublimaciones.Model.PedidoItem;
 import com.analista.mzsublimaciones.Model.Producto;
 import com.analista.mzsublimaciones.Model.TipoMovimientoStock;
+import com.analista.mzsublimaciones.Model.TipoNotificacionEmail;
 import com.analista.mzsublimaciones.Model.TipoProducto;
 import com.analista.mzsublimaciones.Model.Usuario;
 import com.analista.mzsublimaciones.Repository.InsumoBaseRepository;
 import com.analista.mzsublimaciones.Repository.MovimientoStockRepository;
 import com.analista.mzsublimaciones.Repository.ProductoRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -327,6 +332,30 @@ final class PedidoAcreditacionSupport {
             return "pendiente";
         }
         return estadoV3.name().toLowerCase(Locale.ROOT);
+    }
+
+    static void publicarNotificacionSiAplica(
+            ApplicationEventPublisher publisher,
+            Pedido pedido,
+            TipoNotificacionEmail tipo
+    ) {
+        if (publisher != null && pedido != null && tipo != null) {
+            publisher.publishEvent(new PedidoNotificacionEvent(pedido.getId(), tipo));
+        }
+    }
+
+    static String resolverClienteNombre(Pedido pedido) {
+        Cliente cliente = pedido.getCliente();
+        if (cliente == null) {
+            return pedido.getCanal() == CanalPedido.PRESENCIAL ? "Mostrador" : "Cliente";
+        }
+        String nombre = cliente.getNombre() != null ? cliente.getNombre().trim() : "";
+        String apellido = cliente.getApellido() != null ? cliente.getApellido().trim() : "";
+        String completo = (nombre + " " + apellido).trim();
+        if (!completo.isBlank()) {
+            return completo;
+        }
+        return pedido.getCanal() == CanalPedido.PRESENCIAL ? "Mostrador" : "Cliente";
     }
 
     record ClasificacionItems(

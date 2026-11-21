@@ -18,6 +18,7 @@ import com.analista.mzsublimaciones.Model.Pago;
 import com.analista.mzsublimaciones.Model.Pedido;
 import com.analista.mzsublimaciones.Model.PedidoItem;
 import com.analista.mzsublimaciones.Model.Rol;
+import com.analista.mzsublimaciones.Model.TipoNotificacionEmail;
 import com.analista.mzsublimaciones.Model.TipoPago;
 import com.analista.mzsublimaciones.Model.Usuario;
 import com.analista.mzsublimaciones.Repository.ClienteRepository;
@@ -28,6 +29,8 @@ import com.analista.mzsublimaciones.Repository.PagoRepository;
 import com.analista.mzsublimaciones.Repository.PedidoRepository;
 import com.analista.mzsublimaciones.Repository.ProductoRepository;
 import com.analista.mzsublimaciones.Repository.UsuarioRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -60,6 +63,7 @@ public class PedidoPresencialService {
     private final ProductoRepository productoRepository;
     private final InsumoBaseRepository insumoBaseRepository;
     private final MovimientoStockRepository movimientoStockRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public PedidoPresencialService(
             PricingEngineService pricingEngineService,
@@ -72,6 +76,33 @@ public class PedidoPresencialService {
             InsumoBaseRepository insumoBaseRepository,
             MovimientoStockRepository movimientoStockRepository
     ) {
+        this(
+                pricingEngineService,
+                usuarioRepository,
+                clienteRepository,
+                pedidoRepository,
+                archivoRepository,
+                pagoRepository,
+                productoRepository,
+                insumoBaseRepository,
+                movimientoStockRepository,
+                null
+        );
+    }
+
+    @Autowired
+    public PedidoPresencialService(
+            PricingEngineService pricingEngineService,
+            UsuarioRepository usuarioRepository,
+            ClienteRepository clienteRepository,
+            PedidoRepository pedidoRepository,
+            DetallePedidoArchivoRepository archivoRepository,
+            PagoRepository pagoRepository,
+            ProductoRepository productoRepository,
+            InsumoBaseRepository insumoBaseRepository,
+            MovimientoStockRepository movimientoStockRepository,
+            ApplicationEventPublisher eventPublisher
+    ) {
         this.pricingEngineService = pricingEngineService;
         this.usuarioRepository = usuarioRepository;
         this.clienteRepository = clienteRepository;
@@ -81,6 +112,7 @@ public class PedidoPresencialService {
         this.productoRepository = productoRepository;
         this.insumoBaseRepository = insumoBaseRepository;
         this.movimientoStockRepository = movimientoStockRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -165,6 +197,11 @@ public class PedidoPresencialService {
         );
 
         pedidoGuardado = pedidoRepository.save(pedidoGuardado);
+        PedidoAcreditacionSupport.publicarNotificacionSiAplica(
+                eventPublisher,
+                pedidoGuardado,
+                TipoNotificacionEmail.PAGO_CONFIRMADO
+        );
         return mapearRespuestaPorRol(pedidoGuardado, operador);
     }
 

@@ -655,4 +655,61 @@ class SecurityAccessTest {
         mockMvc.perform(reqEstado).andExpect(status().isBadRequest());
         mockMvc.perform(reqCancelar).andExpect(status().isNotFound());
     }
+
+    @Test
+    @DisplayName("M08-RNF01: Anónimo recibe 401 Unauthorized en reportes M08 y bandeja admin de notificaciones")
+    void shouldReturnUnauthorized_whenAnonymousRequestsM08Endpoints() throws Exception {
+        // ARRANGE
+        var reqDashboard = get("/api/reportes/dashboard");
+        var reqGanancias = get("/api/reportes/ganancias");
+        var reqAlertas = get("/api/reportes/alertas");
+        var reqNotifs = get("/api/admin/notificaciones-email");
+        var reqRetry = post("/api/admin/notificaciones-email/999999/reintentar");
+
+        // ACT & ASSERT
+        mockMvc.perform(reqDashboard).andExpect(status().isUnauthorized());
+        mockMvc.perform(reqGanancias).andExpect(status().isUnauthorized());
+        mockMvc.perform(reqAlertas).andExpect(status().isUnauthorized());
+        mockMvc.perform(reqNotifs).andExpect(status().isUnauthorized());
+        mockMvc.perform(reqRetry).andExpect(status().isUnauthorized());
+    }
+
+    @ParameterizedTest(name = "M08-RNF01: Rol {0} recibe 403 Forbidden en reportes M08 y bandeja admin de notificaciones")
+    @ValueSource(strings = {"EMPLEADO", "CLIENTE"})
+    @DisplayName("M08-RNF01: Bloquea a EMPLEADO y CLIENTE en /api/reportes/** y /api/admin/notificaciones-email/**")
+    void shouldReturnForbidden_whenNonAdminRequestsM08Endpoints(String role) throws Exception {
+        // ARRANGE
+        var reqDashboard = get("/api/reportes/dashboard").with(user("no-admin-m08@mzsublimaciones.com").roles(role));
+        var reqGanancias = get("/api/reportes/ganancias").with(user("no-admin-m08@mzsublimaciones.com").roles(role));
+        var reqAlertas = get("/api/reportes/alertas").with(user("no-admin-m08@mzsublimaciones.com").roles(role));
+        var reqNotifs = get("/api/admin/notificaciones-email").with(user("no-admin-m08@mzsublimaciones.com").roles(role));
+        var reqRetry = post("/api/admin/notificaciones-email/999999/reintentar")
+                .with(user("no-admin-m08@mzsublimaciones.com").roles(role));
+
+        // ACT & ASSERT
+        mockMvc.perform(reqDashboard).andExpect(status().isForbidden());
+        mockMvc.perform(reqGanancias).andExpect(status().isForbidden());
+        mockMvc.perform(reqAlertas).andExpect(status().isForbidden());
+        mockMvc.perform(reqNotifs).andExpect(status().isForbidden());
+        mockMvc.perform(reqRetry).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(username = "admin-m08@mzsublimaciones.com", roles = "ADMIN")
+    @DisplayName("M08-CA06: ADMIN accede a dashboard, ganancias, alertas y bandeja de notificaciones email")
+    void shouldAllowAdminToAccessM08Endpoints_whenAuthenticatedAsAdmin() throws Exception {
+        // ARRANGE
+        var reqDashboard = get("/api/reportes/dashboard");
+        var reqGanancias = get("/api/reportes/ganancias");
+        var reqAlertas = get("/api/reportes/alertas");
+        var reqNotifs = get("/api/admin/notificaciones-email");
+        var reqRetry = post("/api/admin/notificaciones-email/999999/reintentar");
+
+        // ACT & ASSERT
+        mockMvc.perform(reqDashboard).andExpect(status().isOk());
+        mockMvc.perform(reqGanancias).andExpect(status().isOk());
+        mockMvc.perform(reqAlertas).andExpect(status().isOk());
+        mockMvc.perform(reqNotifs).andExpect(status().isOk());
+        mockMvc.perform(reqRetry).andExpect(status().isNotFound());
+    }
 }

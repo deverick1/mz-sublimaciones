@@ -8,6 +8,7 @@ import com.analista.mzsublimaciones.Model.EstadoPedidoV3;
 import com.analista.mzsublimaciones.Model.Pago;
 import com.analista.mzsublimaciones.Model.Pedido;
 import com.analista.mzsublimaciones.Model.Rol;
+import com.analista.mzsublimaciones.Model.TipoNotificacionEmail;
 import com.analista.mzsublimaciones.Model.TipoPago;
 import com.analista.mzsublimaciones.Model.Usuario;
 import com.analista.mzsublimaciones.Repository.InsumoBaseRepository;
@@ -16,6 +17,8 @@ import com.analista.mzsublimaciones.Repository.PagoRepository;
 import com.analista.mzsublimaciones.Repository.PedidoRepository;
 import com.analista.mzsublimaciones.Repository.ProductoRepository;
 import com.analista.mzsublimaciones.Repository.UsuarioRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,6 +47,7 @@ public class CajaSaldoService {
     private final InsumoBaseRepository insumoBaseRepository;
     private final MovimientoStockRepository movimientoStockRepository;
     private final UsuarioRepository usuarioRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public CajaSaldoService(
             PedidoRepository pedidoRepository,
@@ -53,12 +57,34 @@ public class CajaSaldoService {
             MovimientoStockRepository movimientoStockRepository,
             UsuarioRepository usuarioRepository
     ) {
+        this(
+                pedidoRepository,
+                pagoRepository,
+                productoRepository,
+                insumoBaseRepository,
+                movimientoStockRepository,
+                usuarioRepository,
+                null
+        );
+    }
+
+    @Autowired
+    public CajaSaldoService(
+            PedidoRepository pedidoRepository,
+            PagoRepository pagoRepository,
+            ProductoRepository productoRepository,
+            InsumoBaseRepository insumoBaseRepository,
+            MovimientoStockRepository movimientoStockRepository,
+            UsuarioRepository usuarioRepository,
+            ApplicationEventPublisher eventPublisher
+    ) {
         this.pedidoRepository = pedidoRepository;
         this.pagoRepository = pagoRepository;
         this.productoRepository = productoRepository;
         this.insumoBaseRepository = insumoBaseRepository;
         this.movimientoStockRepository = movimientoStockRepository;
         this.usuarioRepository = usuarioRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -139,6 +165,11 @@ public class CajaSaldoService {
                 "Venta Caja"
         );
         pedidoRepository.save(pedido);
+        PedidoAcreditacionSupport.publicarNotificacionSiAplica(
+                eventPublisher,
+                pedido,
+                TipoNotificacionEmail.PAGO_CONFIRMADO
+        );
 
         return new CobroSaldoResponse(
                 pagoGuardado.getId(),

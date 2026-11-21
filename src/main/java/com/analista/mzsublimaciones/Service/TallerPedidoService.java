@@ -16,12 +16,15 @@ import com.analista.mzsublimaciones.Model.Pedido;
 import com.analista.mzsublimaciones.Model.PedidoItem;
 import com.analista.mzsublimaciones.Model.Rol;
 import com.analista.mzsublimaciones.Model.TipoMovimientoStock;
+import com.analista.mzsublimaciones.Model.TipoNotificacionEmail;
 import com.analista.mzsublimaciones.Model.Usuario;
 import com.analista.mzsublimaciones.Repository.DetallePedidoArchivoRepository;
 import com.analista.mzsublimaciones.Repository.InsumoBaseRepository;
 import com.analista.mzsublimaciones.Repository.MovimientoStockRepository;
 import com.analista.mzsublimaciones.Repository.PedidoRepository;
 import com.analista.mzsublimaciones.Repository.UsuarioRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -52,6 +55,7 @@ public class TallerPedidoService {
     private final InsumoBaseRepository insumoBaseRepository;
     private final MovimientoStockRepository movimientoStockRepository;
     private final UsuarioRepository usuarioRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public TallerPedidoService(
             PedidoRepository pedidoRepository,
@@ -60,11 +64,31 @@ public class TallerPedidoService {
             MovimientoStockRepository movimientoStockRepository,
             UsuarioRepository usuarioRepository
     ) {
+        this(
+                pedidoRepository,
+                archivoRepository,
+                insumoBaseRepository,
+                movimientoStockRepository,
+                usuarioRepository,
+                null
+        );
+    }
+
+    @Autowired
+    public TallerPedidoService(
+            PedidoRepository pedidoRepository,
+            DetallePedidoArchivoRepository archivoRepository,
+            InsumoBaseRepository insumoBaseRepository,
+            MovimientoStockRepository movimientoStockRepository,
+            UsuarioRepository usuarioRepository,
+            ApplicationEventPublisher eventPublisher
+    ) {
         this.pedidoRepository = pedidoRepository;
         this.archivoRepository = archivoRepository;
         this.insumoBaseRepository = insumoBaseRepository;
         this.movimientoStockRepository = movimientoStockRepository;
         this.usuarioRepository = usuarioRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional(readOnly = true)
@@ -97,6 +121,13 @@ public class TallerPedidoService {
         Pedido pedido = contexto.pedido();
         transicionarEstado(pedido, request.nuevoEstado());
         Pedido guardado = pedidoRepository.save(pedido);
+        if (guardado.getEstadoV3() == EstadoPedidoV3.TERMINADO) {
+            PedidoAcreditacionSupport.publicarNotificacionSiAplica(
+                    eventPublisher,
+                    guardado,
+                    TipoNotificacionEmail.PEDIDO_TERMINADO
+            );
+        }
         return mapearDetalle(guardado, contexto.operador());
     }
 
@@ -361,17 +392,7 @@ public class TallerPedidoService {
     }
 
     private String resolverClienteNombre(Pedido pedido) {
-        Cliente cliente = pedido.getCliente();
-        if (cliente == null) {
-            return pedido.getCanal() == CanalPedido.PRESENCIAL ? "Mostrador" : "Cliente";
-        }
-        String nombre = cliente.getNombre() != null ? cliente.getNombre().trim() : "";
-        String apellido = cliente.getApellido() != null ? cliente.getApellido().trim() : "";
-        String completo = (nombre + " " + apellido).trim();
-        if (!completo.isBlank()) {
-            return completo;
-        }
-        return pedido.getCanal() == CanalPedido.PRESENCIAL ? "Mostrador" : "Cliente";
+        return PedidoAcreditacionSupport.resolverClienteNombre(pedido);
     }
 
     private ResponseStatusException error(HttpStatus status, String message) {

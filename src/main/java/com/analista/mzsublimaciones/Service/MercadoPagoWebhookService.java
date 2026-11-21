@@ -4,12 +4,15 @@ import com.analista.mzsublimaciones.Dto.MpPagoDetalle;
 import com.analista.mzsublimaciones.Model.MetodoPago;
 import com.analista.mzsublimaciones.Model.Pago;
 import com.analista.mzsublimaciones.Model.Pedido;
+import com.analista.mzsublimaciones.Model.TipoNotificacionEmail;
 import com.analista.mzsublimaciones.Model.TipoPago;
 import com.analista.mzsublimaciones.Repository.InsumoBaseRepository;
 import com.analista.mzsublimaciones.Repository.MovimientoStockRepository;
 import com.analista.mzsublimaciones.Repository.PagoRepository;
 import com.analista.mzsublimaciones.Repository.PedidoRepository;
 import com.analista.mzsublimaciones.Repository.ProductoRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -33,6 +36,7 @@ public class MercadoPagoWebhookService {
     private final ProductoRepository productoRepository;
     private final InsumoBaseRepository insumoBaseRepository;
     private final MovimientoStockRepository movimientoStockRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public MercadoPagoWebhookService(
             PedidoRepository pedidoRepository,
@@ -41,11 +45,31 @@ public class MercadoPagoWebhookService {
             InsumoBaseRepository insumoBaseRepository,
             MovimientoStockRepository movimientoStockRepository
     ) {
+        this(
+                pedidoRepository,
+                pagoRepository,
+                productoRepository,
+                insumoBaseRepository,
+                movimientoStockRepository,
+                null
+        );
+    }
+
+    @Autowired
+    public MercadoPagoWebhookService(
+            PedidoRepository pedidoRepository,
+            PagoRepository pagoRepository,
+            ProductoRepository productoRepository,
+            InsumoBaseRepository insumoBaseRepository,
+            MovimientoStockRepository movimientoStockRepository,
+            ApplicationEventPublisher eventPublisher
+    ) {
         this.pedidoRepository = pedidoRepository;
         this.pagoRepository = pagoRepository;
         this.productoRepository = productoRepository;
         this.insumoBaseRepository = insumoBaseRepository;
         this.movimientoStockRepository = movimientoStockRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -92,6 +116,11 @@ public class MercadoPagoWebhookService {
         );
 
         pedidoRepository.save(pedido);
+        PedidoAcreditacionSupport.publicarNotificacionSiAplica(
+                eventPublisher,
+                pedido,
+                TipoNotificacionEmail.PAGO_CONFIRMADO
+        );
     }
 
     private Pedido resolverPedidoBloqueado(MpPagoDetalle pagoDetalle) {
