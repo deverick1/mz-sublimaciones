@@ -14,24 +14,32 @@
 
 <body>
 
+<a href="#adminMainContent" class="visually-hidden skip-link">Saltar al contenido principal</a>
+
 <div class="app">
 
   <!-- ============ BARRA LATERAL ============ -->
   <aside th:replace="~{admin/componentesAdmin/barra-lateral :: barraLateral}"></aside>
+  <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
 
   <!-- ============ ÁREA PRINCIPAL ============ -->
   <div class="main-area">
 
     <!-- ===== TOPBAR ===== -->
     <header class="topbar">
-      <div>
-        <h2 id="topbarTitle">Pedidos</h2>
-        <div class="desc" id="topbarDesc">Todos los pedidos del taller, con búsqueda y filtro por estado.</div>
+      <div class="topbar-main">
+        <button type="button" class="topbar-menu-btn" id="adminSidebarToggle" aria-controls="adminSidebar" aria-expanded="false" aria-label="Abrir menú de navegación">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div>
+          <h2 id="topbarTitle">Pedidos</h2>
+          <div class="desc" id="topbarDesc">Todos los pedidos del taller, con búsqueda y filtro por estado.</div>
+        </div>
       </div>
       <div class="topbar-user" id="topbarUserRole"></div>
     </header>
 
-    <main class="content">
+    <main class="content" id="adminMainContent" tabindex="-1">
       <section th:replace="~{admin/secciones/pedidos :: seccionPedidos}"></section>
       <section th:replace="~{admin/secciones/stock :: seccionStock}"></section>
       <section th:replace="~{admin/secciones/clientes :: seccionClientes}"></section>

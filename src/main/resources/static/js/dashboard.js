@@ -224,11 +224,69 @@ document.querySelectorAll('.nav-item[data-view]').forEach(item => {
     const descEl = document.getElementById('topbarDesc');
     if (titleEl) titleEl.textContent = titles[view][0];
     if (descEl) descEl.textContent = titles[view][1];
+    cerrarSidebarMovil();
     if (view === 'reportes' && typeof window.renderReportes === 'function') {
       window.renderReportes();
     }
   });
 });
+
+function setSidebarMovilAbierta(abierta) {
+  const sidebar = document.getElementById('adminSidebar');
+  const toggleBtn = document.getElementById('adminSidebarToggle');
+  const backdrop = document.getElementById('sidebarBackdrop');
+  if (!sidebar) return;
+
+  sidebar.classList.toggle('open', Boolean(abierta));
+  if (toggleBtn) {
+    toggleBtn.setAttribute('aria-expanded', abierta ? 'true' : 'false');
+  }
+  if (backdrop) {
+    backdrop.hidden = !abierta;
+  }
+  if (abierta) {
+    document.getElementById('adminSidebarClose')?.focus();
+  }
+}
+
+function cerrarSidebarMovil() {
+  const sidebar = document.getElementById('adminSidebar');
+  if (sidebar && sidebar.classList.contains('open')) {
+    setSidebarMovilAbierta(false);
+  }
+}
+
+function inicializarDrawerAdmin() {
+  const toggleBtn = document.getElementById('adminSidebarToggle');
+  const closeBtn = document.getElementById('adminSidebarClose');
+  const backdrop = document.getElementById('sidebarBackdrop');
+
+  toggleBtn?.addEventListener('click', () => {
+    const sidebar = document.getElementById('adminSidebar');
+    const abierta = Boolean(sidebar && !sidebar.classList.contains('open'));
+    setSidebarMovilAbierta(abierta);
+  });
+
+  closeBtn?.addEventListener('click', () => {
+    setSidebarMovilAbierta(false);
+    toggleBtn?.focus();
+  });
+
+  backdrop?.addEventListener('click', () => {
+    setSidebarMovilAbierta(false);
+    toggleBtn?.focus();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      const sidebar = document.getElementById('adminSidebar');
+      if (sidebar && sidebar.classList.contains('open')) {
+        setSidebarMovilAbierta(false);
+        toggleBtn?.focus();
+      }
+    }
+  });
+}
 
 /* [SEG-01] Adaptar elementos de la interfaz según el rol del usuario */
 function aplicarPermisosUI() {
@@ -428,6 +486,7 @@ window.wireFotoPreview = wireFotoPreview;
    INICIALIZACIÓN SEGURA
    ============================================================ */
 async function init() {
+  inicializarDrawerAdmin();
   if (!exigirSesionAdmin()) return;
 
   aplicarPermisosUI();

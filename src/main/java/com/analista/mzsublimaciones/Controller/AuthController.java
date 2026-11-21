@@ -49,6 +49,7 @@ public class AuthController {
         ResponseCookie expiredCookie = buildAuthCookie("", 0L);
         return ResponseEntity.noContent()
                 .header(HttpHeaders.SET_COOKIE, expiredCookie.toString())
+                .header("Clear-Site-Data", "\"cookies\", \"storage\", \"cache\"")
                 .build();
     }
 

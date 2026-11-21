@@ -2,8 +2,72 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <body>
 
-  <!-- ============ VISTA: REPORTES [FIN-02] ============ -->
+  <!-- ============ VISTA: REPORTES [FIN-02 / M08 / M09] ============ -->
   <section th:fragment="seccionReportes" class="view" id="view-reportes" aria-label="Reportes y estadísticas financieras">
+
+    <div class="rep-filter-bar chart-card">
+      <div class="rep-filter-head">
+        <div>
+          <h3 class="chart-title">Dashboard Ejecutivo &amp; Rentabilidad Real (v3.1)</h3>
+          <div class="hint chart-hint">Cálculo contable en BigDecimal desde snapshots de insumos, alertas operativas y bandeja de emails.</div>
+        </div>
+        <div class="rep-filter-controls">
+          <div class="rep-date-field">
+            <label for="repDesde">Desde</label>
+            <input type="date" id="repDesde">
+          </div>
+          <div class="rep-date-field">
+            <label for="repHasta">Hasta</label>
+            <input type="date" id="repHasta">
+          </div>
+          <button type="button" class="btn secondary" id="repFiltrarBtn">Aplicar rango</button>
+          <button type="button" class="btn btn-ghost" id="repLimpiarFiltroBtn">Limpiar</button>
+        </div>
+      </div>
+      <div class="form-error-msg" id="repFilterError" role="alert"></div>
+    </div>
+
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <div class="l">Ganancia neta real</div>
+        <div class="v" id="repGananciaNeta">$0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="l">Costo de insumos</div>
+        <div class="v" id="repCostoInsumos">$0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="l">Margen neto</div>
+        <div class="v" id="repMargen">0%</div>
+      </div>
+      <div class="kpi-card">
+        <div class="l">Pedidos activos</div>
+        <div class="v" id="repPedidosActivos">0</div>
+      </div>
+    </div>
+
+    <div class="finance-grid">
+      <div class="chart-card">
+        <h3 class="chart-title">Rentabilidad por técnica</h3>
+        <div class="rank-list" id="repTecnicasList"></div>
+      </div>
+      <div class="chart-card">
+        <h3 class="chart-title">Rentabilidad por canal</h3>
+        <div class="rank-list" id="repCanalesList"></div>
+      </div>
+    </div>
+
+    <div class="finance-grid">
+      <div class="chart-card">
+        <h3 class="chart-title">Centro unificado de alertas de stock</h3>
+        <div class="rank-list" id="repAlertasStock"></div>
+      </div>
+      <div class="chart-card">
+        <h3 class="chart-title">Bandeja de notificaciones email</h3>
+        <div class="rank-list" id="repNotificacionesList"></div>
+      </div>
+    </div>
+
     <div class="kpi-row">
       <div class="kpi-card">
         <div class="l">Ingresos cobrados</div>

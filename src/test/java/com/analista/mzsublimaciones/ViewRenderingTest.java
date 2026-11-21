@@ -3,6 +3,7 @@ package com.analista.mzsublimaciones;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -10,12 +11,18 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.stream.Stream;
 
+import static org.hamcrest.Matchers.allOf;
+import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -51,17 +58,35 @@ class ViewRenderingTest {
         result.andExpect(status().isOk());
     }
 
-    @ParameterizedTest(name = "CA-05: Módulo JS {0} posee sintaxis JavaScript válida")
+    @ParameterizedTest(name = "M09-CA05: Vista {0} declara lang=\"es\" y viewport responsive")
     @ValueSource(strings = {
-            "src/main/resources/static/js/core/utilidades.js",
-            "src/main/resources/static/js/modulos/carrito-estado.js",
-            "src/main/resources/static/js/modulos/detalle-producto.js",
-            "src/main/resources/static/js/modulos/catalogo.js",
-            "src/main/resources/static/js/carrito.js",
-            "src/main/resources/static/js/editor-diseno.js",
-            "src/main/resources/static/js/perfil.js"
+            "/",
+            "/catalogo-personalizado",
+            "/catalogo-general",
+            "/carrito",
+            "/editor",
+            "/perfil",
+            "/admin"
     })
-    @DisplayName("Regresión JS: Valida que los módulos JavaScript de tienda no tengan errores de sintaxis")
+    @DisplayName("M09-CA05: Todas las rutas Thymeleaf incluyen lang=\"es\" y meta viewport")
+    void shouldIncludeLangEsAndResponsiveViewport_whenRenderingPages(String route) throws Exception {
+        // ARRANGE
+        var request = get(route);
+
+        // ACT
+        ResultActions result = mockMvc.perform(request);
+
+        // ASSERT
+        result.andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("lang=\"es\""),
+                        containsString("name=\"viewport\"")
+                )));
+    }
+
+    @ParameterizedTest(name = "CA-05/M09: Módulo JS {0} posee sintaxis JavaScript válida")
+    @MethodSource("allStaticJavaScriptFiles")
+    @DisplayName("Regresión JS Integral: Valida sintaxis de todos los módulos JS de tienda y panel")
     void shouldPassJavaScriptSyntaxCheck_whenStaticModuleIsValidated(String scriptRelativePath) throws Exception {
         // ARRANGE
         Path scriptPath = Path.of(scriptRelativePath);
@@ -78,6 +103,19 @@ class ViewRenderingTest {
 
         // ASSERT
         assertEquals(0, exitCode, "Error de sintaxis en " + scriptRelativePath + ":\n" + output);
+    }
+
+    static List<String> allStaticJavaScriptFiles() throws IOException {
+        try (Stream<Path> stream = Files.walk(Path.of("src/main/resources/static/js"))) {
+            List<String> files = stream
+                    .filter(Files::isRegularFile)
+                    .filter(p -> p.toString().endsWith(".js"))
+                    .map(p -> p.toString().replace('\\', '/'))
+                    .sorted()
+                    .toList();
+            assertTrue(files.size() >= 16, "Se esperaban al menos 16 módulos JS bajo static/js");
+            return files;
+        }
     }
 
     private boolean isNodeAvailable() {
