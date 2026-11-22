@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+  <!-- ============ VISTA: TARIFAS DE ESTAMPA [ADMIN] ============ -->
+  <section th:fragment="seccionTarifas" class="view" id="view-tarifas" aria-label="Tarifas y dimensiones de estampa">
+    <div class="toolbar">
+      <div class="filter-pills" id="tarifasFilterPills" role="group" aria-label="Filtrar dimensiones por técnica">
+        <button type="button" class="pill active" data-tecnica="TODAS">Todas</button>
+        <button type="button" class="pill" data-tecnica="SUBLIMACION">Sublimación</button>
+        <button type="button" class="pill" data-tecnica="DTF">DTF</button>
+      </div>
+      <button type="button" class="btn toolbar-action-end" id="openAddTarifaBtn">+ Nueva dimensión</button>
+    </div>
+
+    <div id="tarifasFeedback" class="tarifas-feedback" role="status" aria-live="polite" hidden></div>
+
+    <div class="chart-card">
+      <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="tarifasTableCaption">
+        <table class="tarifas-table">
+          <caption id="tarifasTableCaption" class="visually-hidden">
+            Precios de dimensiones de estampa configurados para el catálogo y editor online
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Dimensión / Estampa</th>
+              <th scope="col">Costo ($)</th>
+              <th scope="col">1-4 u. / DTF ($)</th>
+              <th scope="col">5-9 u. ($)</th>
+              <th scope="col">10+ u. ($)</th>
+              <th scope="col">Acción</th>
+            </tr>
+          </thead>
+          <tbody id="tarifasTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+</body>
+</html>

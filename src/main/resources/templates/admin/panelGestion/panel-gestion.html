@@ -4,10 +4,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      var s = localStorage.getItem('mz_color_scheme');
+      if (s === 'light' || s === 'dark') document.querySelector('meta[name="color-scheme"]').content = s;
+    } catch (e) {}
+  </script>
   <title>MZ Sublimaciones — Panel de gestión</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/tokens.css}">
   <link rel="stylesheet" th:href="@{/css/admin.css}">
   <link rel="icon" th:href="@{/img/logo-mz.jpg}" type="image/jpeg">
 </head>
@@ -29,22 +37,36 @@
     <header class="topbar">
       <div class="topbar-main">
         <button type="button" class="topbar-menu-btn" id="adminSidebarToggle" aria-controls="adminSidebar" aria-expanded="false" aria-label="Abrir menú de navegación">
-          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          <i data-lucide="menu" aria-hidden="true"></i>
         </button>
         <div>
           <h2 id="topbarTitle">Pedidos</h2>
           <div class="desc" id="topbarDesc">Todos los pedidos del taller, con búsqueda y filtro por estado.</div>
         </div>
       </div>
-      <div class="topbar-user" id="topbarUserRole"></div>
+      <div class="topbar-actions">
+        <button
+          type="button"
+          class="theme-toggle-btn"
+          id="adminThemeToggle"
+          data-theme-toggle
+          aria-label="Cambiar a modo oscuro"
+          title="Cambiar tema de color">
+          <i data-lucide="sun" class="theme-icon-sun" aria-hidden="true"></i>
+          <i data-lucide="moon" class="theme-icon-moon" aria-hidden="true"></i>
+        </button>
+        <div class="topbar-user" id="topbarUserRole"></div>
+      </div>
     </header>
 
     <main class="content" id="adminMainContent" tabindex="-1">
       <section th:replace="~{admin/secciones/pedidos :: seccionPedidos}"></section>
       <section th:replace="~{admin/secciones/stock :: seccionStock}"></section>
+      <section th:replace="~{admin/secciones/packs-pdf :: seccionPacksPdf}"></section>
+      <section th:replace="~{admin/secciones/tarifas :: seccionTarifas}"></section>
+      <section th:replace="~{admin/secciones/calculadora :: seccionCalculadora}"></section>
       <section th:replace="~{admin/secciones/clientes :: seccionClientes}"></section>
       <section th:replace="~{admin/secciones/pagos :: seccionPagos}"></section>
-      <section th:replace="~{admin/secciones/reportes :: seccionReportes}"></section>
     </main>
   </div>
 </div>
@@ -55,12 +77,18 @@
 <!-- ============ MODALES ADMINISTRATIVOS ============ -->
 <th:block th:replace="~{admin/componentesAdmin/modales-gestion :: modalesGestion}"></th:block>
 
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
+<script th:src="@{/js/core/iconos.js}" defer></script>
+<script th:src="@{/js/core/tema.js}"></script>
 <script th:src="@{/js/dashboard.js}"></script>
 <script th:src="@{/js/pedidos.js}"></script>
 <script th:src="@{/js/stock.js}"></script>
+<script th:src="@{/js/packs-pdf.js}"></script>
+<script th:src="@{/js/tarifas.js}"></script>
+<script th:src="@{/js/calculadora-admin.js}"></script>
 <script th:src="@{/js/clientes.js}"></script>
 <script th:src="@{/js/pagos.js}"></script>
-<script th:src="@{/js/reportes.js}"></script>
+<script th:src="@{/js/config-pago.js}"></script>
 
 </body>
 </html>

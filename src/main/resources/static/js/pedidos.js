@@ -100,6 +100,110 @@
     }));
   }
 
+  function crearSpecBadge(texto) {
+    const badge = document.createElement('span');
+    badge.className = 'badge-item-variante';
+    badge.style.marginRight = '6px';
+    badge.style.marginBottom = '4px';
+    badge.style.display = 'inline-block';
+    badge.textContent = texto;
+    return badge;
+  }
+
+  async function cargarEspecificacionesTaller(pedidoId) {
+    const detalleEl = document.getElementById('pedidoDrawerDetalle');
+    if (!detalleEl || !pedidoId || typeof apiRequest !== 'function') return;
+
+    try {
+      const response = await apiRequest(`/api/pedidos/taller/${encodeURIComponent(pedidoId)}`, {}, 'Sin detalle de taller');
+      if (!response || !response.ok) return;
+      const detalleTaller = await response.json();
+      if (!detalleTaller || !Array.isArray(detalleTaller.items) || pedidoDrawerActualId !== Number(pedidoId)) return;
+
+      const itemsConArchivos = detalleTaller.items.filter((it) => Array.isArray(it.archivos) && it.archivos.length > 0);
+      if (itemsConArchivos.length === 0) return;
+
+      const previo = document.getElementById('pedidoTallerGeometriaBox');
+      if (previo) previo.remove();
+
+      const wrapper = document.createElement('div');
+      wrapper.id = 'pedidoTallerGeometriaBox';
+      wrapper.className = 'detail-row detail-row--block';
+
+      const label = document.createElement('span');
+      label.className = 'detail-label';
+      label.textContent = 'Guía de Taller (Estampa y Ubicación)';
+      wrapper.appendChild(label);
+
+      itemsConArchivos.forEach((it) => {
+        const card = document.createElement('div');
+        card.className = 'pedido-articulo-card';
+        card.style.marginTop = '8px';
+
+        const header = document.createElement('div');
+        header.className = 'pedido-articulo-header';
+        const titulo = document.createElement('strong');
+        titulo.textContent = `${it.cantidad || 1}× ${it.nombreProducto || 'Prenda'}`;
+        header.appendChild(titulo);
+        card.appendChild(header);
+
+        it.archivos.forEach((arch) => {
+          const row = document.createElement('div');
+          row.className = 'pedido-unit-design';
+          row.style.marginTop = '6px';
+
+          const archTitle = document.createElement('div');
+          archTitle.className = 'unit-label';
+          archTitle.textContent = `${arch.cara || 'UNICA'} — ${arch.nombreOriginal || 'Archivo'}`;
+          row.appendChild(archTitle);
+
+          const specs = document.createElement('div');
+          specs.style.marginTop = '4px';
+
+          if (arch.posXPct != null && arch.posYPct != null) {
+            specs.appendChild(crearSpecBadge(`Posición: X ${arch.posXPct}% · Y ${arch.posYPct}%`));
+          }
+          if (arch.anguloGrados != null) {
+            specs.appendChild(crearSpecBadge(`Rotación: ${arch.anguloGrados}°`));
+          }
+          if (arch.anchoCm != null && arch.altoCm != null) {
+            specs.appendChild(crearSpecBadge(`Medida: ${arch.anchoCm} × ${arch.altoCm} cm`));
+          }
+          if (arch.dpiCalculado != null) {
+            specs.appendChild(crearSpecBadge(`Calidad: ${arch.dpiCalculado} DPI`));
+          }
+          if (specs.childNodes.length === 0) {
+            const note = document.createElement('small');
+            note.className = 'unit-msg';
+            note.textContent = 'Subida directa sin coordenadas del editor.';
+            specs.appendChild(note);
+          }
+          row.appendChild(specs);
+
+          if (typeof arch.descargaUrl === 'string' && arch.descargaUrl.startsWith('/api/pedidos/disenos/privado')) {
+            const link = document.createElement('a');
+            link.href = arch.descargaUrl;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.className = 'btn-download-diseno';
+            link.style.display = 'inline-block';
+            link.style.marginTop = '4px';
+            link.textContent = 'Descargar original para producción';
+            row.appendChild(link);
+          }
+
+          card.appendChild(row);
+        });
+
+        wrapper.appendChild(card);
+      });
+
+      detalleEl.appendChild(wrapper);
+    } catch (ignored) {
+      // Pedidos legados sin detalle v3 omiten guía geométrica
+    }
+  }
+
   function actualizarFotoPedidoUI(p) {
     const fotoWrap = document.getElementById('pedidoDrawerFotoWrap');
     const fotoImg = document.getElementById('pedidoDrawerFoto');
@@ -250,6 +354,7 @@
 
     actualizarFotoPedidoUI(p);
     cargarPreviewsDiseno();
+    cargarEspecificacionesTaller(p.id);
 
     pedidoDrawer?.classList.add('open');
     pedidoDrawerOverlay?.classList.add('open');

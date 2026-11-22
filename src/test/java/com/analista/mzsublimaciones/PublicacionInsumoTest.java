@@ -1,6 +1,7 @@
 package com.analista.mzsublimaciones;
 
 import com.analista.mzsublimaciones.Model.Producto;
+import com.analista.mzsublimaciones.Model.TipoProducto;
 import com.analista.mzsublimaciones.Repository.ProductoRepository;
 import com.analista.mzsublimaciones.Service.InsumoRequest;
 import com.analista.mzsublimaciones.Service.InsumoService;
@@ -9,6 +10,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -18,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -132,6 +135,81 @@ class PublicacionInsumoTest {
         assertEquals("data:image/png;base64,blanco123", guardado.getFotosPorColor().get("BLANCO"));
         assertEquals("data:image/png;base64,negro123", guardado.getFotosPorColor().get("NEGRO"));
         assertEquals("data:image/png;base64,gris123", guardado.getFotosPorColor().get("GRIS"));
+    }
+
+    @Test
+    @DisplayName("DEL-01: Elimina físicamente el producto cuando no tiene pedidos ni ítems asociados")
+    void shouldDeletePhysically_whenProductHasNoAssociatedOrders() {
+        // ARRANGE
+        when(productoRepository.countPedidosAsociados(7)).thenReturn(0L);
+        when(productoRepository.countItemsPedidoAsociados(7)).thenReturn(0L);
+
+        // ACT
+        String res = insumoService.eliminarInsumo(7);
+
+        // ASSERT
+        assertEquals("Insumo eliminado correctamente", res);
+        verify(productoRepository).delete(any(Producto.class));
+        verify(productoRepository, never()).save(any(Producto.class));
+    }
+
+    @Test
+    @DisplayName("DEL-02: Realiza baja lógica cuando el producto ya figura en historial de pedidos o ítems")
+    void shouldArchiveSoftly_whenProductHasAssociatedOrdersOrItems() {
+        // ARRANGE
+        when(productoRepository.countPedidosAsociados(7)).thenReturn(0L);
+        when(productoRepository.countItemsPedidoAsociados(7)).thenReturn(2L);
+
+        // ACT
+        String res = insumoService.eliminarInsumo(7);
+
+        // ASSERT
+        assertEquals("Insumo archivado correctamente (conservado por historial de pedidos)", res);
+        ArgumentCaptor<Producto> captor = ArgumentCaptor.forClass(Producto.class);
+        verify(productoRepository).save(captor.capture());
+        assertFalse(captor.getValue().isActivo());
+        assertFalse(captor.getValue().isPublicado());
+        verify(productoRepository, never()).delete(any(Producto.class));
+    }
+
+    @Test
+    @DisplayName("DEL-03: Lista únicamente productos activos en listarInsumos")
+    void shouldListOnlyActiveProducts_whenListarInsumosIsCalled() {
+        // ARRANGE
+        Producto activo = productoExistente();
+        when(productoRepository.findByActivoTrueOrderByNombreAsc()).thenReturn(List.of(activo));
+
+        // ACT
+        List<Producto> resultado = insumoService.listarInsumos();
+
+        // ASSERT
+        assertEquals(1, resultado.size());
+        verify(productoRepository).findByActivoTrueOrderByNombreAsc();
+        verify(productoRepository, never()).findAll();
+    }
+
+    @Test
+    @DisplayName("DEL-04: listarInsumos excluye DIGITAL_PACK para no mezclar Packs PDFs con productos físicos")
+    void shouldExcludeDigitalPacksFromPhysicalInsumosList_whenListarInsumosIsCalled() {
+        // ARRANGE
+        Producto remera = productoExistente();
+        remera.setTipo(TipoProducto.FISICO_PERSONALIZADO);
+
+        Producto packPdf = new Producto();
+        packPdf.setId(99);
+        packPdf.setNombre("Mega Pack Escolar PDF");
+        packPdf.setTipo(TipoProducto.DIGITAL_PACK);
+        packPdf.setActivo(true);
+
+        when(productoRepository.findByActivoTrueOrderByNombreAsc()).thenReturn(List.of(remera, packPdf));
+
+        // ACT
+        List<Producto> resultado = insumoService.listarInsumos();
+
+        // ASSERT
+        assertEquals(1, resultado.size());
+        assertEquals(7, resultado.get(0).getId());
+        verify(productoRepository).findByActivoTrueOrderByNombreAsc();
     }
 
     private Producto productoExistente() {

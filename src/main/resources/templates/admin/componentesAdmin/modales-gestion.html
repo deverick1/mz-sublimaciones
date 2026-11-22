@@ -8,16 +8,16 @@
   <div class="modal-overlay" id="addInsumoOverlay">
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="addInsumoTitle">
       <div class="modal-head">
-        <h3 id="addInsumoTitle">Agregar insumo</h3>
+        <h3 id="addInsumoTitle">Agregar producto</h3>
         <button type="button" class="drawer-close" id="addInsumoClose" aria-label="Cerrar modal">
-          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          <i data-lucide="x" aria-hidden="true"></i>
         </button>
       </div>
       <div class="modal-body">
         <form id="addInsumoForm">
           <div class="field">
-            <label for="insNombre">Nombre del insumo</label>
-            <input type="text" id="insNombre" required placeholder="Ej: Tazas blancas 11oz">
+            <label for="insNombre">Nombre del producto</label>
+            <input type="text" id="insNombre" required placeholder="Ej: Remera algodón peinado o Taza 11oz">
           </div>
           <div class="field-row">
             <div class="field">
@@ -25,51 +25,65 @@
               <input type="number" id="insCantidad" min="0" step="1" required placeholder="0">
             </div>
             <div class="field">
-              <label for="insUnidad">Unidad</label>
-              <input type="text" id="insUnidad" required placeholder="unid. / resmas / cartuchos">
-            </div>
-          </div>
-
-          <div class="field-row">
-            <div class="field">
-              <label for="insCategoria">Categoría</label>
-              <select id="insCategoria" required>
-                <option value="Papelería">Papelería</option>
-                <option value="Sublimación">Sublimación</option>
-              </select>
-            </div>
-            <div class="field">
               <label for="insMinimo">Stock mínimo</label>
               <input type="number" id="insMinimo" min="0" step="1" required placeholder="0">
             </div>
           </div>
 
-          <div class="field form-box">
-            <span class="form-box__title">
-              Etiquetas para la tienda <span class="form-box__req">*</span>
-              <span class="form-box__sub">(Obligatorio: seleccioná al menos una)</span>
-            </span>
+          <div class="field-row">
+            <div class="field">
+              <label for="insUnidad">Unidad</label>
+              <input type="text" id="insUnidad" required placeholder="unid. / resmas / cartuchos">
+            </div>
+            <div class="field">
+              <label for="insProveedor">Proveedor (opcional)</label>
+              <input type="text" id="insProveedor" placeholder="Ej: Distribuidora Chaco">
+            </div>
+          </div>
+
+          <fieldset class="field form-box">
+            <legend class="form-box__title">
+              ¿En qué catálogos aparece? <span class="form-box__req">*</span>
+              <span class="form-box__sub">(Elegí al menos uno)</span>
+            </legend>
             <div class="checkbox-group-row">
               <label class="checkbox-label" for="insPersonalizable">
                 <input type="checkbox" id="insPersonalizable">
-                Personalizable
+                Personalizar
               </label>
               <label class="checkbox-label" for="insBasico">
                 <input type="checkbox" id="insBasico">
-                Básica
-              </label>
-              <label class="checkbox-label" for="insDisenoListo">
-                <input type="checkbox" id="insDisenoListo">
-                Diseño Listo
-              </label>
-              <label class="checkbox-label" for="insRemera">
-                <input type="checkbox" id="insRemera">
-                Remera
+                Básicos
               </label>
               <label class="checkbox-label" for="insTaza">
                 <input type="checkbox" id="insTaza">
-                Taza
+                Tazas
               </label>
+            </div>
+          </fieldset>
+
+          <div class="field form-box">
+            <label class="form-box__title" for="insEtiqueta">
+              Tipo / Etiqueta para filtros <span class="form-box__req">*</span>
+            </label>
+            <p class="variantes-desc">Elegí una sugerencia o escribí un tipo nuevo (ej: Campera, Remera, Buzo, Taza, Gorra). Los filtros de cada catálogo se arman automáticamente con esta etiqueta.</p>
+            <input
+              type="text"
+              id="insEtiqueta"
+              name="etiqueta"
+              list="insEtiquetasSugeridas"
+              maxlength="60"
+              required
+              placeholder="Ej: Campera, Remera, Buzo, Taza...">
+            <datalist id="insEtiquetasSugeridas"></datalist>
+            <div class="sugerencias-row" id="insEtiquetasChipsRow">
+              <span class="sugerencias-label">Sugerencias:</span>
+              <button type="button" class="sugerencia-chip etiqueta-sugerencia-chip" data-etiqueta="Remera">Remera</button>
+              <button type="button" class="sugerencia-chip etiqueta-sugerencia-chip" data-etiqueta="Campera">Campera</button>
+              <button type="button" class="sugerencia-chip etiqueta-sugerencia-chip" data-etiqueta="Buzo">Buzo</button>
+              <button type="button" class="sugerencia-chip etiqueta-sugerencia-chip" data-etiqueta="Taza">Taza</button>
+              <button type="button" class="sugerencia-chip etiqueta-sugerencia-chip" data-etiqueta="Gorra">Gorra</button>
+              <button type="button" class="sugerencia-chip etiqueta-sugerencia-chip" data-etiqueta="Chomba">Chomba</button>
             </div>
           </div>
 
@@ -83,15 +97,9 @@
               <input type="number" id="insPrecioMayorista" min="0" step="0.01" placeholder="Ej: 4500 (opcional)">
             </div>
           </div>
-          <div class="field-row">
-            <div class="field">
-              <label for="insCantidadMinimaMayorista">Cantidad mínima mayorista</label>
-              <input type="number" id="insCantidadMinimaMayorista" min="1" step="1" placeholder="Ej: 10 (por defecto 10)">
-            </div>
-            <div class="field">
-              <label for="insProveedor">Proveedor (opcional)</label>
-              <input type="text" id="insProveedor" placeholder="Ej: Distribuidora Chaco">
-            </div>
+          <div class="field">
+            <label for="insCantidadMinimaMayorista">Cantidad mínima mayorista</label>
+            <input type="number" id="insCantidadMinimaMayorista" min="1" step="1" placeholder="Ej: 10 (por defecto 10)">
           </div>
           <div class="field">
             <label for="insPublicar">Publicación</label>
@@ -107,6 +115,33 @@
               <img id="insFotoPreview" class="foto-preview" alt="Vista previa">
               <button type="button" class="foto-remove" id="insFotoRemove" aria-label="Quitar vista previa">✕</button>
             </div>
+          </div>
+
+          <div class="field form-box" id="tallesFormBox">
+            <div class="variantes-head">
+              <label class="form-box__title" for="nuevoTalleInput">Talles disponibles (opcional)</label>
+              <span id="tallesCountBadge" class="variantes-badge">Sin talles</span>
+            </div>
+            <p class="variantes-desc">Si es una prenda, agregá los talles que trabajás. Si es un vaso, taza, gorra o accesorio sin talles, dejalo vacío.</p>
+
+            <div class="variantes-input-row">
+              <input type="text" id="nuevoTalleInput" maxlength="20" placeholder="Ej: XS, S, M, XL, 2XL, Niños 8...">
+              <button type="button" id="btnAgregarTalle" class="btn secondary variantes-add-btn">+ Agregar talle</button>
+            </div>
+
+            <div class="sugerencias-row">
+              <span class="sugerencias-label">Sugeridos:</span>
+              <button type="button" class="sugerencia-chip talle-sugerencia-chip" data-talle="XS">+ XS</button>
+              <button type="button" class="sugerencia-chip talle-sugerencia-chip" data-talle="S">+ S</button>
+              <button type="button" class="sugerencia-chip talle-sugerencia-chip" data-talle="M">+ M</button>
+              <button type="button" class="sugerencia-chip talle-sugerencia-chip" data-talle="L">+ L</button>
+              <button type="button" class="sugerencia-chip talle-sugerencia-chip" data-talle="XL">+ XL</button>
+              <button type="button" class="sugerencia-chip talle-sugerencia-chip" data-talle="XXL">+ XXL</button>
+              <button type="button" class="sugerencia-chip talle-sugerencia-chip" data-talle="3XL">+ 3XL</button>
+              <button type="button" class="sugerencia-chip talle-sugerencia-chip" data-talle="Único">+ Único</button>
+            </div>
+
+            <div id="tallesListContainer" class="talles-pills-list"></div>
           </div>
 
           <div class="field form-box">
@@ -134,6 +169,7 @@
             <div id="variantesListContainer" class="variantes-list"></div>
           </div>
 
+          <div class="form-error-msg" id="insumoFormError" role="alert" hidden></div>
           <button type="submit" class="btn block" id="addInsumoSubmitBtn">Agregar al stock</button>
           <div class="toast" id="insumoToast">Insumo agregado correctamente.</div>
         </form>
@@ -147,7 +183,7 @@
       <div class="modal-head">
         <h3 id="addClienteTitle">Nuevo cliente</h3>
         <button type="button" class="drawer-close" id="addClienteClose" aria-label="Cerrar modal">
-          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          <i data-lucide="x" aria-hidden="true"></i>
         </button>
       </div>
       <div class="modal-body">
@@ -189,7 +225,7 @@
       <div class="modal-head">
         <h3 id="addPedidoTitle">Nuevo pedido</h3>
         <button type="button" class="drawer-close" id="addPedidoClose" aria-label="Cerrar modal">
-          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          <i data-lucide="x" aria-hidden="true"></i>
         </button>
       </div>
       <div class="modal-body">
@@ -232,6 +268,172 @@
           </div>
           <button type="submit" class="btn block">Guardar pedido</button>
           <div class="toast" id="pedidoToast">Pedido agregado correctamente.</div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MODAL NATIVO: TARIFAS DE ESTAMPA / DIMENSIONES ============ -->
+  <dialog id="tarifaDialog" class="admin-native-dialog" closedby="any" aria-labelledby="tarifaDialogTitle">
+    <div class="modal-head">
+      <h3 id="tarifaDialogTitle">Editar dimensión</h3>
+      <button type="button" class="drawer-close" id="tarifaDialogClose" aria-label="Cerrar modal de tarifa">
+        <i data-lucide="x" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <form id="tarifaForm" novalidate>
+        <input type="hidden" id="tarifaId">
+        <div class="field-row">
+          <div class="field">
+            <label for="tarifaTecnica">Técnica</label>
+            <select id="tarifaTecnica" name="tecnica" required>
+              <option value="SUBLIMACION">Sublimación</option>
+              <option value="DTF">DTF</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="tarifaMedida">Medida física (cm)</label>
+            <input type="text" id="tarifaMedida" name="medidaCm" required placeholder="Ej: 21 x 29.7" autofocus>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="tarifaNombre">Nombre de dimensión / estampa</label>
+          <input type="text" id="tarifaNombre" name="nombreEstampa" required placeholder="Ej: Hoja A4 completa">
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="tarifaCosto">Costo base de insumo ($)</label>
+            <input type="number" id="tarifaCosto" name="costoInsumoTotal" min="1" step="0.01" required placeholder="0">
+          </div>
+          <div class="field">
+            <label for="tarifaPrecio1" id="tarifaPrecio1Label">Precio 1-4 u. ($)</label>
+            <input type="number" id="tarifaPrecio1" name="precioTramo1" min="1" step="0.01" required placeholder="0">
+          </div>
+        </div>
+
+        <div class="field-row" id="tarifaSublimacionFields">
+          <div class="field">
+            <label for="tarifaPrecio2">Precio 5-9 u. ($)</label>
+            <input type="number" id="tarifaPrecio2" name="precioTramo2" min="1" step="0.01" required placeholder="0">
+          </div>
+          <div class="field">
+            <label for="tarifaPrecio3">Precio 10+ u. ($)</label>
+            <input type="number" id="tarifaPrecio3" name="precioTramo3" min="1" step="0.01" required placeholder="0">
+          </div>
+        </div>
+
+        <div class="field" id="tarifaDtfFields" hidden>
+          <label for="tarifaEntranPorMetro">Estampas por metro (DTF)</label>
+          <input type="number" id="tarifaEntranPorMetro" name="entranPorMetro" min="1" step="1" value="1">
+        </div>
+
+        <div class="form-error-msg" id="tarifaFormError" role="alert" hidden></div>
+
+        <div class="drawer-actions">
+          <button type="button" class="btn secondary" id="tarifaCancelBtn">Cancelar</button>
+          <button type="submit" class="btn" id="tarifaSubmitBtn">Guardar precios</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- ============ MODAL: AGREGAR / EDITAR PACK PDF ============ -->
+  <div class="modal-overlay" id="addPackPdfOverlay">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="addPackPdfTitle">
+      <div class="modal-head">
+        <h3 id="addPackPdfTitle">Agregar Pack PDF</h3>
+        <button type="button" class="drawer-close" id="addPackPdfClose" aria-label="Cerrar modal de Pack PDF">
+          <i data-lucide="x" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="addPackPdfForm" aria-labelledby="addPackPdfTitle" novalidate>
+          <div class="field">
+            <label for="packNombre">Nombre del pack <span aria-hidden="true">*</span></label>
+            <input
+              type="text"
+              id="packNombre"
+              name="nombre"
+              maxlength="120"
+              required
+              placeholder="Ej: Mega Pack Escolar Sublimación 2026">
+          </div>
+
+          <div class="field">
+            <label for="packDescripcion">Descripción <span aria-hidden="true">*</span></label>
+            <textarea
+              id="packDescripcion"
+              name="descripcion"
+              rows="3"
+              maxlength="1000"
+              required
+              placeholder="Detallá cantidad de diseños, formatos incluidos (PDF, PNG, vectores) y usos recomendados..."></textarea>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="packPrecio">Precio ($) <span aria-hidden="true">*</span></label>
+              <input
+                type="number"
+                id="packPrecio"
+                name="precioFijo"
+                min="1"
+                step="0.01"
+                required
+                placeholder="0">
+            </div>
+            <div class="field">
+              <label>Catálogo de publicación</label>
+              <div class="pack-catalog-lock-box" id="packCatalogoLockInfo">
+                <i data-lucide="layers" aria-hidden="true"></i>
+                <span>Solo <strong>Diseños listos</strong></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="packFoto">Foto del producto / muestra <span aria-hidden="true">*</span></label>
+            <input
+              type="file"
+              id="packFoto"
+              name="portada"
+              accept="image/png,image/jpeg,image/webp"
+              aria-describedby="packFotoHint">
+            <span class="hint" id="packFotoHint">Imagen de muestra visible en Diseños listos (PNG, JPG o WEBP, máx. 5 MB).</span>
+            <div class="foto-preview-wrap is-hidden" id="packFotoPreviewWrap">
+              <img id="packFotoPreview" class="foto-preview" alt="Vista previa del pack">
+              <button type="button" class="foto-remove" id="packFotoRemove" aria-label="Quitar vista previa de muestra">✕</button>
+            </div>
+          </div>
+
+          <div class="field form-box">
+            <label class="form-box__title" for="packArchivo">
+              Archivo descargable (.pdf, .zip, .rar, .7z, .tar.gz) <span class="form-box__req">*</span>
+            </label>
+            <input
+              type="file"
+              id="packArchivo"
+              name="archivo"
+              accept=".pdf,.zip,.rar,.7z,.gz,.tgz,.tar.gz,application/pdf,application/zip,application/x-rar-compressed,application/vnd.rar,application/x-7z-compressed,application/gzip"
+              aria-describedby="packArchivoHint">
+            <span class="hint" id="packArchivoHint">Solo se aceptan archivos PDF o carpetas comprimidas (.zip, .rar, .7z, .gz, .tgz, .tar.gz). Máx. 250 MB.</span>
+            <div class="pack-archivo-actual" id="packArchivoActualInfo" hidden></div>
+          </div>
+
+          <div class="field">
+            <label for="packPublicar">Publicación</label>
+            <label class="checkbox-label" for="packPublicar">
+              <input type="checkbox" id="packPublicar" name="publicado" checked>
+              Publicar en el catálogo de Diseños listos
+            </label>
+          </div>
+
+          <div class="form-error-msg" id="packPdfFormError" role="alert" aria-live="assertive" hidden></div>
+          <button type="submit" class="btn block" id="addPackPdfSubmitBtn">Guardar Pack PDF</button>
+          <div class="toast" id="packPdfToast" role="status" aria-live="polite">Pack PDF guardado correctamente.</div>
         </form>
       </div>
     </div>

@@ -118,12 +118,12 @@
 
         if (!nombre || !email || pass.length < 6) {
           registerMsg.textContent = 'Completá todos los campos obligatorios (contraseña de al menos 6 caracteres).';
-          registerMsg.style.color = '#D6336C';
+          registerMsg.style.color = 'var(--color-danger)';
           return;
         }
 
         registerSubmitBtn.disabled = true;
-        registerMsg.style.color = '#8E9A98';
+        registerMsg.style.color = 'var(--color-text-muted)';
         registerMsg.textContent = 'Creando tu cuenta...';
 
         try {
@@ -148,7 +148,7 @@
           }
           window.location.href = '/';
         } catch (err) {
-          registerMsg.style.color = '#D6336C';
+          registerMsg.style.color = 'var(--color-danger)';
           registerMsg.textContent =
             err.status === 409 || /registrad/i.test(err.message)
               ? 'Ese email ya tiene una cuenta. Probá iniciar sesión.'
@@ -159,12 +159,12 @@
       } else {
         if (!email || !pass) {
           registerMsg.textContent = 'Ingresá tu email y contraseña.';
-          registerMsg.style.color = '#D6336C';
+          registerMsg.style.color = 'var(--color-danger)';
           return;
         }
 
         registerSubmitBtn.disabled = true;
-        registerMsg.style.color = '#8E9A98';
+        registerMsg.style.color = 'var(--color-text-muted)';
         registerMsg.textContent = 'Ingresando...';
 
         try {
@@ -191,7 +191,7 @@
           }
           window.location.href = '/';
         } catch (err) {
-          registerMsg.style.color = '#D6336C';
+          registerMsg.style.color = 'var(--color-danger)';
           registerMsg.textContent = 'Email o contraseña incorrectos.';
         } finally {
           registerSubmitBtn.disabled = false;

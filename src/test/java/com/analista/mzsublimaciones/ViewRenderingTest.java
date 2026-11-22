@@ -40,6 +40,9 @@ class ViewRenderingTest {
     @ValueSource(strings = {
             "/",
             "/catalogo-personalizado",
+            "/catalogo-basicos",
+            "/catalogo-tazas",
+            "/catalogo-disenos-listos",
             "/catalogo-general",
             "/carrito",
             "/editor",
@@ -62,6 +65,9 @@ class ViewRenderingTest {
     @ValueSource(strings = {
             "/",
             "/catalogo-personalizado",
+            "/catalogo-basicos",
+            "/catalogo-tazas",
+            "/catalogo-disenos-listos",
             "/catalogo-general",
             "/carrito",
             "/editor",

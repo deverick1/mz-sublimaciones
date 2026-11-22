@@ -22,6 +22,8 @@ public class ProductoPublicDto {
     private Double precioMayorista;
     private Integer cantidadMinimaMayorista;
     private String categoria;
+    private String etiqueta;
+    private java.util.List<String> talles;
     private Boolean personalizable;
     private Boolean basico;
     private Boolean disenoListo;

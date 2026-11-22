@@ -1,7 +1,11 @@
 package com.analista.mzsublimaciones.Dto;
 
 import com.analista.mzsublimaciones.Model.CaraDiseno;
+import com.fasterxml.jackson.annotation.JsonInclude;
 
+import java.math.BigDecimal;
+
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public record TallerArchivoDto(
         Long archivoId,
         CaraDiseno cara,
@@ -9,6 +13,24 @@ public record TallerArchivoDto(
         String contentType,
         Long tamanoBytes,
         String storageKey,
-        String descargaUrl
+        String descargaUrl,
+        BigDecimal posXPct,
+        BigDecimal posYPct,
+        BigDecimal anguloGrados,
+        BigDecimal anchoCm,
+        BigDecimal altoCm,
+        Integer dpiCalculado
 ) {
+    public TallerArchivoDto(
+            Long archivoId,
+            CaraDiseno cara,
+            String nombreOriginal,
+            String contentType,
+            Long tamanoBytes,
+            String storageKey,
+            String descargaUrl
+    ) {
+        this(archivoId, cara, nombreOriginal, contentType, tamanoBytes, storageKey, descargaUrl,
+                null, null, null, null, null, null);
+    }
 }

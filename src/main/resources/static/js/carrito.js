@@ -122,10 +122,10 @@ document.addEventListener('DOMContentLoaded', () => {
         let priceLabel = '';
         if (ahorroLinea > 0 && listPrice > unitPrice) {
           priceLabel = `
-            <p class="cart-item-price" style="color:#059669; font-weight:700;">${formatMoney(unitPrice)}
-              <span class="badge-mayorista" style="display:inline-block; font-size:0.72rem; background:#ecfdf5; color:#059669; border:1px solid #a7f3d0; padding:2px 6px; border-radius:4px; font-weight:700; margin-left:4px;">Descuento aplicado</span>
+            <p class="cart-item-price cart-item-price--discount">${formatMoney(unitPrice)}
+              <span class="badge-mayorista">Descuento aplicado</span>
             </p>
-            <small style="text-decoration:line-through; color:#8E9A98;">${formatMoney(listPrice)} c/u</small>
+            <small class="cart-item-list-price">${formatMoney(listPrice)} c/u</small>
           `;
         } else {
           priceLabel = `<p class="cart-item-price">${formatMoney(unitPrice)}</p>`;
@@ -145,21 +145,30 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const estampaInfo = (quotedLine && quotedLine.nombreEstampa) || item.nombreEstampa;
+        const medidaInfo = item.medidaCm && (!estampaInfo || !String(estampaInfo).includes(String(item.medidaCm)))
+          ? `${escapeHtmlFn(item.medidaCm)} cm`
+          : null;
         const subParts = [
+          item.sinEstampa ? 'Sin estampa' : null,
           item.tecnica && item.tecnica !== 'NONE' ? escapeHtmlFn(item.tecnica) : null,
           estampaInfo ? escapeHtmlFn(estampaInfo) : null,
+          medidaInfo,
           item.color ? escapeHtmlFn(item.color) : null,
           item.talle ? escapeHtmlFn(item.talle) : null
         ].filter(Boolean);
 
         const fallbackIcon = (window.ICONS && window.ICONS[item.icon]) || (window.ICONS && window.ICONS.paper) || '';
+        const esItemEditableEnEditor =
+          item.tipo !== 'DIGITAL_PACK' &&
+          item.tipo !== 'FISICO_LISO' &&
+          (item.tipo === 'FISICO_PERSONALIZADO' || item.personalizable === true || item.cat === 'insumo');
 
         return `
           <div class="cart-item-card">
             <div class="cart-item-img-wrapper">
               ${previewImg
                 ? `<img src="${escapeAttrFn(previewImg)}" class="cart-item-img" alt="${escapeAttrFn(item.nombre || '')}">`
-                : `<div class="cart-item-img" style="display:flex;align-items:center;justify-content:center;background:#1f2937;border-radius:8px;padding:10px;">${fallbackIcon}</div>`
+                : `<div class="cart-item-img cart-item-fallback-icon">${fallbackIcon}</div>`
               }
             </div>
 
@@ -167,8 +176,8 @@ document.addEventListener('DOMContentLoaded', () => {
               <h3 class="cart-item-title">${escapeHtmlFn(item.nombre || 'Producto sin nombre')}</h3>
               <p class="cart-item-subtitle">${subParts.join(' &bull; ')}</p>
               <div class="cart-item-badges">${badges.join('')}</div>
-              ${(item.cat === 'insumo' || item.personalizable || item.basico) && item.tipo !== 'DIGITAL_PACK'
-                ? `<a href="/editor?item=${item.cartItemId}&cara=FRENTE" class="cart-item-edit">Editar diseño</a>`
+              ${esItemEditableEnEditor
+                ? `<a href="/editor?item=${encodeURIComponent(item.cartItemId)}&cara=FRENTE" class="cart-item-edit">Editar diseño</a>`
                 : ''}
             </div>
 
@@ -273,9 +282,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     window.mzCart.ultimaCotizacion = null;
-    item.unidades = Array.from({ length: item.cantidad }, (_, index) =>
-      item.unidades[index] || { archivoClave: null, archivoNombre: null, notas: '' }
-    );
+    if (window.EditorFlujo && typeof window.EditorFlujo.sincronizarUnidadesConDisenoCompartido === 'function') {
+      window.EditorFlujo.sincronizarUnidadesConDisenoCompartido(item);
+    } else if (typeof window.mzCart.syncSharedDesignUnits === 'function') {
+      window.mzCart.syncSharedDesignUnits(item);
+    }
 
     window.mzCart.saveCart();
     window.mzCart.renderCart();

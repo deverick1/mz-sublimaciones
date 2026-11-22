@@ -387,7 +387,13 @@ public class TallerPedidoService {
                 archivo.getContentType(),
                 archivo.getTamanoBytes(),
                 storageKey,
-                descargaUrl
+                descargaUrl,
+                PedidoAcreditacionSupport.scaleNullable(archivo.getPosXPct()),
+                PedidoAcreditacionSupport.scaleNullable(archivo.getPosYPct()),
+                PedidoAcreditacionSupport.scaleNullable(archivo.getAnguloGrados()),
+                PedidoAcreditacionSupport.scaleNullable(archivo.getAnchoCm()),
+                PedidoAcreditacionSupport.scaleNullable(archivo.getAltoCm()),
+                archivo.getDpiCalculado()
         );
     }
 

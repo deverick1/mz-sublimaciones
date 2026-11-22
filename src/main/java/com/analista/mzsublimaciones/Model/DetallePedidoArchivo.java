@@ -17,6 +17,8 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
 
+import java.math.BigDecimal;
+
 @Entity
 @Table(name = "detalle_pedido_archivos")
 @Data
@@ -49,4 +51,22 @@ public class DetallePedidoArchivo {
 
     @Column(name = "tamano_bytes")
     private Long tamanoBytes;
+
+    @Column(name = "pos_x_pct", precision = 6, scale = 2)
+    private BigDecimal posXPct;
+
+    @Column(name = "pos_y_pct", precision = 6, scale = 2)
+    private BigDecimal posYPct;
+
+    @Column(name = "angulo_grados", precision = 6, scale = 2)
+    private BigDecimal anguloGrados;
+
+    @Column(name = "ancho_cm", precision = 6, scale = 2)
+    private BigDecimal anchoCm;
+
+    @Column(name = "alto_cm", precision = 6, scale = 2)
+    private BigDecimal altoCm;
+
+    @Column(name = "dpi_calculado")
+    private Integer dpiCalculado;
 }

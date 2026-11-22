@@ -20,31 +20,28 @@
           </p>
 
           <form id="productForm" class="product-form" novalidate>
-            <!-- Paso 1: Técnica -->
             <div id="productConfigTecnica" class="product-config-block" hidden>
-              <span class="product-variants-heading">1. Técnica de estampado</span>
-              <select id="productTecnica" class="product-variant-select">
-                <option value="SUBLIMACION">Sublimación (acumula descuentos por cantidad)</option>
+              <label for="productTecnica" class="product-variants-heading">Técnica de estampado</label>
+              <select id="productTecnica" name="tecnica" class="product-variant-select" aria-describedby="productTecnicaHint">
+                <option value="SUBLIMACION">Sublimado (acumula descuentos por cantidad)</option>
                 <option value="DTF">DTF Full Color (algodón y colores varios)</option>
               </select>
               <small id="productTecnicaHint" class="product-config-hint"></small>
             </div>
 
-            <!-- Paso 2: Variante / Talle y Color -->
             <div id="productVariants" class="product-variants-container">
-              <span class="product-variants-heading">2. Variante, color y talle</span>
               <div class="product-variants-grid">
                 <div>
                   <label for="productColor" id="productColorLabel" class="product-variant-label">Color</label>
-                  <select id="productColor" class="product-variant-select">
+                  <select id="productColor" name="color" class="product-variant-select">
                     <option value="Blanco" selected>Blanco</option>
                     <option value="Negro">Negro</option>
                     <option value="Gris Melange">Gris Melange</option>
                   </select>
                 </div>
-                <div>
-                  <label for="productTalle" id="productTalleLabel" class="product-variant-label">Tamaño / Talle</label>
-                  <select id="productTalle" class="product-variant-select">
+                <div id="productTalleGroup">
+                  <label for="productTalle" id="productTalleLabel" class="product-variant-label">Talle</label>
+                  <select id="productTalle" name="talle" class="product-variant-select">
                     <option value="S">S</option>
                     <option value="M" selected>M</option>
                     <option value="L">L</option>
@@ -55,42 +52,8 @@
               </div>
             </div>
 
-            <!-- Paso 3: Tamaño de Estampa (TarifaEstampado) -->
-            <div id="productConfigTarifa" class="product-config-block" hidden>
-              <span class="product-variants-heading">3. Tamaño de estampa</span>
-              <select id="productTarifa" class="product-variant-select"></select>
-              <small id="productTarifaHint" class="product-config-hint"></small>
-            </div>
-
-            <!-- Paso 4: Subida directa a Object Storage Privado y Notas -->
-            <div id="productConfigArchivos" class="product-config-block" hidden>
-              <span class="product-variants-heading">4. Archivo de diseño (JPG, PNG o PDF, máx. 10 MB)</span>
-              <div id="productFileSingleGroup">
-                <label for="productFileUnica" class="product-variant-label">Archivo de estampa</label>
-                <input type="file" id="productFileUnica" class="product-file-input" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf">
-              </div>
-              <div id="productFileDoubleGroup" class="product-double-file-grid" hidden>
-                <div>
-                  <label for="productFileFrente" class="product-variant-label">Archivo Frente</label>
-                  <input type="file" id="productFileFrente" class="product-file-input" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf">
-                </div>
-                <div>
-                  <label for="productFileEspalda" class="product-variant-label">Archivo Espalda</label>
-                  <input type="file" id="productFileEspalda" class="product-file-input" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf">
-                </div>
-              </div>
-              <small class="product-config-hint">
-                Si dejás el archivo vacío podés posicionarlo en el editor visual de la siguiente pantalla.
-              </small>
-            </div>
-
-            <div id="productNotasGroup" class="product-config-block">
-              <label for="productNotas" class="product-variant-label">Notas de diseño (opcional)</label>
-              <textarea id="productNotas" class="product-textarea" rows="2" placeholder="Ej: Centrado en el pecho a 4 dedos del cuello"></textarea>
-            </div>
-
-            <p class="modal-msg" id="productFormMsg" role="status"></p>
-            <button type="submit" class="btn btn-primary product-form-submit" id="productSubmitBtn">Confirmar y diseñar</button>
+            <p class="modal-msg" id="productFormMsg" role="status" aria-live="polite"></p>
+            <button type="submit" class="btn btn-primary product-form-submit" id="productSubmitBtn">Diseñar prenda en el Editor</button>
           </form>
         </div>
       </div>

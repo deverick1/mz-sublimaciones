@@ -104,6 +104,51 @@
         <div id="recentPayList"></div>
       </div>
     </div>
+
+    <div class="form-card config-pago-card" id="configPagoCard" hidden>
+      <h3>Datos bancarios y transferencia (Tienda)</h3>
+      <div class="hint">Esta información se muestra al cliente cuando elige pagar por transferencia en el carrito.</div>
+
+      <form id="configPagoForm" novalidate>
+        <div class="field-row">
+          <div class="field">
+            <label for="cfgPagoTitular">Titular de la cuenta <span class="form-box__req">*</span></label>
+            <input type="text" id="cfgPagoTitular" name="titular" required maxlength="140" placeholder="Ej: MZ Sublimaciones (Alexis Marangoni)">
+          </div>
+          <div class="field">
+            <label for="cfgPagoBanco">Banco / Billetera <span class="form-box__req">*</span></label>
+            <input type="text" id="cfgPagoBanco" name="banco" required maxlength="120" placeholder="Ej: Mercado Pago / Banco del Chaco">
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="cfgPagoAlias">Alias bancario / CVU <span class="form-box__req">*</span></label>
+            <input type="text" id="cfgPagoAlias" name="alias" required maxlength="100" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="Ej: MZ.SUBLIMACIONES.MP">
+          </div>
+          <div class="field">
+            <label for="cfgPagoCbu">CBU / CVU (22 dígitos) <span class="form-box__req">*</span></label>
+            <input type="text" id="cfgPagoCbu" name="cbu" required inputmode="numeric" maxlength="40" autocorrect="off" spellcheck="false" placeholder="Ej: 0000003100010002000300">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="cfgPagoWhatsapp">WhatsApp para comprobantes <span class="form-box__req">*</span></label>
+          <input type="tel" id="cfgPagoWhatsapp" name="whatsappComprobante" required inputmode="tel" maxlength="30" aria-describedby="cfgPagoWhatsappHint" placeholder="Ej: 5493624941616">
+          <small id="cfgPagoWhatsappHint" class="hint">Ingresalo con código de país (ej: 5493624941616) para abrir el chat automático al confirmar.</small>
+        </div>
+
+        <div class="field">
+          <label for="cfgPagoInstrucciones">Instrucciones para el cliente</label>
+          <textarea id="cfgPagoInstrucciones" name="instruccionesExtra" rows="2" maxlength="400" placeholder="Ej: Al confirmar te damos el enlace directo para enviar el comprobante por WhatsApp."></textarea>
+        </div>
+
+        <div class="form-error-msg" id="configPagoError" role="alert" hidden></div>
+        <div class="tarifas-feedback" id="configPagoFeedback" role="status" aria-live="polite" hidden></div>
+
+        <button type="submit" class="btn" id="configPagoSubmitBtn">Guardar datos de transferencia</button>
+      </form>
+    </div>
   </section>
 
 </body>

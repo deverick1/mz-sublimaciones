@@ -177,6 +177,12 @@ public class PackDigitalAdminService {
         pack.setBasico(false);
         pack.setRemera(false);
         pack.setTaza(false);
+        if (pack.getEtiqueta() == null || pack.getEtiqueta().isBlank()) {
+            pack.setEtiqueta("Pack PDF");
+        }
+        if (pack.getUnidad() == null || pack.getUnidad().isBlank()) {
+            pack.setUnidad("pack");
+        }
         pack.setPrecioFijo(precio);
         pack.setCostoFijo(costo);
         pack.setPrecio(precio.doubleValue());
@@ -197,9 +203,21 @@ public class PackDigitalAdminService {
 
     private String extraerExtensionPermitida(String originalFilename) {
         if (originalFilename == null) {
-            throw error(HttpStatus.BAD_REQUEST, "Solo se admiten packs en formato .rar, .zip o .pdf");
+            throw error(HttpStatus.BAD_REQUEST, "Solo se admiten packs en formato .pdf, .zip, .rar, .7z o .gz/.tar.gz");
         }
         String lower = originalFilename.trim().toLowerCase(Locale.ROOT);
+        if (lower.endsWith(".tar.gz")) {
+            return ".tar.gz";
+        }
+        if (lower.endsWith(".tgz")) {
+            return ".tgz";
+        }
+        if (lower.endsWith(".gz")) {
+            return ".gz";
+        }
+        if (lower.endsWith(".7z")) {
+            return ".7z";
+        }
         if (lower.endsWith(".rar")) {
             return ".rar";
         }
@@ -209,7 +227,7 @@ public class PackDigitalAdminService {
         if (lower.endsWith(".pdf")) {
             return ".pdf";
         }
-        throw error(HttpStatus.BAD_REQUEST, "Solo se admiten packs en formato .rar, .zip o .pdf");
+        throw error(HttpStatus.BAD_REQUEST, "Solo se admiten packs en formato .pdf, .zip, .rar, .7z o .gz/.tar.gz");
     }
 
     private String detectarMimeStreamingPorMagicBytes(BufferedInputStream stream, String extension) throws IOException {
@@ -227,7 +245,13 @@ public class PackDigitalAdminService {
         if (".pdf".equals(extension) && esPdf(header, bytesRead)) {
             return "application/pdf";
         }
-        throw error(HttpStatus.BAD_REQUEST, "El archivo del pack debe ser un RAR, ZIP o PDF válido");
+        if (".7z".equals(extension) && es7z(header, bytesRead)) {
+            return "application/x-7z-compressed";
+        }
+        if ((".tar.gz".equals(extension) || ".tgz".equals(extension) || ".gz".equals(extension)) && esGzip(header, bytesRead)) {
+            return "application/gzip";
+        }
+        throw error(HttpStatus.BAD_REQUEST, "El archivo del pack debe ser un PDF, ZIP, RAR, 7Z o GZ válido");
     }
 
     private int leerHastaCabecera(InputStream stream, byte[] buffer) throws IOException {
@@ -266,12 +290,27 @@ public class PackDigitalAdminService {
                 && h[0] == 0x25 && h[1] == 0x50 && h[2] == 0x44 && h[3] == 0x46;
     }
 
+    private boolean es7z(byte[] h, int len) {
+        return len >= 6
+                && h[0] == 0x37 && h[1] == 0x7A && (h[2] & 0xFF) == 0xBC
+                && (h[3] & 0xFF) == 0xAF && h[4] == 0x27 && h[5] == 0x1C;
+    }
+
+    private boolean esGzip(byte[] h, int len) {
+        return len >= 2
+                && h[0] == 0x1F && (h[1] & 0xFF) == 0x8B;
+    }
+
     private String sanitizarNombreArchivo(String nombreOriginal, String extension) {
         String base = nombreOriginal == null ? "pack" : nombreOriginal.replace('\\', '/');
         base = base.substring(base.lastIndexOf('/') + 1);
-        int punto = base.lastIndexOf('.');
-        if (punto > 0) {
-            base = base.substring(0, punto);
+        if (base.toLowerCase(Locale.ROOT).endsWith(extension)) {
+            base = base.substring(0, base.length() - extension.length());
+        } else {
+            int punto = base.lastIndexOf('.');
+            if (punto > 0) {
+                base = base.substring(0, punto);
+            }
         }
         base = base.replaceAll("[^A-Za-z0-9._-]", "_");
         base = base.substring(0, Math.min(base.length(), 100));

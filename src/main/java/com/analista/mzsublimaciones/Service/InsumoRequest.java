@@ -18,6 +18,8 @@ public class InsumoRequest {
     private Integer minimo;
     private String unidad;
     private String categoria;
+    private String etiqueta;
+    private java.util.List<String> talles;
     private Boolean personalizable;
     private Boolean basico;
     private Boolean disenoListo;

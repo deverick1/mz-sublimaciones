@@ -1,0 +1,326 @@
+/* =========================================================
+   MZ Sublimaciones — Sistema de Diseño Unificado (Claro / Oscuro)
+   ========================================================= */
+
+:root {
+  color-scheme: light dark;
+  --font-display: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-theme: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* ---------- Escala base: Tema Claro (Studio Editorial Light) ---------- */
+  --bg-light: #FAFAFC;
+  --surface-light: #FFFFFF;
+  --surface-2-light: #F3F4F8;
+  --surface-3-light: #E8EBF2;
+  --border-light: #E2E6EF;
+  --border-strong-light: #B8C2D6;
+  --text-light: #0F172A;
+  --text-muted-light: #475569;
+  --primary-light: #4F46E5;
+  --primary-hover-light: #4338CA;
+  --primary-soft-light: #EEF2FF;
+  --primary-contrast-light: #FFFFFF;
+  --accent-light: #D9480F;
+  --accent-hover-light: #B83A0B;
+  --accent-soft-light: #FFF1EB;
+  --accent-contrast-light: #FFFFFF;
+  --success-light: #0D6E4E;
+  --success-soft-light: #E6F6EF;
+  --warning-light: #9A5508;
+  --warning-soft-light: #FEF3C7;
+  --danger-light: #B4232C;
+  --danger-soft-light: #FDECEC;
+  --info-light: #1D4ED8;
+  --info-soft-light: #EBF3FE;
+  --overlay-light: rgba(15, 23, 42, 0.56);
+  --scrollbar-track-light: #F1F2F7;
+  --scrollbar-thumb-light: #B3BACB;
+  --shadow-sm-light: 0 1px 2px rgba(15, 23, 42, 0.05), 0 4px 12px -4px rgba(15, 23, 42, 0.06);
+  --shadow-md-light: 0 6px 18px -6px rgba(15, 23, 42, 0.1), 0 16px 32px -12px rgba(15, 23, 42, 0.12);
+  --shadow-lg-light: 0 24px 60px -12px rgba(15, 23, 42, 0.25);
+
+  /* ---------- Escala base: Tema Oscuro (Obsidian Print Studio) ---------- */
+  --bg-dark: #09090B;
+  --surface-dark: #111318;
+  --surface-2-dark: #181B23;
+  --surface-3-dark: #222633;
+  --border-dark: #262B38;
+  --border-strong-dark: #3E475C;
+  --text-dark: #F8FAFC;
+  --text-muted-dark: #94A3B8;
+  --primary-dark: #818CF8;
+  --primary-hover-dark: #A5B4FC;
+  --primary-soft-dark: rgba(129, 140, 248, 0.14);
+  --primary-contrast-dark: #0B1026;
+  --accent-dark: #FB923C;
+  --accent-hover-dark: #FDBA74;
+  --accent-soft-dark: rgba(251, 146, 60, 0.16);
+  --accent-contrast-dark: #1C0D04;
+  --success-dark: #4ADE9E;
+  --success-soft-dark: rgba(52, 211, 153, 0.14);
+  --warning-dark: #FBBF49;
+  --warning-soft-dark: rgba(251, 191, 73, 0.16);
+  --danger-dark: #FF7D85;
+  --danger-soft-dark: rgba(255, 125, 133, 0.16);
+  --info-dark: #7CB3FF;
+  --info-soft-dark: rgba(124, 179, 255, 0.16);
+  --overlay-dark: rgba(5, 7, 12, 0.78);
+  --scrollbar-track-dark: #111318;
+  --scrollbar-thumb-dark: #3B4254;
+  --shadow-sm-dark: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --shadow-md-dark: 0 12px 28px -8px rgba(0, 0, 0, 0.55);
+  --shadow-lg-dark: 0 26px 64px -8px rgba(0, 0, 0, 0.72);
+
+  /* ---------- Defaults (Light) ---------- */
+  --color-bg: var(--bg-light);
+  --color-surface: var(--surface-light);
+  --color-surface-2: var(--surface-2-light);
+  --color-surface-3: var(--surface-3-light);
+  --color-border: var(--border-light);
+  --color-border-strong: var(--border-strong-light);
+  --color-text: var(--text-light);
+  --color-text-muted: var(--text-muted-light);
+  --color-primary: var(--primary-light);
+  --color-primary-hover: var(--primary-hover-light);
+  --color-primary-soft: var(--primary-soft-light);
+  --color-primary-contrast: var(--primary-contrast-light);
+  --color-accent: var(--accent-light);
+  --color-accent-hover: var(--accent-hover-light);
+  --color-accent-soft: var(--accent-soft-light);
+  --color-accent-contrast: var(--accent-contrast-light);
+  --color-success: var(--success-light);
+  --color-success-soft: var(--success-soft-light);
+  --color-warning: var(--warning-light);
+  --color-warning-soft: var(--warning-soft-light);
+  --color-danger: var(--danger-light);
+  --color-danger-soft: var(--danger-soft-light);
+  --color-info: var(--info-light);
+  --color-info-soft: var(--info-soft-light);
+  --color-overlay: var(--overlay-light);
+  --color-scrollbar-track: var(--scrollbar-track-light);
+  --color-scrollbar-thumb: var(--scrollbar-thumb-light);
+  --shadow-sm: var(--shadow-sm-light);
+  --shadow-md: var(--shadow-md-light);
+  --shadow-lg: var(--shadow-lg-light);
+
+  --radius-card: 16px;
+  --radius-md: 12px;
+  --radius-sm: 9px;
+  --radius-pill: 999px;
+  --wrap: 1180px;
+  --ease-ui: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  accent-color: var(--color-primary);
+  scrollbar-color: var(--color-scrollbar-thumb) var(--color-scrollbar-track);
+}
+
+/* Mapeo de override explícito por meta[name="color-scheme"] */
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+  --color-bg: var(--bg-dark);
+  --color-surface: var(--surface-dark);
+  --color-surface-2: var(--surface-2-dark);
+  --color-surface-3: var(--surface-3-dark);
+  --color-border: var(--border-dark);
+  --color-border-strong: var(--border-strong-dark);
+  --color-text: var(--text-dark);
+  --color-text-muted: var(--text-muted-dark);
+  --color-primary: var(--primary-dark);
+  --color-primary-hover: var(--primary-hover-dark);
+  --color-primary-soft: var(--primary-soft-dark);
+  --color-primary-contrast: var(--primary-contrast-dark);
+  --color-accent: var(--accent-dark);
+  --color-accent-hover: var(--accent-hover-dark);
+  --color-accent-soft: var(--accent-soft-dark);
+  --color-accent-contrast: var(--accent-contrast-dark);
+  --color-success: var(--success-dark);
+  --color-success-soft: var(--success-soft-dark);
+  --color-warning: var(--warning-dark);
+  --color-warning-soft: var(--warning-soft-dark);
+  --color-danger: var(--danger-dark);
+  --color-danger-soft: var(--danger-soft-dark);
+  --color-info: var(--info-dark);
+  --color-info-soft: var(--info-soft-dark);
+  --color-overlay: var(--overlay-dark);
+  --color-scrollbar-track: var(--scrollbar-track-dark);
+  --color-scrollbar-thumb: var(--scrollbar-thumb-dark);
+  --shadow-sm: var(--shadow-sm-dark);
+  --shadow-md: var(--shadow-md-dark);
+  --shadow-lg: var(--shadow-lg-dark);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
+}
+
+/* Fallback prefers-color-scheme cuando falta light-dark() y el usuario sigue el sistema */
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) {
+    --color-bg: var(--bg-dark);
+    --color-surface: var(--surface-dark);
+    --color-surface-2: var(--surface-2-dark);
+    --color-surface-3: var(--surface-3-dark);
+    --color-border: var(--border-dark);
+    --color-border-strong: var(--border-strong-dark);
+    --color-text: var(--text-dark);
+    --color-text-muted: var(--text-muted-dark);
+    --color-primary: var(--primary-dark);
+    --color-primary-hover: var(--primary-hover-dark);
+    --color-primary-soft: var(--primary-soft-dark);
+    --color-primary-contrast: var(--primary-contrast-dark);
+    --color-accent: var(--accent-dark);
+    --color-accent-hover: var(--accent-hover-dark);
+    --color-accent-soft: var(--accent-soft-dark);
+    --color-accent-contrast: var(--accent-contrast-dark);
+    --color-success: var(--success-dark);
+    --color-success-soft: var(--success-soft-dark);
+    --color-warning: var(--warning-dark);
+    --color-warning-soft: var(--warning-soft-dark);
+    --color-danger: var(--danger-dark);
+    --color-danger-soft: var(--danger-soft-dark);
+    --color-info: var(--info-dark);
+    --color-info-soft: var(--info-soft-dark);
+    --color-overlay: var(--overlay-dark);
+    --color-scrollbar-track: var(--scrollbar-track-dark);
+    --color-scrollbar-thumb: var(--scrollbar-thumb-dark);
+    --shadow-sm: var(--shadow-sm-dark);
+    --shadow-md: var(--shadow-md-dark);
+    --shadow-lg: var(--shadow-lg-dark);
+  }
+}
+
+/* Implementación nativa con light-dark() para navegadores modernos */
+@supports (color: light-dark(white, black)) {
+  :root {
+    --color-bg: light-dark(var(--bg-light), var(--bg-dark));
+    --color-surface: light-dark(var(--surface-light), var(--surface-dark));
+    --color-surface-2: light-dark(var(--surface-2-light), var(--surface-2-dark));
+    --color-surface-3: light-dark(var(--surface-3-light), var(--surface-3-dark));
+    --color-border: light-dark(var(--border-light), var(--border-dark));
+    --color-border-strong: light-dark(var(--border-strong-light), var(--border-strong-dark));
+    --color-text: light-dark(var(--text-light), var(--text-dark));
+    --color-text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
+    --color-primary: light-dark(var(--primary-light), var(--primary-dark));
+    --color-primary-hover: light-dark(var(--primary-hover-light), var(--primary-hover-dark));
+    --color-primary-soft: light-dark(var(--primary-soft-light), var(--primary-soft-dark));
+    --color-primary-contrast: light-dark(var(--primary-contrast-light), var(--primary-contrast-dark));
+    --color-accent: light-dark(var(--accent-light), var(--accent-dark));
+    --color-accent-hover: light-dark(var(--accent-hover-light), var(--accent-hover-dark));
+    --color-accent-soft: light-dark(var(--accent-soft-light), var(--accent-soft-dark));
+    --color-accent-contrast: light-dark(var(--accent-contrast-light), var(--accent-contrast-dark));
+    --color-success: light-dark(var(--success-light), var(--success-dark));
+    --color-success-soft: light-dark(var(--success-soft-light), var(--success-soft-dark));
+    --color-warning: light-dark(var(--warning-light), var(--warning-dark));
+    --color-warning-soft: light-dark(var(--warning-soft-light), var(--warning-soft-dark));
+    --color-danger: light-dark(var(--danger-light), var(--danger-dark));
+    --color-danger-soft: light-dark(var(--danger-soft-light), var(--danger-soft-dark));
+    --color-info: light-dark(var(--info-light), var(--info-dark));
+    --color-info-soft: light-dark(var(--info-soft-light), var(--info-soft-dark));
+    --color-overlay: light-dark(var(--overlay-light), var(--overlay-dark));
+    --color-scrollbar-track: light-dark(var(--scrollbar-track-light), var(--scrollbar-track-dark));
+    --color-scrollbar-thumb: light-dark(var(--scrollbar-thumb-light), var(--scrollbar-thumb-dark));
+  }
+}
+
+/* Fallback scrollbar para motores sin scrollbar-color */
+@supports not (scrollbar-color: auto) {
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  *::-webkit-scrollbar-track {
+    background: var(--color-scrollbar-track);
+  }
+  *::-webkit-scrollbar-thumb {
+    background: var(--color-scrollbar-thumb);
+    border-radius: 999px;
+  }
+}
+
+/* Scroll suave bajo movimiento normal */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Alternador visual de ícono Sol / Luna sin depender de JS inicial */
+[data-theme-toggle] .theme-icon-sun {
+  display: none;
+}
+[data-theme-toggle] .theme-icon-moon {
+  display: block;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) [data-theme-toggle] .theme-icon-sun {
+  display: block;
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) [data-theme-toggle] .theme-icon-moon {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) [data-theme-toggle] .theme-icon-sun {
+    display: block;
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) [data-theme-toggle] .theme-icon-moon {
+    display: none;
+  }
+}
+
+/* Etiquetas visibles en sidebar Admin según tema activo */
+.theme-label-dark {
+  display: inline;
+}
+.theme-label-light {
+  display: none;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-label-dark {
+  display: none;
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-label-light {
+  display: inline;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-label-dark {
+    display: none;
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-label-light {
+    display: inline;
+  }
+}
+
+/* Windows High Contrast / Forced Colors */
+@media (forced-colors: active) {
+  button,
+  a,
+  input,
+  select,
+  textarea,
+  [popover],
+  dialog {
+    border-color: ButtonBorder;
+  }
+}
+
+/* Tipografía editorial & Lucide Icons */
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+.lucide {
+  width: 1.125em;
+  height: 1.125em;
+  stroke-width: 1.9;
+  flex-shrink: 0;
+  vertical-align: middle;
+}

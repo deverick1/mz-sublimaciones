@@ -54,6 +54,10 @@ final class PedidoAcreditacionSupport {
         return value == null ? ZERO : value.setScale(2, RoundingMode.HALF_UP);
     }
 
+    static BigDecimal scaleNullable(BigDecimal value) {
+        return value == null ? null : value.setScale(2, RoundingMode.HALF_UP);
+    }
+
     static BigDecimal resolverTotal(Pedido pedido) {
         if (pedido.getTotalDecimal() != null) {
             return scale(pedido.getTotalDecimal());
@@ -101,6 +105,38 @@ final class PedidoAcreditacionSupport {
                 || clean.contains("..")
                 || clean.contains("\\")) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, errorMessage);
+        }
+    }
+
+    static void validarGeometriaArchivo(CheckoutArchivoRequest req) {
+        if (req == null) {
+            return;
+        }
+        BigDecimal maxPct = new BigDecimal("100");
+        BigDecimal minAng = new BigDecimal("-180");
+        BigDecimal maxAng = new BigDecimal("180");
+        BigDecimal maxCm = new BigDecimal("200");
+
+        if (req.posXPct() != null && (req.posXPct().compareTo(BigDecimal.ZERO) < 0 || req.posXPct().compareTo(maxPct) > 0)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "La posición horizontal de la estampa (posXPct) debe estar entre 0 y 100");
+        }
+        if (req.posYPct() != null && (req.posYPct().compareTo(BigDecimal.ZERO) < 0 || req.posYPct().compareTo(maxPct) > 0)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "La posición vertical de la estampa (posYPct) debe estar entre 0 y 100");
+        }
+        if (req.anguloGrados() != null && (req.anguloGrados().compareTo(minAng) < 0 || req.anguloGrados().compareTo(maxAng) > 0)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "El ángulo de rotación de la estampa (anguloGrados) debe estar entre -180 y 180");
+        }
+        if ((req.anchoCm() != null && (req.anchoCm().compareTo(BigDecimal.ZERO) <= 0 || req.anchoCm().compareTo(maxCm) > 0))
+                || (req.altoCm() != null && (req.altoCm().compareTo(BigDecimal.ZERO) <= 0 || req.altoCm().compareTo(maxCm) > 0))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Las dimensiones físicas de la estampa (anchoCm / altoCm) deben ser mayores a cero");
+        }
+        if (req.dpiCalculado() != null && (req.dpiCalculado() < 0 || req.dpiCalculado() > 10000)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "El valor dpiCalculado no puede ser negativo");
         }
     }
 
@@ -166,6 +202,12 @@ final class PedidoAcreditacionSupport {
                 : extraerNombreDesdeClave(req.storageKey()));
         archivo.setContentType(req.contentType());
         archivo.setTamanoBytes(req.tamanoBytes());
+        archivo.setPosXPct(scaleNullable(req.posXPct()));
+        archivo.setPosYPct(scaleNullable(req.posYPct()));
+        archivo.setAnguloGrados(scaleNullable(req.anguloGrados()));
+        archivo.setAnchoCm(scaleNullable(req.anchoCm()));
+        archivo.setAltoCm(scaleNullable(req.altoCm()));
+        archivo.setDpiCalculado(req.dpiCalculado());
         return archivo;
     }
 

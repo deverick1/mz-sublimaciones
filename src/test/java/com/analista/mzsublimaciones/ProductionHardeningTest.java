@@ -128,8 +128,8 @@ class ProductionHardeningTest {
     }
 
     @Test
-    @DisplayName("CA-03/CA-04: Panel /admin renderiza navegación responsive accesible, tablas con region y hooks M08")
-    void shouldRenderAccessibleResponsiveAdminPanelWithM08Hooks_whenAdminRouteRequested() throws Exception {
+    @DisplayName("CA-03/CA-04: Panel /admin renderiza navegación responsive accesible, tablas con region y secciones activas")
+    void shouldRenderAccessibleResponsiveAdminPanelWithActiveSections_whenAdminRouteRequested() throws Exception {
         // ARRANGE
         var request = get("/admin");
 
@@ -144,14 +144,18 @@ class ProductionHardeningTest {
                         containsString("id=\"adminSidebar\""),
                         containsString("id=\"adminSidebarToggle\""),
                         containsString("aria-controls=\"adminSidebar\""),
+                        containsString("id=\"adminThemeToggle\""),
                         containsString("<button type=\"button\" class=\"nav-item\""),
                         containsString("role=\"region\""),
                         containsString("tabindex=\"0\""),
-                        containsString("id=\"repGananciaNeta\""),
-                        containsString("id=\"repCostoInsumos\""),
-                        containsString("id=\"repMargen\""),
-                        containsString("id=\"repAlertasStock\""),
-                        containsString("id=\"repNotificacionesList\"")
+                        containsString("data-view=\"pedidos\""),
+                        containsString("data-view=\"stock\""),
+                        containsString("data-view=\"packs\""),
+                        containsString("data-view=\"tarifas\""),
+                        containsString("data-view=\"calculadora\""),
+                        containsString("data-view=\"clientes\""),
+                        containsString("data-view=\"pagos\""),
+                        not(containsString("data-view=\"reportes\""))
                 )));
     }
 }

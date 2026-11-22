@@ -4,10 +4,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      var s = localStorage.getItem('mz_color_scheme');
+      if (s === 'light' || s === 'dark') document.querySelector('meta[name="color-scheme"]').content = s;
+    } catch (e) {}
+  </script>
   <title>Editor de Diseño — MZ Sublimaciones</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/tokens.css}">
   <link rel="stylesheet" th:href="@{/css/tienda.css}">
   <link rel="stylesheet" th:href="@{/css/editor-diseno.css}">
   <link rel="icon" th:href="@{/img/logo-mz.jpg}" type="image/jpeg">
@@ -17,18 +25,40 @@
 
 <main class="editor-layout">
   <div class="editor-canvas-container">
-    <div class="canvas-wrapper">
+    <div
+      id="editorCanvasStage"
+      class="canvas-wrapper"
+      tabindex="0"
+      role="region"
+      aria-label="Lienzo interactivo de estampa"
+      aria-describedby="editorCanvasHelp">
       <canvas id="editorCanvas"></canvas>
     </div>
+    <p id="editorCanvasHelp" class="editor-canvas-help">
+      Mové la estampa arrastrando o con las flechas del teclado (2 px; Shift + flechas: 10 px; Inicio: centrar; [ / ]: rotar).
+    </p>
+    <div id="editorA11yStatus" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
   </div>
 
   <aside class="editor-sidebar" aria-labelledby="editorMainHeading">
     <div class="editor-header">
       <div class="editor-header-copy">
         <h1 id="editorMainHeading">Personalizar Diseño</h1>
-        <p>Subí tu diseño y ubicalo en el área de impresión</p>
+        <p>Elegí el tamaño de estampa, subí tu imagen y ubicala dentro de la prenda</p>
       </div>
-      <button type="button" class="modal-close" id="btnCerrarEditor" aria-label="Volver al catálogo">×</button>
+      <div class="editor-header-actions">
+        <button
+          type="button"
+          class="theme-toggle-btn"
+          id="editorThemeToggle"
+          data-theme-toggle
+          aria-label="Cambiar a modo oscuro"
+          title="Cambiar tema de color">
+          <i data-lucide="sun" class="theme-icon-sun" aria-hidden="true"></i>
+          <i data-lucide="moon" class="theme-icon-moon" aria-hidden="true"></i>
+        </button>
+        <button type="button" class="modal-close" id="btnCerrarEditor" aria-label="Volver al catálogo"><i data-lucide="x" aria-hidden="true"></i></button>
+      </div>
     </div>
 
     <!-- Resumen del Producto Seleccionado -->
@@ -41,18 +71,27 @@
     </div>
 
     <div class="editor-tabs" id="editorTabs" role="tablist" aria-label="Cara de la prenda">
-      <button type="button" class="tab-btn active" data-cara="FRENTE" role="tab">Frente</button>
-      <button type="button" class="tab-btn" data-cara="ESPALDA" role="tab">Espalda</button>
+      <button type="button" class="tab-btn active" data-cara="FRENTE" role="tab" aria-selected="true">Frente</button>
+      <button type="button" class="tab-btn" data-cara="ESPALDA" role="tab" aria-selected="false">Espalda</button>
     </div>
 
     <div class="editor-controls">
+      <!-- 1. Tamaño de estampa (gobierna estrictamente la escala del diseño) -->
+      <section class="editor-tarifa-group" id="editorTarifaGroup" aria-labelledby="editorTarifaLabel">
+        <div class="editor-tarifa-header">
+          <label id="editorTarifaLabel" for="editorTarifaSelect" class="editor-control-label">1. Tamaño de estampa</label>
+          <span id="editorDimensionesFisicasBadge" class="editor-dim-badge" aria-live="polite">—</span>
+        </div>
+        <select id="editorTarifaSelect" class="editor-select" aria-label="Tamaño de estampa" aria-describedby="editorTarifaHint">
+          <option value="">Cargando tamaños...</option>
+        </select>
+        <p id="editorTarifaHint" class="help-text">El tamaño de tu imagen sobre la prenda respeta exactamente la estampa elegida.</p>
+      </section>
+
+      <!-- 2. Carga de imagen -->
       <label class="file-upload-wrapper btn btn-ghost">
         <span class="btn-icon">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3.5 7.5h6l2 2h9v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>
-            <path d="M3.5 7.5v-2a2 2 0 0 1 2-2h4l2 2h4"/>
-            <path d="M12 12v5m-2-2 2 2 2-2"/>
-          </svg>
+          <i data-lucide="upload" aria-hidden="true"></i>
           Subir imagen
         </span>
         <input type="file" id="editorFileInput" accept="image/png,image/jpeg,image/jpg" aria-label="Subir imagen">
@@ -62,27 +101,38 @@
         Sube una imagen para analizar su calidad de impresión
       </div>
 
-      <div class="editor-actions">
-        <button type="button" class="btn btn-ghost" id="btnAjustar">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m13-5v3a2 2 0 0 1-2 2h-3"/>
-            <rect x="8" y="8" width="8" height="8" rx="1"/>
-          </svg>
-          <span>Ajustar al área</span>
-        </button>
-        <button type="button" class="btn btn-ghost" id="btnCentrar">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="6"/>
-            <path d="M12 2v4m0 12v4M2 12h4m12 0h4"/>
-          </svg>
-          <span>Centrar</span>
-        </button>
-      </div>
+      <!-- 3. Posición y rotación (escala manual deshabilitada) -->
+      <section class="editor-rotation-panel" aria-label="Posición y rotación de la estampa">
+        <div class="editor-rotation-buttons">
+          <button type="button" class="btn btn-ghost" id="btnCentrar" title="Centrar imagen en el área imprimible">
+            <i data-lucide="crosshair" aria-hidden="true"></i>
+            <span>Centrar</span>
+          </button>
+          <button type="button" class="btn btn-ghost" id="btnRotarIzq" title="Rotar 90 grados a la izquierda">-90°</button>
+          <button type="button" class="btn btn-ghost" id="btnRotarDer" title="Rotar 90 grados a la derecha">+90°</button>
+          <button type="button" class="btn btn-ghost" id="btnResetRotacion" title="Restablecer rotación a 0 grados">0°</button>
+        </div>
+
+        <div class="editor-rotation-slider-row">
+          <div class="editor-slider-header">
+            <label for="inputAnguloRotacion" class="editor-control-label">Rotación</label>
+            <output id="editorAnguloValor" class="editor-angle-output" for="inputAnguloRotacion">0°</output>
+          </div>
+          <input
+            type="range"
+            id="inputAnguloRotacion"
+            class="editor-range-slider"
+            min="-180"
+            max="180"
+            step="1"
+            value="0"
+            aria-label="Ángulo de rotación"
+            aria-valuetext="0°">
+        </div>
+      </section>
 
       <button type="button" class="btn btn-ghost editor-delete" id="btnEliminar">
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M4 7h16m-10 4v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"/>
-        </svg>
+        <i data-lucide="trash-2" aria-hidden="true"></i>
         <span>Eliminar imagen</span>
       </button>
     </div>
@@ -91,12 +141,13 @@
       <div id="editorOpcionesMultiples" class="editor-multi-options">
         <label for="chkAplicarATodos">
           <input type="checkbox" id="chkAplicarATodos">
-          Aplicar este diseño a todas las unidades
+          <span>Aplicar este diseño a todas las unidades</span>
         </label>
       </div>
+      <p id="editorStatusMsg" class="editor-status-msg" role="status" aria-live="polite"></p>
       <div class="editor-footer-actions">
-        <button type="button" class="btn btn-primary" id="btnGuardarDiseno">Guardar diseño actual</button>
-        <a href="/carrito" class="btn btn-secondary">Ver carrito</a>
+        <button type="button" class="btn btn-primary" id="btnGuardarEIrAlCarrito">Guardar e Ir al Carrito</button>
+        <button type="button" class="btn btn-secondary" id="btnGuardarYSeguir">Guardar y Seguir Comprando</button>
       </div>
     </div>
   </aside>
@@ -106,9 +157,13 @@
 
 <!-- Fabric.js desde CDN -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
+<script th:src="@{/js/core/iconos.js}" defer></script>
+<script th:src="@{/js/core/tema.js}"></script>
 <script th:src="@{/js/core/utilidades.js}"></script>
+<script th:src="@{/js/modulos/editor-escalas.js}"></script>
+<script th:src="@{/js/modulos/editor-flujo.js}"></script>
 <script th:src="@{/js/editor-diseno.js}"></script>
 
 </body>
 </html>
-

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+  <!-- ============ VISTA: PACKS PDFs ============ -->
+  <section th:fragment="seccionPacksPdf" class="view" id="view-packs" aria-label="Gestión de Packs PDFs">
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <div class="l">Packs totales</div>
+        <div class="v" id="packsTotal">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="l">Publicados en Diseños listos</div>
+        <div class="v" id="packsPublicados">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="l">Borradores</div>
+        <div class="v" id="packsBorradores">0</div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <search class="search-box">
+        <i data-lucide="search" aria-hidden="true"></i>
+        <input type="search" id="packsSearch" name="q" aria-label="Buscar pack PDF" placeholder="Buscar pack por nombre, descripción o archivo...">
+      </search>
+      <button type="button" class="btn toolbar-action-end" id="openAddPackPdfBtn">
+        <i data-lucide="plus" aria-hidden="true"></i>
+        <span>Agregar Pack PDF</span>
+      </button>
+    </div>
+
+    <div class="stock-filters-bar">
+      <div class="filter-pills" id="packsEstadoFilters" role="group" aria-label="Filtrar packs por publicación">
+        <button type="button" class="pill active" data-pack-estado="TODOS" aria-pressed="true">Todos</button>
+        <button type="button" class="pill" data-pack-estado="PUBLICADOS" aria-pressed="false">Publicados</button>
+        <button type="button" class="pill" data-pack-estado="BORRADORES" aria-pressed="false">Borradores</button>
+      </div>
+      <span class="stock-tag-badge stock-tag-badge--etiqueta">Catálogo destino: Diseños listos</span>
+    </div>
+
+    <div class="stock-grid" id="packsGrid"></div>
+  </section>
+
+</body>
+</html>

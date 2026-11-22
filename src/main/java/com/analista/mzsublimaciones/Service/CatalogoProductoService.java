@@ -192,6 +192,15 @@ public class CatalogoProductoService {
         producto.setTaza(request.categoriaComercial() == CategoriaProducto.TAZA);
         producto.setRemera(request.categoriaComercial() == CategoriaProducto.TEXTIL);
 
+        if (producto.getEtiqueta() == null || producto.getEtiqueta().isBlank()) {
+            String etiquetaDefault = switch (request.categoriaComercial()) {
+                case TAZA -> "Taza";
+                case DIGITAL -> "Pack digital";
+                default -> "Remera";
+            };
+            producto.setEtiqueta(etiquetaDefault);
+        }
+
         if (request.publicado() != null) {
             producto.setPublicado(request.publicado());
         }
@@ -215,6 +224,11 @@ public class CatalogoProductoService {
                 && (bytes[1] & 0xff) == 0xd8
                 && (bytes[2] & 0xff) == 0xff) {
             return "image/jpeg";
+        }
+        if (bytes.length >= 12
+                && bytes[0] == 'R' && bytes[1] == 'I' && bytes[2] == 'F' && bytes[3] == 'F'
+                && bytes[8] == 'W' && bytes[9] == 'E' && bytes[10] == 'B' && bytes[11] == 'P') {
+            return "image/webp";
         }
         return null;
     }
@@ -252,6 +266,8 @@ public class CatalogoProductoService {
         dto.setPrecioMayorista(p.getPrecioMayorista());
         dto.setCantidadMinimaMayorista(p.getCantidadMinimaMayorista() != null ? p.getCantidadMinimaMayorista() : 10);
         dto.setCategoria(p.getCategoria());
+        dto.setEtiqueta(p.getEtiqueta());
+        dto.setTalles(p.getTallesDisponibles());
         dto.setPersonalizable(p.isPersonalizable());
         dto.setBasico(p.isBasico());
         dto.setDisenoListo(p.isDisenoListo());

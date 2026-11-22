@@ -18,12 +18,12 @@
   };
 
   const ICONS = {
-    mug: '<svg viewBox="0 0 48 48" fill="none" stroke="#F4EEE1" stroke-width="2.5"><path d="M10 10h22v18a11 11 0 0 1-22 0z"/><path d="M32 16h4a6 6 0 0 1 0 12h-4"/></svg>',
-    shirt: '<svg viewBox="0 0 48 48" fill="none" stroke="#F4EEE1" stroke-width="2.5" stroke-linejoin="round"><path d="M16 8 8 14v8h5v18h22V22h5v-8l-8-6-8 5z"/></svg>',
-    plate: '<svg viewBox="0 0 48 48" fill="none" stroke="#F4EEE1" stroke-width="2.5"><circle cx="24" cy="24" r="15"/><circle cx="24" cy="24" r="6"/></svg>',
-    keychain: '<svg viewBox="0 0 48 48" fill="none" stroke="#F4EEE1" stroke-width="2.5"><circle cx="16" cy="14" r="6"/><path d="M20 18l14 14M28 26l6-6M32 30l6-6" stroke-linecap="round"/></svg>',
-    paper: '<svg viewBox="0 0 48 48" fill="none" stroke="#F4EEE1" stroke-width="2.5"><rect x="10" y="8" width="20" height="32" rx="2"/><path d="M30 14h8v22a4 4 0 0 1-8 0z"/></svg>',
-    press: '<svg viewBox="0 0 48 48" fill="none" stroke="#F4EEE1" stroke-width="2.5"><rect x="8" y="10" width="32" height="8" rx="1.5"/><path d="M24 22v10M18 32h12" stroke-linecap="round"/><rect x="10" y="34" width="28" height="6" rx="1.5"/></svg>'
+    mug: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10 10h22v18a11 11 0 0 1-22 0z"/><path d="M32 16h4a6 6 0 0 1 0 12h-4"/></svg>',
+    shirt: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M16 8 8 14v8h5v18h22V22h5v-8l-8-6-8 5z"/></svg>',
+    plate: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="24" cy="24" r="15"/><circle cx="24" cy="24" r="6"/></svg>',
+    keychain: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="16" cy="14" r="6"/><path d="M20 18l14 14M28 26l6-6M32 30l6-6" stroke-linecap="round"/></svg>',
+    paper: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="10" y="8" width="20" height="32" rx="2"/><path d="M30 14h8v22a4 4 0 0 1-8 0z"/></svg>',
+    press: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="8" y="10" width="32" height="8" rx="1.5"/><path d="M24 22v10M18 32h12" stroke-linecap="round"/><rect x="10" y="34" width="28" height="6" rx="1.5"/></svg>'
   };
 
   const WHATSAPP_NUMBER = '5493624941616';

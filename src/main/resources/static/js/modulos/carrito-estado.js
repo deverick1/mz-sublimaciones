@@ -35,10 +35,29 @@
     window.mzCart.items = cartItems;
   }
 
+  function clonarUnidadesFallbackSinPreviews(item) {
+    const cantidad = Math.max(1, parseInt(item.cantidad, 10) || 1);
+    const base = (item.unidades && item.unidades[0]) || { archivoClave: null, archivoNombre: null, notas: '' };
+    return Array.from({ length: cantidad }, (_, index) => {
+      if (index === 0) return Object.assign({}, base);
+      const clone = Object.assign({}, base);
+      delete clone.preview;
+      delete clone.previewFrente;
+      delete clone.previewEspalda;
+      return clone;
+    });
+  }
+
+  function syncSharedDesignUnits(item) {
+    if (window.EditorFlujo && typeof window.EditorFlujo.sincronizarUnidadesConDisenoCompartido === 'function') {
+      return window.EditorFlujo.sincronizarUnidadesConDisenoCompartido(item);
+    }
+    item.unidades = clonarUnidadesFallbackSinPreviews(item);
+    return item.unidades;
+  }
+
   function addToCart(item) {
-    item.unidades = Array.from({ length: item.cantidad }, (_, index) =>
-      (item.unidades && item.unidades[index]) || { archivoClave: null, archivoNombre: null, notas: '' }
-    );
+    syncSharedDesignUnits(item);
     window.mzCart.ultimaCotizacion = null;
     cartItems.push(item);
     window.mzCart.items = cartItems;
@@ -65,7 +84,7 @@
         productoId: Number(i.productId),
         tarifaEstampadoId: i.tarifaEstampadoId != null ? Number(i.tarifaEstampadoId) : null,
         insumoBaseId: i.insumoBaseId != null ? Number(i.insumoBaseId) : null,
-        tecnica: i.tecnica && i.tecnica !== 'NONE' ? i.tecnica : null,
+        tecnica: i.tecnica || null,
         cantidad: Number(i.cantidad),
         talle: i.talle || null,
         color: i.color || null
@@ -248,44 +267,89 @@
   const orderDireccionGroup = document.getElementById('orderDireccionGroup');
   const orderDireccion = document.getElementById('orderDireccion');
   const orderSubmitBtn = document.getElementById('orderSubmitBtn');
+  const btnCopiarAlias = document.getElementById('btnCopiarAlias');
+  const mpLoginNotice = document.getElementById('mpLoginNotice');
+
+  let configuracionPagoPublica = {
+    titular: 'MZ Sublimaciones (Alexis Marangoni)',
+    alias: 'MZ.SUBLIMACIONES.MP',
+    cbu: '0000003100010002000300',
+    banco: 'Mercado Pago / Banco del Chaco',
+    whatsappComprobante: '5493624941616',
+    instruccionesExtra: 'Al confirmar te damos el enlace directo para enviar el comprobante por WhatsApp.'
+  };
+
+  function aplicarConfiguracionPagoEnModal(cfg) {
+    if (!cfg || typeof cfg !== 'object') return;
+    configuracionPagoPublica = Object.assign({}, configuracionPagoPublica, cfg);
+    const setTxt = (id, val) => {
+      const el = document.getElementById(id);
+      if (el && val) el.textContent = val;
+    };
+    setTxt('bankAliasValue', configuracionPagoPublica.alias);
+    setTxt('bankCbuValue', configuracionPagoPublica.cbu);
+    setTxt('bankTitularValue', configuracionPagoPublica.titular);
+    setTxt('bankBancoValue', configuracionPagoPublica.banco);
+    setTxt('bankInstructionsValue', configuracionPagoPublica.instruccionesExtra);
+  }
+
+  async function cargarConfiguracionPagoPublica() {
+    if (typeof fetch !== 'function') return configuracionPagoPublica;
+    try {
+      const res = await fetch('/api/publico/configuracion-pago', { headers: { Accept: 'application/json' } });
+      if (!res.ok) return configuracionPagoPublica;
+      const data = await res.json();
+      aplicarConfiguracionPagoEnModal(data);
+    } catch (ignored) {
+      /* mantener fallback local */
+    }
+    return configuracionPagoPublica;
+  }
+
+  function setupCheckoutClosedByFallback(dialogEl) {
+    if (!dialogEl || dialogEl.dataset.closedByInit) return;
+    dialogEl.dataset.closedByInit = '1';
+    if (typeof HTMLDialogElement !== 'undefined' && !('closedBy' in HTMLDialogElement.prototype)) {
+      const outside = (e) => {
+        const r = dialogEl.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      let pressedOutside = false;
+      dialogEl.addEventListener('pointerdown', (e) => { pressedOutside = outside(e); });
+      dialogEl.addEventListener('pointerup', (e) => {
+        if (pressedOutside && outside(e) && dialogEl.open) {
+          closeOrderForm();
+        }
+      });
+    }
+  }
 
   function renderOrderSummary() {
     if (!orderSummary) return;
 
     const escapeHtml = window.escapeHtml || String;
     const money = window.money || ((n) => '$' + n);
-
-    const contarDisenos = (item) =>
-      (item.unidades || []).filter((unit) =>
-        Boolean(unit.archivoClave || unit.archivoClaveFrente || unit.archivoClaveEspalda || unit.archivo)
-      ).length;
+    const serverQuote = window.mzCart && window.mzCart.ultimaCotizacion;
 
     orderSummary.innerHTML = `
-      <p class="order-summary-label">
-        Tu pedido (${cartItems.length} ${cartItems.length === 1 ? 'producto' : 'productos'})
-      </p>
+      <div class="order-summary-top">
+        <span class="order-summary-label">Tu pedido (${cartItems.length} ${cartItems.length === 1 ? 'ítem' : 'ítems'})</span>
+        <strong class="order-summary-total">${money(cartTotal())}</strong>
+      </div>
       <ul class="order-summary-list">
         ${cartItems
-          .map((item) => {
-            const cantidadDisenos = contarDisenos(item);
-            const effPrice = getEffectiveUnitPrice(item, cartItems);
-            const isMay = item.precioMayorista && effPrice === Number(item.precioMayorista);
+          .map((item, idx) => {
+            const quoted = serverQuote && Array.isArray(serverQuote.items) ? serverQuote.items[idx] : null;
+            const lineSubtotal = quoted ? Number(quoted.subtotal) : Number(item.cantidad) * getEffectiveUnitPrice(item, cartItems);
             return `
               <li>
-                <div>
-                  <strong>${item.cantidad} × ${escapeHtml(item.nombre)}</strong>
-                  — ${money(item.cantidad * effPrice)}
-                  ${isMay ? '<span style="font-size:0.75rem; color:#059669; font-weight:700; margin-left:6px; background:#ecfdf5; padding:2px 6px; border-radius:4px;">(Precio Mayorista)</span>' : '<span style="font-size:0.75rem; color:#6b7280; margin-left:6px;">(Precio Minorista)</span>'}
-                </div>
-                ${cantidadDisenos > 0 ? `<small> · ${cantidadDisenos} unidad(es) con diseño</small>` : ''}
+                <span>${item.cantidad} × ${escapeHtml(item.nombre)}${item.medidaCm ? ` <small>(${escapeHtml(item.medidaCm)} cm)</small>` : ''}</span>
+                <strong>${money(lineSubtotal)}</strong>
               </li>
             `;
           })
           .join('')}
       </ul>
-      <p class="order-summary-total">
-        Total: ${money(cartTotal())}
-      </p>
     `;
   }
 
@@ -298,6 +362,8 @@
       ? Number(serverQuote.montoSena50)
       : Math.round(total * 50) / 100;
     const money = window.money || ((n) => '$' + n);
+    const token = typeof window.getToken === 'function' ? window.getToken() : null;
+    const user = typeof window.getUser === 'function' ? window.getUser() : null;
 
     const mpOpcionesGroup = document.getElementById('mpOpcionesGroup');
     const transferenciaInfoGroup = document.getElementById('transferenciaInfoGroup');
@@ -309,6 +375,9 @@
 
     if (mpOpcionesGroup) mpOpcionesGroup.hidden = (metodoPago !== 'mercadopago');
     if (transferenciaInfoGroup) transferenciaInfoGroup.hidden = (metodoPago !== 'transferencia');
+    if (mpLoginNotice) {
+      mpLoginNotice.hidden = metodoPago !== 'mercadopago' || Boolean(token || user);
+    }
 
     document.querySelectorAll('.payment-option').forEach((el) => {
       const input = el.querySelector('input[name="orderMetodoPago"]');
@@ -322,13 +391,11 @@
 
     if (orderSubmitBtn) {
       if (metodoPago === 'transferencia') {
-        orderSubmitBtn.textContent = 'Confirmar pedido por Transferencia';
+        orderSubmitBtn.textContent = `Confirmar por Transferencia (${money(total)})`;
       } else {
-        if (tipoCobro === 'senia') {
-          orderSubmitBtn.textContent = `Pagar 50% de Seña (${money(senia)})`;
-        } else {
-          orderSubmitBtn.textContent = `Pagar 100% Total (${money(total)})`;
-        }
+        orderSubmitBtn.textContent = tipoCobro === 'senia'
+          ? `Pagar 50% de Seña (${money(senia)})`
+          : `Pagar 100% Total (${money(total)})`;
       }
     }
   }
@@ -339,8 +406,13 @@
       return;
     }
 
+    setupCheckoutClosedByFallback(orderOverlay);
+    cargarConfiguracionPagoPublica();
     renderOrderSummary();
-    if (orderForm) orderForm.reset();
+    if (orderForm) {
+      orderForm.reset();
+      orderForm.querySelectorAll('[aria-invalid]').forEach((el) => el.removeAttribute('aria-invalid'));
+    }
     if (orderMsg) {
       orderMsg.textContent = '';
       orderMsg.innerHTML = '';
@@ -352,15 +424,15 @@
     if (orderDireccionGroup) orderDireccionGroup.hidden = true;
     const soloDigital = cartItems.length > 0 && cartItems.every((i) => i.tipo === 'DIGITAL_PACK');
     if (orderEntrega) {
-      orderEntrega.value = soloDigital && orderEntrega.querySelector('option[value="digital"]') ? 'digital' : 'retiro';
+      const digitalOpt = orderEntrega.querySelector('option[value="digital"]');
+      if (digitalOpt) digitalOpt.hidden = !soloDigital;
+      orderEntrega.value = soloDigital && digitalOpt ? 'digital' : 'retiro';
     }
 
-    // [WEB-02] Autocompletar datos del cliente desde la sesión activa
     const user = typeof window.getUser === 'function' ? window.getUser() : null;
     if (user) {
       const nombreInput = document.getElementById('orderNombre');
       const telefonoInput = document.getElementById('orderTelefono');
-      const emailInput = document.getElementById('orderEmail');
       if (nombreInput) {
         const nombreCompleto = [user.nombre, user.apellido].filter(Boolean).join(' ').trim();
         nombreInput.value = nombreCompleto || user.nombre || '';
@@ -368,34 +440,53 @@
       if (telefonoInput && user.telefono) {
         telefonoInput.value = user.telefono;
       }
-      if (emailInput && user.email) {
-        emailInput.value = user.email;
-      }
     }
 
     updateCheckoutPaymentUi();
 
     closeCart();
-    if (orderOverlay) orderOverlay.hidden = false;
+    if (orderOverlay) {
+      if (typeof orderOverlay.showModal === 'function') {
+        if (!orderOverlay.open) orderOverlay.showModal();
+      } else {
+        orderOverlay.hidden = false;
+      }
+    }
   }
 
   function closeOrderForm() {
-    if (orderOverlay) orderOverlay.hidden = true;
+    if (orderOverlay) {
+      if (typeof orderOverlay.close === 'function' && orderOverlay.open) {
+        orderOverlay.close();
+      } else {
+        orderOverlay.hidden = true;
+      }
+    }
   }
 
   if (orderClose) {
     orderClose.addEventListener('click', closeOrderForm);
   }
 
-  if (orderOverlay) {
-    orderOverlay.addEventListener('click', (e) => {
-      if (e.target === orderOverlay) closeOrderForm();
+  if (btnCopiarAlias) {
+    btnCopiarAlias.addEventListener('click', async () => {
+      const alias = document.getElementById('bankAliasValue')?.textContent.trim() || 'MZ.SUBLIMACIONES.MP';
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          await navigator.clipboard.writeText(alias);
+        }
+        btnCopiarAlias.textContent = '¡Alias copiado!';
+        window.setTimeout(() => { btnCopiarAlias.textContent = 'Copiar Alias'; }, 2000);
+      } catch (ignored) {
+        btnCopiarAlias.textContent = alias;
+      }
     });
   }
 
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && orderOverlay && !orderOverlay.hidden) {
-      closeOrderForm();
+  ['orderNombre', 'orderTelefono', 'orderDireccion'].forEach((fieldId) => {
+    const el = document.getElementById(fieldId);
+    if (el) {
+      el.addEventListener('input', () => el.removeAttribute('aria-invalid'));
     }
   });
 
@@ -423,8 +514,9 @@
     const lista = Array.isArray(unidades) ? unidades : [];
     const vistos = new Set();
     const archivos = [];
+    const toFiniteNum = (val) => (val != null && Number.isFinite(Number(val)) ? Number(val) : null);
 
-    const agregarArchivo = (cara, storageKey, nombreOriginal) => {
+    const agregarArchivo = (cara, storageKey, nombreOriginal, meta = {}) => {
       if (typeof storageKey !== 'string' || !storageKey.startsWith('private/disenos-clientes/')) {
         return;
       }
@@ -432,26 +524,51 @@
         return;
       }
       vistos.add(storageKey);
+      const geom = meta.geometria && typeof meta.geometria === 'object' ? meta.geometria : {};
+      const dpiFallback = toFiniteNum(meta.dpi);
       archivos.push({
         cara,
         storageKey,
         nombreOriginal: nombreOriginal || storageKey.split('/').pop() || 'diseno',
-        contentType: null,
-        tamanoBytes: null
+        contentType: meta.contentType || null,
+        tamanoBytes: toFiniteNum(meta.tamanoBytes),
+        posXPct: toFiniteNum(geom.posXPct),
+        posYPct: toFiniteNum(geom.posYPct),
+        anguloGrados: toFiniteNum(geom.anguloGrados),
+        anchoCm: toFiniteNum(geom.anchoCm),
+        altoCm: toFiniteNum(geom.altoCm),
+        dpiCalculado: geom.dpiCalculado != null && Number.isFinite(Number(geom.dpiCalculado))
+          ? Math.round(Number(geom.dpiCalculado))
+          : (dpiFallback != null ? Math.round(dpiFallback) : null)
       });
     };
 
     lista.forEach((unit) => {
       if (!unit || typeof unit !== 'object') return;
       if (unit.archivoClaveFrente) {
-        agregarArchivo('FRENTE', unit.archivoClaveFrente, unit.archivoNombreFrente);
+        agregarArchivo('FRENTE', unit.archivoClaveFrente, unit.archivoNombreFrente, {
+          contentType: unit.contentTypeFrente,
+          tamanoBytes: unit.tamanoBytesFrente,
+          geometria: unit.geometriaFrente,
+          dpi: unit.dpiFrente
+        });
       }
       if (unit.archivoClaveEspalda) {
-        agregarArchivo('ESPALDA', unit.archivoClaveEspalda, unit.archivoNombreEspalda);
+        agregarArchivo('ESPALDA', unit.archivoClaveEspalda, unit.archivoNombreEspalda, {
+          contentType: unit.contentTypeEspalda,
+          tamanoBytes: unit.tamanoBytesEspalda,
+          geometria: unit.geometriaEspalda,
+          dpi: unit.dpiEspalda
+        });
       }
       const claveSimple = unit.archivoClave || (unit.archivo && unit.archivo.clave) || null;
       if (claveSimple) {
-        agregarArchivo(unit.cara || 'UNICA', claveSimple, unit.archivoNombre || (unit.archivo && unit.archivo.nombre));
+        agregarArchivo(unit.cara || 'UNICA', claveSimple, unit.archivoNombre || (unit.archivo && unit.archivo.nombre), {
+          contentType: unit.contentType,
+          tamanoBytes: unit.tamanoBytes,
+          geometria: unit.geometria,
+          dpi: unit.dpi
+        });
       }
     });
 
@@ -474,7 +591,7 @@
           productoId: Number(item.productId),
           tarifaEstampadoId: item.tarifaEstampadoId != null ? Number(item.tarifaEstampadoId) : null,
           insumoBaseId: item.insumoBaseId != null ? Number(item.insumoBaseId) : null,
-          tecnica: item.tecnica && item.tecnica !== 'NONE' ? item.tecnica : null,
+          tecnica: item.tecnica || null,
           cantidad: Number(item.cantidad),
           talle: item.talle || null,
           color: item.color || null,
@@ -489,22 +606,43 @@
     orderForm.addEventListener('submit', async (e) => {
       e.preventDefault();
 
-      const nombre = document.getElementById('orderNombre')?.value.trim() || '';
-      const telefono = document.getElementById('orderTelefono')?.value.trim() || '';
-      const email = document.getElementById('orderEmail')?.value.trim() || '';
+      const nombreInput = document.getElementById('orderNombre');
+      const telefonoInput = document.getElementById('orderTelefono');
+      const user = typeof window.getUser === 'function' ? window.getUser() : null;
+      const nombre = nombreInput?.value.trim() || '';
+      const telefono = telefonoInput?.value.trim() || '';
+      const email = user?.email || '';
       const entrega = orderEntrega?.value || '';
       const direccion = orderDireccion?.value.trim() || '';
-      const notas = document.getElementById('orderNotas')?.value.trim() || '';
+      const notas = '';
       const metodoPago = document.querySelector('input[name="orderMetodoPago"]:checked')?.value || 'mercadopago';
       const tipoCobro = document.querySelector('input[name="orderTipoCobro"]:checked')?.value || 'senia';
 
-      if (!nombre || !telefono) {
+      if (!nombre) {
+        if (nombreInput) {
+          nombreInput.setAttribute('aria-invalid', 'true');
+          nombreInput.focus();
+        }
         orderMsg.style.color = '#D6336C';
-        orderMsg.textContent = 'Completá al menos tu nombre y teléfono.';
+        orderMsg.textContent = 'Ingresá tu nombre y apellido.';
+        return;
+      }
+
+      if (!telefono) {
+        if (telefonoInput) {
+          telefonoInput.setAttribute('aria-invalid', 'true');
+          telefonoInput.focus();
+        }
+        orderMsg.style.color = '#D6336C';
+        orderMsg.textContent = 'Ingresá tu número de WhatsApp para coordinar el pedido.';
         return;
       }
 
       if (entrega === 'envio' && !direccion) {
+        if (orderDireccion) {
+          orderDireccion.setAttribute('aria-invalid', 'true');
+          orderDireccion.focus();
+        }
         orderMsg.style.color = '#D6336C';
         orderMsg.textContent = 'Ingresá la dirección de envío.';
         return;
@@ -667,10 +805,11 @@
           renderCart();
 
           const escapeHtml = window.escapeHtml || String;
+          const waNum = String(configuracionPagoPublica.whatsappComprobante || '5493624941616').replace(/\D/g, '') || '5493624941616';
           const waMsg = encodeURIComponent(
             `¡Hola MZ Sublimaciones! Acabo de registrar el pedido #${pedido.pedidoId} por transferencia bancaria y te envío el comprobante de pago.`
           );
-          const waLink = `https://wa.me/5493624941616?text=${waMsg}`;
+          const waLink = `https://wa.me/${waNum}?text=${waMsg}`;
 
           orderMsg.style.color = '#059669';
           orderMsg.innerHTML = `
@@ -709,37 +848,14 @@
     });
   }
 
-  /* ---------- newsletter ---------- */
-  const newsletterForm = document.getElementById('newsletterForm');
-  const formMsg = document.getElementById('formMsg');
-
-  if (newsletterForm) {
-    newsletterForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const email = document.getElementById('newsletterEmail');
-
-      if (!email || !email.checkValidity()) {
-        if (formMsg) {
-          formMsg.textContent = 'Ingresá un email válido.';
-          formMsg.style.color = '#D6336C';
-        }
-        return;
-      }
-
-      if (formMsg) {
-        formMsg.textContent = '¡Listo! Te vamos a escribir con las novedades.';
-        formMsg.style.color = '#12A6B0';
-      }
-      newsletterForm.reset();
-    });
-  }
-
   window.mzCart.saveCart = saveCart;
+  window.mzCart.syncSharedDesignUnits = syncSharedDesignUnits;
   window.mzCart.addToCart = addToCart;
   window.mzCart.removeFromCart = removeFromCart;
   window.mzCart.renderCart = renderCart;
   window.mzCart.buildCotizacionRequest = buildCotizacionRequest;
   window.mzCart.cotizarEnServidor = cotizarEnServidor;
+  window.mzCart.extraerArchivosV3Item = extraerArchivosV3Item;
 
   renderCart();
 })();

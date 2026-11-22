@@ -146,8 +146,12 @@ public class PricingEngineService {
         }
 
         InsumoBase insumo = resolverInsumoBase(req, producto);
+        boolean esVentaLisaDeBasico = req.tecnica() == TecnicaEstampado.NONE
+                && req.tarifaEstampadoId() == null
+                && producto.isBasico();
         boolean esTextilPersonalizado = producto.getTipo() == TipoProducto.FISICO_PERSONALIZADO
-                && producto.getCategoriaComercial() == CategoriaProducto.TEXTIL;
+                && producto.getCategoriaComercial() == CategoriaProducto.TEXTIL
+                && !esVentaLisaDeBasico;
 
         if (esTextilPersonalizado) {
             if (req.tarifaEstampadoId() == null) {

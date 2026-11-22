@@ -5,8 +5,10 @@ import com.analista.mzsublimaciones.Dto.CheckoutPagoResponse;
 import com.analista.mzsublimaciones.Dto.CheckoutPedidoRequest;
 import com.analista.mzsublimaciones.Dto.CheckoutPedidoResponse;
 import com.analista.mzsublimaciones.Service.CheckoutService;
+import com.analista.mzsublimaciones.Service.ConfiguracionPagoService;
 import com.analista.mzsublimaciones.Service.MercadoPagoService;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -25,13 +27,24 @@ public class PublicCheckoutController {
 
     private final CheckoutService checkoutService;
     private final MercadoPagoService mercadoPagoService;
+    private final ConfiguracionPagoService configuracionPagoService;
 
     public PublicCheckoutController(
             CheckoutService checkoutService,
             MercadoPagoService mercadoPagoService
     ) {
+        this(checkoutService, mercadoPagoService, null);
+    }
+
+    @Autowired
+    public PublicCheckoutController(
+            CheckoutService checkoutService,
+            MercadoPagoService mercadoPagoService,
+            ConfiguracionPagoService configuracionPagoService
+    ) {
         this.checkoutService = checkoutService;
         this.mercadoPagoService = mercadoPagoService;
+        this.configuracionPagoService = configuracionPagoService;
     }
 
     @PostMapping
@@ -46,7 +59,9 @@ public class PublicCheckoutController {
 
         if ("transferencia".equals(metodoPago)) {
             // [WEB-04] CA-1 y CA-3: Transferencia Bancaria
-            String instrucciones = "CBU: 0000003100010002000300 | Alias: MZ.SUBLIMACIONES.MP | Titular: Alexis Marangoni | Banco: Mercado Pago / Chaco. Envianos el comprobante por WhatsApp indicando el pedido #" + pedido.pedidoId();
+            String instrucciones = configuracionPagoService != null
+                    ? configuracionPagoService.construirInstruccionesTransferencia(pedido.pedidoId())
+                    : "CBU: 0000003100010002000300 | Alias: MZ.SUBLIMACIONES.MP | Titular: Alexis Marangoni | Banco: Mercado Pago / Chaco. Envianos el comprobante por WhatsApp indicando el pedido #" + pedido.pedidoId();
             CheckoutPagoResponse respuesta = new CheckoutPagoResponse(
                     pedido.pedidoId(),
                     pedido.estado(),

@@ -24,6 +24,12 @@ public interface ProductoRepository extends JpaRepository<Producto, Integer> {
 
     List<Producto> findByTipoAndActivoTrueOrderByNombreAsc(TipoProducto tipo);
 
+    @Query("select count(p) from Pedido p where p.producto.id = :productoId")
+    long countPedidosAsociados(@Param("productoId") int productoId);
+
+    @Query("select count(i) from PedidoItem i where i.productoId = :productoId or (i.variante is not null and i.variante.producto.id = :productoId)")
+    long countItemsPedidoAsociados(@Param("productoId") int productoId);
+
     @Query("""
             select p from Producto p
             left join fetch p.insumoBase

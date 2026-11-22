@@ -63,6 +63,12 @@ public class Producto {
 
     private String categoria = "Sublimación";
 
+    @Column(name = "etiqueta", length = 80)
+    private String etiqueta;
+
+    @Column(name = "talles", length = 255)
+    private String talles;
+
     private String proveedor;
 
     @Column(nullable = false, columnDefinition = "boolean default false")
@@ -150,6 +156,17 @@ public class Producto {
 
     public void setCantidad(int cantidad) {
         this.stock = cantidad;
+    }
+
+    public List<String> getTallesDisponibles() {
+        if (talles == null || talles.isBlank()) {
+            return List.of();
+        }
+        return java.util.Arrays.stream(talles.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .distinct()
+                .toList();
     }
 
     public java.util.Map<String, String> getFotosPorColor() {

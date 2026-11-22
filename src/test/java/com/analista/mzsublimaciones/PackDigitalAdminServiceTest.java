@@ -135,6 +135,11 @@ class PackDigitalAdminServiceTest {
         assertEquals(TipoProducto.DIGITAL_PACK, almacenado.getTipo());
         assertEquals(CategoriaProducto.DIGITAL, almacenado.getCategoriaComercial());
         assertEquals(TecnicaEstampado.NONE, almacenado.getTecnicaDefault());
+        assertTrue(almacenado.isDisenoListo());
+        assertFalse(almacenado.isPersonalizable());
+        assertFalse(almacenado.isBasico());
+        assertFalse(almacenado.isTaza());
+        assertEquals("Pack PDF", almacenado.getEtiqueta());
         verify(objectStorageService, never()).deleteIfExists(anyString());
     }
 
@@ -221,7 +226,9 @@ class PackDigitalAdminServiceTest {
             "pack fiestas.rar, RAR4, application/vnd.rar, pack_fiestas.rar",
             "pack fuentes.rar, RAR5, application/vnd.rar, pack_fuentes.rar",
             "vectores 2026.zip, ZIP, application/zip, vectores_2026.zip",
-            "moldes cajas.pdf, PDF, application/pdf, moldes_cajas.pdf"
+            "moldes cajas.pdf, PDF, application/pdf, moldes_cajas.pdf",
+            "pack vectores.7z, 7Z, application/x-7z-compressed, pack_vectores.7z",
+            "plantillas sublimacion.tar.gz, GZ, application/gzip, plantillas_sublimacion.tar.gz"
     })
     @DisplayName("CA-03 / RN-01: Valida magic bytes por streaming (mark/reset), preserva bytes y limpia archivo previo")
     void shouldStreamValidPackToPrivateStorageAndDeletePrevious_whenFormatMatchesMagicBytes(
@@ -277,9 +284,9 @@ class PackDigitalAdminServiceTest {
     @ParameterizedTest(name = "CA-03: Rechaza defecto \"{0}\" sin invocar upload")
     @CsvSource({
             "VACIO, vacio.rar, El archivo del pack digital es obligatorio",
-            "EXT_INVALIDA, malware.exe, 'Solo se admiten packs en formato .rar, .zip o .pdf'",
-            "RAR_FALSO, falso.rar, 'El archivo del pack debe ser un RAR, ZIP o PDF válido'",
-            "ZIP_FALSO, falso.zip, 'El archivo del pack debe ser un RAR, ZIP o PDF válido'"
+            "EXT_INVALIDA, malware.exe, 'Solo se admiten packs en formato .pdf, .zip, .rar, .7z o .gz/.tar.gz'",
+            "RAR_FALSO, falso.rar, 'El archivo del pack debe ser un PDF, ZIP, RAR, 7Z o GZ válido'",
+            "ZIP_FALSO, falso.zip, 'El archivo del pack debe ser un PDF, ZIP, RAR, 7Z o GZ válido'"
     })
     @DisplayName("CA-03: Rechaza archivo vacío, extensión no permitida o magic bytes falsificados")
     void shouldRejectInvalidFileExtensionOrMagicBytesWithoutUploading_whenFileIsFake(
@@ -319,6 +326,8 @@ class PackDigitalAdminServiceTest {
             case "RAR5" -> new byte[]{0x52, 0x61, 0x72, 0x21, 0x1A, 0x07, 0x01, 0x00, 0x10};
             case "ZIP" -> new byte[]{0x50, 0x4B, 0x03, 0x04, 0x14, 0x00, 0x00, 0x00};
             case "PDF" -> "%PDF-1.7 pack imprimible".getBytes(StandardCharsets.UTF_8);
+            case "7Z" -> new byte[]{0x37, 0x7A, (byte) 0xBC, (byte) 0xAF, 0x27, 0x1C, 0x00, 0x04};
+            case "GZ" -> new byte[]{0x1F, (byte) 0x8B, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00};
             default -> throw new IllegalArgumentException(format);
         };
     }

@@ -236,6 +236,7 @@ public class PedidoPresencialService {
                             archivo != null ? archivo.storageKey() : null,
                             "Clave de archivo de diseño inválida para mostrador"
                     );
+                    PedidoAcreditacionSupport.validarGeometriaArchivo(archivo);
                 }
             }
         }

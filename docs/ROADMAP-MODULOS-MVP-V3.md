@@ -19,6 +19,10 @@ Este documento registra el plan de implementación **módulo por módulo** hacia
 | 7 | `M07` | Gestión de Taller & Máquina de Estados Operativos | `v3-07-gestion-taller-maquina-estados` | `RF09`, `RF10`, `RF11`, `CU05` | `M05`, `M06` | ✅ Completado | `102/102 M07 (390/390 total)` | `refactor/mvp-v3` |
 | 8 | `M08` | Notificaciones Email `@Async`, Reportes Financieros & Dashboard | `v3-08-notificaciones-reportes-dashboard` | `RF12`, `RF11` (alertas) | `M05`–`M07` | ✅ Completado | `111/111 M08 (417/417 total)` | `refactor/mvp-v3` |
 | 9 | `M09` | Pulido UX/UI Integral, Responsive Bootstrap 5 & Hardening Producción | `v3-09-pulido-ux-ui-hardening-produccion` | `RNF02`, End-to-End MVP | `M01`–`M08` | ✅ Completado | `120/120 M09 (438/438 total)` | `refactor/mvp-v3` |
+| 10 | `M10` | Editor Gelato: Motor Canvas, Escalas Bloqueadas por Tarifa & Rotación | `v3-10-editor-gelato-motor-canvas-escalas` | Gelato v3.2 (`CA-01`–`CA-06`) | `M02`, `M03`, `M09` | ✅ Completado | `16/16 M10 (455/455 total)` | `refactor/mvp-v3` |
+| 11 | `M11` | Flujo Catálogo $\rightarrow$ Editor Gelato $\rightarrow$ Catálogo / Carrito & Cantidades `+`/`-` | `v3-11-flujo-catalogo-editor-carrito` | Gelato v3.2 (Flujo & Carrito) | `M10` | ✅ Completado | `14/14 M11 (470/470 total)` | `refactor/mvp-v3` |
+| 12 | `M12` | Persistencia Geometría de Estampa (`V6`) & Integración Cola de Taller | `v3-12-persistencia-posicion-taller-v6` | Gelato v3.2 (Taller `M07`) | `M11` | ✅ Completado | `14/14 M12 (484/484 total)` | `refactor/mvp-v3` |
+| 13 | `M13` | Accesibilidad Táctil/Teclado & Regresión Integral Editor Gelato v3.2 | `v3-13-verificacion-e2e-responsive-editor` | Gelato v3.2 (Cierre QA) | `M10`–`M12` | ✅ Completado | `12/12 M13 (496/496 total)` | `refactor/mvp-v3` |
 
 **Leyenda de Estados:** `⬜ Pendiente` | `📝 En ATDD (Esperando Aprobación)` | `🔄 En TDD (Red/Green/Refactor)` | `✅ Completado`
 
@@ -90,6 +94,27 @@ Este documento registra el plan de implementación **módulo por módulo** hacia
   * Verificación integral de sintaxis JS, suite completa Maven (`./mvnw.cmd test`), pruebas de humo end-to-end y checklist final de despliegue a producción (variables de entorno, Flyway, S3, SMTP, Webhook MP).
 * **Criterio de Cierre (DoD):** 100% de la suite de pruebas en verde sin advertencias críticas y guía de despliegue lista.
 
+### `M10` — Editor Gelato: Motor Canvas, Escalas Bloqueadas por Tarifa & Rotación (`v3-10-editor-gelato-motor-canvas-escalas`)
+* **Alcance:**
+  * Selector `"Tamaño de estampa"` (`TarifaEstampado` desde `GET /api/publico/tarifas`) integrado en la barra lateral de `/editor`.
+  * Módulo puro `editor-escalas.js` que convierte `medidaCm` en escala uniforme estrictamente bloqueada (`lockScalingX/Y: true`, ocultando tiradores `tl..mb` y eliminando `#btnAjustar`), acota el movimiento dentro del área imprimible, expone controles de rotación (`-90°`, `+90°`, `0°`, `<input type="range">`) y recalcula DPI físico en tiempo real.
+* **Criterio de Cierre (DoD):** ATDD aprobado, `EditorDisenoGelatoM10Test` + `ViewRenderingTest` + suite Maven completa en verde y `walkthrough.md` generado.
+
+### `M11` — Flujo Catálogo $\rightarrow$ Editor Gelato $\rightarrow$ Catálogo / Carrito & Cantidades `+`/`-` (`v3-11-flujo-catalogo-editor-carrito`)
+* **Alcance:**
+  * Selector de cantidad inicial (`#productCantidad`) y borrador previo al carrito (`mz_editor_draft`) para `FISICO_PERSONALIZADO` sin ensuciar `mz_cart`.
+  * Doble salida explícita en `/editor` (`"Guardar e Ir al Carrito"` $\rightarrow$ `/carrito` y `"Guardar y Seguir Comprando"` $\rightarrow$ catálogo de origen), preservación de caras `FRENTE`/`ESPALDA`, subida de 1 o 2 caras a `DisenoUploadController`, captura de geometría normalizada y ajuste `+`/`-` en `/carrito` compartiendo diseño sin bloat Base64 y recalculando $Q_{\text{sub}}$.
+* **Criterio de Cierre (DoD):** ATDD aprobado, `EditorDisenoGelatoM11Test` + `EditorDisenoGelatoM10Test` + `CartStorageQuotaTest` + `ViewRenderingTest` + suite Maven completa en verde y `walkthrough.md` generado.
+
+### `M12` — Persistencia Geometría de Estampa (`V6`) & Taller (`v3-12-persistencia-posicion-taller-v6`)
+* **Alcance:**
+  * Migración Flyway `V6__m12_editor_geometria_estampa.sql` sobre `detalle_pedido_archivos` (`pos_x_pct`, `pos_y_pct`, `angulo_grados`, `ancho_cm`, `alto_cm`, `dpi_calculado`), validación estricta de rangos en checkout/mostrador (`400 BAD_REQUEST`), extensión de `CheckoutArchivoRequest`/`TallerArchivoDto`, mapeo frontend desde `carrito-estado.js` y visualización segura de guía de taller en `pedidos.js` sin exponer costos al `EMPLEADO`.
+* **Criterio de Cierre (DoD):** ATDD aprobado, Flyway `V6` aplicado limpiamente, `EditorGeometriaTallerM12Test` + suites completas Maven en verde (`484/484`) y `walkthrough.md` generado.
+
+### `M13` — Accesibilidad Táctil/Teclado & Regresión Integral v3.2 (`v3-13-verificacion-e2e-responsive-editor`)
+* **Alcance:** Lienzo enfocable (`#editorCanvasStage`) con descripción programática y región viva (`#editorA11yStatus`, `aria-live="polite"`), desplazamiento por flechas (`2 px` / `Shift 10 px`), atajos (`Home`, `[`/`]`, `0`) y navegación `ArrowLeft`/`ArrowRight` en pestañas `FRENTE`/`ESPALDA`; tiradores Fabric.js ampliados dinámicamente en `pointer: coarse`; CSS responsive con `@container editor-sidebar`, `touch-action: none` aislado al lienzo, `env(safe-area-inset-bottom)` y remoción de `overflow-x: hidden` en móvil; pipeline E2E v3.2 completo en `EditorDisenoGelatoM13Test`.
+* **Criterio de Cierre (DoD):** ATDD aprobado, `EditorDisenoGelatoM13Test` (`12/12`) + suite completa `./mvnw.cmd test` (`496/496`) en verde sin advertencias ni regresiones y `walkthrough.md` generado. **Extensión Editor Gelato v3.2 completa (`13/13` módulos).**
+
 ---
 
 ## 3. Protocolo de Trabajo por Módulo
@@ -137,3 +162,8 @@ Para cada módulo `M0X`:
 | `2026-11-21` | `M09` (Fase 1 ATDD) | Generados `requirement.md`, `atdd.md`, `implementation-plan.md` y `guia-despliegue-produccion.md` en `docs/requirements/v3-09-pulido-ux-ui-hardening-produccion/`. | 📝 En ATDD |
 | `2026-11-21` | `M09` (Fase 2 TDD RED) | Creado `ProductionHardeningTest` y ampliado `ViewRenderingTest` (`16` scripts JS + `lang="es"`/viewport) con fallo RED verificado en `ProductionHardeningTest`. | 🔄 TDD RED |
 | `2026-11-21` | `M09` (Fases 3-4 GREEN/REFACTOR) | Implementados `PublicHealthController`, cabeceras defensivas en `SecurityConfig`, `Clear-Site-Data` en `AuthController`, hardening `application-prod.properties`, pulido responsive/WCAG en panel `/admin` e integración segura XSS-free de `reportes.js`/`reportes.html` (`M08`); verificado `./mvnw.cmd test` (`120/120` foco M09, `438/438` total) y generado `walkthrough.md`. **MVP v3.1 completo (9/9 módulos).** | ✅ Completado |
+| `2026-11-21` | Planificación v3.2 (`M10`–`M13`) | Definición arquitectónica e incorporación del Editor Online estilo Gelato al roadmap en cuatro módulos incrementales (`M10`–`M13`). | ✅ Documentado |
+| `2026-11-21` | `M10` (Fases 0-3 ATDD/TDD/REFACTOR) | Generados docs ATDD en `docs/requirements/v3-10-editor-gelato-motor-canvas-escalas/`, creado módulo puro `editor-escalas.js`, evolucionados `editor-diseno.html`, `editor-diseno.css` y `editor-diseno.js` (selector `"Tamaño de estampa"`, escala bloqueada `scaleX/Y`, ocultamiento `tl..mb`, movimiento acotado, rotación con `<input type="range">` y compatibilidad `storageKey` `M03`). Suite completa `./mvnw.cmd test`: **455/455 en verde**. Creado `walkthrough.md`. | ✅ Completado |
+| `2026-11-21` | `M11` (Fases 0-3 ATDD/TDD/REFACTOR) | Generados docs ATDD en `docs/requirements/v3-11-flujo-catalogo-editor-carrito/`, creado módulo puro `editor-flujo.js`, implementado flujo de borrador `mz_editor_draft` desde modal (`#productCantidad`), pestañas `FRENTE`/`ESPALDA` no destructivas, doble salida (`#btnGuardarEIrAlCarrito` / `#btnGuardarYSeguir`), upload 1/2 caras `M03`, geometría normalizada y ajuste `+`/`-` compartido sin bloat Base64 en `/carrito` recalculando $Q_{\text{sub}}$. Suite completa `./mvnw.cmd test`: **470/470 en verde**. Creado `walkthrough.md`. | ✅ Completado |
+| `2026-11-21` | `M12` (Fases 0-3 ATDD/TDD/REFACTOR) | Generados docs ATDD en `docs/requirements/v3-12-persistencia-posicion-taller-v6/`, creada migración Flyway `V6__m12_editor_geometria_estampa.sql` aplicada a `mz_2026`, extendidos `DetallePedidoArchivo`, `CheckoutArchivoRequest`, `TallerArchivoDto`, `PedidoAcreditacionSupport`, `CheckoutProService`, `PedidoPresencialService`, `TallerPedidoService`, `carrito-estado.js` y `pedidos.js`. Suite completa `./mvnw.cmd test`: **484/484 en verde**. Creado `walkthrough.md`. | ✅ Completado |
+| `2026-11-21` | `M13` (Fases 0-3 ATDD/TDD/REFACTOR) | Generados docs ATDD en `docs/requirements/v3-13-verificacion-e2e-responsive-editor/`, añadidos `calcularDesplazamientoTeclado` y `obtenerConfigControlesCanvas` en `editor-escalas.js`, implementada accesibilidad por teclado, live region `#editorA11yStatus`, tiradores táctiles Fabric `pointer: coarse`, CSS `@container editor-sidebar`, `touch-action: none` acotado y E2E v3.2 en `EditorDisenoGelatoM13Test` (`12/12`). Suite completa `./mvnw.cmd test`: **496/496 en verde (`0` fallos)**. Creado `walkthrough.md`. **Editor Gelato v3.2 completo (13/13 módulos).** | ✅ Completado |

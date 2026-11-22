@@ -4,63 +4,72 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      var s = localStorage.getItem('mz_color_scheme');
+      if (s === 'light' || s === 'dark') document.querySelector('meta[name="color-scheme"]').content = s;
+    } catch (e) {}
+  </script>
   <title>Mi perfil — MZ Sublimaciones</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/tokens.css}">
+  <link rel="stylesheet" th:href="@{/css/tienda.css}">
   <link rel="stylesheet" th:href="@{/css/perfil.css}">
   <link rel="icon" th:href="@{/img/logo-mz.jpg}" type="image/jpeg">
 </head>
 
-<body>
+<body class="perfil-page">
 
-<header class="top-bar">
-  <div class="wrap">
-    <a href="/" class="brand-link">MZ Sublimaciones</a>
-    <a href="/" class="back-link">Volver a la tienda</a>
-  </div>
-</header>
+<!-- ===== CABECERA PÚBLICA ===== -->
+<header th:replace="~{componentes/cabecera :: cabecera}"></header>
 
-<main class="wrap" id="perfilRoot"></main>
+<main class="perfil-main wrap" id="perfilRoot"></main>
 
-<!-- ===== MODAL: ELIMINAR CUENTA ===== -->
-<div class="modal-overlay" id="deleteOverlay" hidden>
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="deleteTitle">
+<!-- ===== COMPONENTES COMPARTIDOS ===== -->
+<footer th:replace="~{componentes/pie-pagina :: piePagina}"></footer>
+<div th:replace="~{componentes/notificacion-toast :: toast}"></div>
+<div th:replace="~{componentes/modal-autenticacion :: modalAutenticacion}"></div>
 
+<!-- ===== DIÁLOGO NATIVO: ELIMINAR CUENTA ===== -->
+<dialog id="deleteOverlay" class="perfil-dialog" closedby="any" aria-labelledby="deleteTitle">
+  <div class="perfil-dialog__head">
     <h2 id="deleteTitle">¿Eliminar tu cuenta?</h2>
-
-    <p>
-      Escribí <strong>ELIMINAR</strong> para confirmar.
-      Esta acción no se puede deshacer.
-    </p>
-
-    <label for="deleteConfirmInput" class="sr-only" hidden>Confirmar eliminación escribiendo ELIMINAR</label>
-    <input
-      type="text"
-      id="deleteConfirmInput"
-      placeholder="ELIMINAR"
-      aria-label="Escribí ELIMINAR para confirmar"
-    >
-
-    <div class="modal-actions">
-      <button type="button" class="btn-secondary" id="cancelDeleteBtn">
-        Cancelar
-      </button>
-
-      <button type="button" class="btn-danger" id="confirmDeleteBtn" disabled>
-        Sí, eliminar
-      </button>
-    </div>
-
-    <p id="deleteMsg" class="msg" role="status"></p>
-
+    <button type="button" class="perfil-dialog__close" id="closeDeleteDialogBtn" aria-label="Cerrar ventana"><i data-lucide="x" aria-hidden="true"></i></button>
   </div>
-</div>
+  <div class="perfil-dialog__body">
+    <p>
+      Escribí <strong>ELIMINAR</strong> para confirmar. Esta acción borra tu cuenta de cliente y no se puede deshacer.
+    </p>
+    <div class="perfil-field">
+      <label for="deleteConfirmInput">Confirmación</label>
+      <input
+        type="text"
+        id="deleteConfirmInput"
+        placeholder="ELIMINAR"
+        autocomplete="off"
+        autofocus>
+    </div>
+    <p id="deleteMsg" class="modal-msg" role="status" aria-live="polite"></p>
+    <div class="perfil-dialog__actions">
+      <button type="button" class="btn-perfil-secondary" id="cancelDeleteBtn">Cancelar</button>
+      <button type="button" class="btn-perfil-danger" id="confirmDeleteBtn" disabled>Sí, eliminar</button>
+    </div>
+  </div>
+</dialog>
 
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
+<script th:src="@{/js/core/iconos.js}" defer></script>
+<script th:src="@{/js/core/tema.js}"></script>
 <script th:src="@{/js/core/utilidades.js}"></script>
 <script th:src="@{/js/core/sesion.js}"></script>
+<script th:src="@{/js/core/navegacion.js}"></script>
+<script th:src="@{/js/modulos/autenticacion.js}"></script>
+<script th:src="@{/js/modulos/editor-flujo.js}"></script>
+<script th:src="@{/js/modulos/carrito-estado.js}"></script>
 <script th:src="@{/js/perfil.js}"></script>
 
 </body>
 </html>
-

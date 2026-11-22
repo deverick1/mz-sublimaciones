@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+  <!-- ============ VISTA: PRESUPUESTADOR RÁPIDO SOLO-DISEÑO [ADMIN] ============ -->
+  <section th:fragment="seccionCalculadora" class="view" id="view-calculadora" aria-label="Presupuestador rápido de taller solo diseño">
+
+    <div class="form-card calc-pres-card">
+      <div class="calc-pres-header">
+        <div>
+          <h3>Presupuestador rápido de taller</h3>
+          <div class="hint">Cotizá estampados DTF por prenda y bajadas, o armá presupuestos de Sublimación en segundos.</div>
+        </div>
+        <div class="field calc-pres-tech-field">
+          <label for="calcPresTecnica">Técnica</label>
+          <select id="calcPresTecnica" name="presTecnica">
+            <option value="DTF" selected>DTF (metro / bajadas / estampas)</option>
+            <option value="SUBLIMACION">Sublimación (impresión + plancha)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-error-msg" id="calcError" role="alert" hidden></div>
+      <div class="tarifas-feedback" id="calcFeedback" role="status" aria-live="polite" hidden></div>
+
+      <!-- ===== PANEL DTF ===== -->
+      <div id="calcDtfPanel" class="calc-dtf-layout">
+        <form id="calcDtfForm" class="calc-dtf-form-card" novalidate aria-label="Configuración de estampado DTF">
+          <div class="calc-dtf-row">
+            <div class="calc-dtf-row-copy">
+              <label for="calcDtfMetro" class="calc-dtf-row-title">METRO DE DTF</label>
+              <span id="calcDtfMetroHelp" class="calc-dtf-row-help">Poné lo que te cobra tu proveedor.</span>
+            </div>
+            <div class="calc-dtf-row-control">
+              <div class="calc-dtf-money-input">
+                <span class="calc-dtf-currency" aria-hidden="true">$</span>
+                <input
+                  type="number"
+                  id="calcDtfMetro"
+                  name="costoMetroDtf"
+                  min="1"
+                  max="10000000"
+                  step="100"
+                  value="23000"
+                  inputmode="decimal"
+                  required
+                  aria-describedby="calcDtfMetroHelp">
+              </div>
+            </div>
+          </div>
+
+          <div class="calc-dtf-row">
+            <div class="calc-dtf-row-copy">
+              <label for="calcDtfPrendas" class="calc-dtf-row-title">PRENDAS</label>
+              <span id="calcDtfPrendasHelp" class="calc-dtf-row-help">¿Cuántas prendas vas a estampar?</span>
+            </div>
+            <div class="calc-dtf-row-control">
+              <input
+                type="number"
+                id="calcDtfPrendas"
+                name="cantidadPrendas"
+                class="calc-dtf-num-input"
+                min="1"
+                max="10000"
+                step="1"
+                value="1"
+                inputmode="numeric"
+                required
+                aria-describedby="calcDtfPrendasHelp">
+            </div>
+          </div>
+
+          <div class="calc-dtf-row">
+            <div class="calc-dtf-row-copy">
+              <label for="calcDtfBajadas" class="calc-dtf-row-title">BAJADAS</label>
+              <span id="calcDtfBajadasHelp" class="calc-dtf-row-help">Cada bajada de plancha cuesta $2.500 por prenda.</span>
+            </div>
+            <div class="calc-dtf-row-control">
+              <input
+                type="number"
+                id="calcDtfBajadas"
+                name="cantidadBajadas"
+                class="calc-dtf-num-input"
+                min="0"
+                max="20"
+                step="1"
+                value="2"
+                inputmode="numeric"
+                required
+                aria-describedby="calcDtfBajadasHelp">
+            </div>
+          </div>
+
+          <div class="calc-dtf-row">
+            <div class="calc-dtf-row-copy">
+              <label for="calcDtfCompraMinima" class="calc-dtf-row-title">COMPRA MÍNIMA</label>
+              <span id="calcDtfCompraMinimaHelp" class="calc-dtf-row-help">
+                Suma 1 metro de DTF (<strong id="calcDtfCompraMinimaMonto">$23.000</strong>) al total.
+              </span>
+            </div>
+            <div class="calc-dtf-row-control calc-dtf-switch-wrap">
+              <input
+                type="checkbox"
+                id="calcDtfCompraMinima"
+                name="incluirCompraMinima"
+                switch
+                class="calc-dtf-switch"
+                aria-describedby="calcDtfCompraMinimaHelp">
+            </div>
+          </div>
+
+          <fieldset class="calc-dtf-estampas-group">
+            <legend class="calc-dtf-section-label">Estampas</legend>
+            <div id="calcDtfEstampasList" class="calc-dtf-estampas-list"></div>
+            <button type="button" id="btnCalcDtfRestaurarLado" class="calc-dtf-add-btn" hidden>+ AGREGAR ESTAMPA</button>
+          </fieldset>
+        </form>
+
+        <aside class="calc-dtf-summary-card" id="calcDtfSummaryBox" aria-label="Resumen de cotización DTF" aria-live="polite">
+          <div class="calc-dtf-hero-price mono" id="calcDtfPrecioPrenda">$0</div>
+          <div class="calc-dtf-hero-sub" id="calcDtfSubtituloPrendas">por prenda · 1 prenda</div>
+
+          <div class="calc-dtf-breakdown-head">Precio por estampa</div>
+          <div class="calc-dtf-breakdown-list" id="calcDtfBreakdownList"></div>
+
+          <div class="calc-dtf-total-row">
+            <span>TOTAL</span>
+            <strong class="mono" id="calcDtfTotal">$0</strong>
+          </div>
+
+          <div class="calc-dtf-meta-strip">
+            <span>Consumo: <strong id="calcDtfConsumo">0 m DTF</strong></span>
+            <span>Costo metro: <strong id="calcDtfCostoInsumo">$0</strong></span>
+            <span>Seña 50%: <strong id="calcDtfSena">$0</strong></span>
+          </div>
+
+          <div class="calc-dtf-actions">
+            <button type="button" class="btn secondary" id="btnLimpiarDtf">Reiniciar</button>
+            <button type="button" class="btn" id="btnCopiarDtf" disabled>Copiar presupuesto WhatsApp</button>
+          </div>
+        </aside>
+      </div>
+
+      <!-- ===== PANEL SUBLIMACIÓN (INTACTO) ===== -->
+      <div id="calcSublimacionPanel" class="calc-sub-panel" hidden>
+        <div class="field-row">
+          <div class="field">
+            <label for="calcPresDimension">Dimensión</label>
+            <select id="calcPresDimension" name="presDimension"></select>
+          </div>
+          <div class="field">
+            <label for="calcPresCantidad">Cantidad de estampas</label>
+            <input type="number" id="calcPresCantidad" name="presCantidad" min="1" max="10000" step="1" value="1" inputmode="numeric">
+          </div>
+        </div>
+
+        <div class="field calc-pres-btn-wrap">
+          <button type="button" class="btn secondary" id="btnCalcAgregarLinea">+ Agregar al presupuesto</button>
+        </div>
+
+        <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="calcPresTableCaption">
+          <table class="calc-pres-table">
+            <caption id="calcPresTableCaption" class="visually-hidden">Líneas del presupuesto solo diseño</caption>
+            <thead>
+              <tr>
+                <th scope="col">Dimensión</th>
+                <th scope="col">Cant.</th>
+                <th scope="col">Subtotal ($)</th>
+                <th scope="col">Quitar</th>
+              </tr>
+            </thead>
+            <tbody id="calcPresLineasBody"></tbody>
+          </table>
+        </div>
+
+        <div class="calc-pres-summary" id="calcPresSummaryBox">
+          <div class="calc-kpi-grid">
+            <div class="calc-kpi">
+              <span class="l">Consumo insumos</span>
+              <strong class="v" id="calcResConsumo">0</strong>
+            </div>
+            <div class="calc-kpi">
+              <span class="l">Costo real</span>
+              <strong class="v" id="calcResCosto">$0</strong>
+            </div>
+            <div class="calc-kpi">
+              <span class="l">Precio sugerido</span>
+              <strong class="v" id="calcResPrecio">$0</strong>
+            </div>
+            <div class="calc-kpi is-profit">
+              <span class="l">Ganancia neta</span>
+              <strong class="v" id="calcResGanancia">$0</strong>
+            </div>
+          </div>
+          <div class="calc-pres-meta">
+            <span>Seña 50%: <strong id="calcResSena">$0</strong></span>
+            <span id="calcResTramoInfo">Agregá dimensiones para cotizar</span>
+          </div>
+          <div class="drawer-actions">
+            <button type="button" class="btn secondary" id="btnLimpiarPresupuesto">Limpiar lista</button>
+            <button type="button" class="btn" id="btnCopiarPresupuesto" disabled>Copiar presupuesto WhatsApp</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+</body>
+</html>

@@ -1,600 +1,1145 @@
 document.addEventListener('DOMContentLoaded', () => {
-    // Configuración de los mockups (resolución original 1024x1024)
-    const MOCKUPS_CONFIG = {
-        TAZA: {
-            imagen: '/img/mockups/taza.jpg',
-            // Zona imprimible estimada en la taza (frente)
-            zona: { x: 230, y: 200, w: 560, h: 620 },
-            cmAncho: 10, // Mitad de la taza (frente) aprox 10cm
-            cmAlto: 9
-        },
-        REMERA_FRENTE: {
-            imagen: '/img/mockups/remera.jpg',
-            zona: { x: 300, y: 250, w: 424, h: 530 },
-            cmAncho: 28,
-            cmAlto: 35
-        },
-        REMERA_ESPALDA: {
-            imagen: '/img/mockups/remera_espalda.jpg',
-            zona: { x: 300, y: 250, w: 424, h: 530 },
-            cmAncho: 28,
-            cmAlto: 35
-        }
+  'use strict';
+
+  const escalas = window.EditorEscalas;
+  const flujo = window.EditorFlujo;
+  if (!escalas) return;
+
+  const LOGICAL_CANVAS_SIZE = escalas.LOGICAL_CANVAS_SIZE;
+  const MOCKUP_SCALE = escalas.MOCKUP_SCALE;
+  const MOCKUPS_CONFIG = escalas.MOCKUPS_CONFIG;
+  const DRAFT_KEY = flujo ? flujo.DRAFT_STORAGE_KEY : 'mz_editor_draft';
+
+  let canvas = null;
+  let zonaVisual = null;
+  let currentImage = null;
+  let currentConfig = null;
+  let currentArchivoClave = null;
+  let currentArchivoNombre = null;
+  let currentContentType = null;
+  let currentTamanoBytes = null;
+  let currentDataUrl = null;
+  let currentFile = null;
+  let availableTarifas = [];
+  let currentTarifa = null;
+  let isEsTazaActual = false;
+  let a11yTimerId = null;
+
+  const canvasStage = document.getElementById('editorCanvasStage');
+  const a11yStatusEl = document.getElementById('editorA11yStatus');
+  const btnCerrar = document.getElementById('btnCerrarEditor');
+  const btnGuardarCarrito = document.getElementById('btnGuardarEIrAlCarrito');
+  const btnGuardarSeguir = document.getElementById('btnGuardarYSeguir');
+  const editorStatusMsg = document.getElementById('editorStatusMsg');
+  const btnCentrar = document.getElementById('btnCentrar');
+  const btnRotarIzq = document.getElementById('btnRotarIzq');
+  const btnRotarDer = document.getElementById('btnRotarDer');
+  const btnResetRotacion = document.getElementById('btnResetRotacion');
+  const inputAngulo = document.getElementById('inputAnguloRotacion');
+  const outputAnguloValor = document.getElementById('editorAnguloValor');
+  const btnEliminar = document.getElementById('btnEliminar');
+  const inputFile = document.getElementById('editorFileInput');
+  const qualityBadge = document.getElementById('qualityBadge');
+  const opcionesMultiples = document.getElementById('editorOpcionesMultiples');
+  const tarifaGroup = document.getElementById('editorTarifaGroup');
+  const tarifaSelect = document.getElementById('editorTarifaSelect');
+  const tarifaHintEl = document.getElementById('editorTarifaHint');
+  const dimensionesBadge = document.getElementById('editorDimensionesFisicasBadge');
+  const productPriceEl = document.getElementById('editorProductPrice');
+
+  function formatPrecio(valor) {
+    if (valor == null || Number.isNaN(Number(valor))) return '';
+    return typeof window.money === 'function' ? window.money(valor) : `$${valor}`;
+  }
+
+  function mostrarEstadoEditor(mensaje, tipo) {
+    if (!editorStatusMsg) return;
+    editorStatusMsg.textContent = mensaje || '';
+    editorStatusMsg.className = 'editor-status-msg' + (tipo ? ` is-${tipo}` : '');
+  }
+
+  function esPunteroTactil() {
+    const coarseMatch = typeof window.matchMedia === 'function'
+      && window.matchMedia('(pointer: coarse)').matches;
+    const hasTouch = 'ontouchstart' in window
+      || (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0);
+    return Boolean(coarseMatch || hasTouch);
+  }
+
+  function anunciarCambioAccesible(mensaje) {
+    if (!a11yStatusEl || !mensaje) return;
+    if (a11yTimerId) {
+      window.clearTimeout(a11yTimerId);
+    }
+    a11yTimerId = window.setTimeout(() => {
+      a11yStatusEl.textContent = mensaje;
+    }, 180);
+  }
+
+  function aplicarEstiloControlesCanvas() {
+    if (typeof escalas.obtenerConfigControlesCanvas !== 'function') return;
+    const cfg = escalas.obtenerConfigControlesCanvas(esPunteroTactil());
+    if (typeof fabric !== 'undefined' && fabric.Object && fabric.Object.prototype) {
+      fabric.Object.prototype.set({
+        transparentCorners: false,
+        cornerColor: '#0E5A6B',
+        cornerStrokeColor: '#0E5A6B',
+        borderColor: '#0E5A6B',
+        cornerSize: cfg.cornerSize,
+        touchCornerSize: cfg.touchCornerSize,
+        padding: cfg.padding,
+        rotatingPointOffset: cfg.rotatingPointOffset,
+        cornerStyle: 'circle'
+      });
+    }
+    if (currentImage) {
+      currentImage.set({
+        cornerSize: cfg.cornerSize,
+        touchCornerSize: cfg.touchCornerSize,
+        padding: cfg.padding,
+        rotatingPointOffset: cfg.rotatingPointOffset
+      });
+      currentImage.setCoords();
+      if (canvas) canvas.renderAll();
+    }
+  }
+
+  function obtenerZonaPxActual() {
+    if (!currentConfig || !currentConfig.zona) {
+      return { left: 0, top: 0, width: LOGICAL_CANVAS_SIZE, height: LOGICAL_CANVAS_SIZE };
+    }
+    return {
+      left: currentConfig.zona.x * MOCKUP_SCALE,
+      top: currentConfig.zona.y * MOCKUP_SCALE,
+      width: currentConfig.zona.w * MOCKUP_SCALE,
+      height: currentConfig.zona.h * MOCKUP_SCALE
     };
+  }
 
-    const LOGICAL_CANVAS_SIZE = 500;
-    const MOCKUP_BASE_SIZE = 1024;
-    const MOCKUP_SCALE = LOGICAL_CANVAS_SIZE / MOCKUP_BASE_SIZE;
-
-    let canvas = null;
-    let zonaVisual = null;
-    let currentImage = null;
-    let currentConfig = null;
-    let currentCallback = null;
-    let currentArchivoClave = null;
-    let currentArchivoNombre = null;
-
-    const btnCerrar = document.getElementById('btnCerrarEditor');
-    const btnGuardar = document.getElementById('btnGuardarDiseno');
-    const btnCentrar = document.getElementById('btnCentrar');
-    const btnAjustar = document.getElementById('btnAjustar');
-    const btnEliminar = document.getElementById('btnEliminar');
-    const inputFile = document.getElementById('editorFileInput');
-    const qualityBadge = document.getElementById('qualityBadge');
-    const opcionesMultiples = document.getElementById('editorOpcionesMultiples');
-    const chkAplicarATodos = document.getElementById('chkAplicarATodos');
-
-    function ajustarCanvasResponsive() {
-        if (!canvas) return;
-        const container = document.querySelector('.editor-canvas-container') || document.querySelector('.canvas-wrapper');
-        const rawWidth = container && container.clientWidth ? container.clientWidth - 32 : (window.innerWidth || LOGICAL_CANVAS_SIZE);
-        const rawHeight = container && container.clientHeight ? container.clientHeight - 32 : rawWidth;
-        const available = Math.min(rawWidth, rawHeight > 0 ? rawHeight : rawWidth);
-        const targetSize = Math.max(240, Math.min(LOGICAL_CANVAS_SIZE, available));
-
-        if (typeof canvas.setDimensions === 'function') {
-            canvas.setDimensions(
-                { width: `${targetSize}px`, height: `${targetSize}px` },
-                { cssOnly: true }
-            );
-        }
+  function sincronizarSliderRotacion(angulo) {
+    const norm = escalas.normalizarAngulo(angulo);
+    if (inputAngulo) {
+      inputAngulo.value = String(norm);
+      inputAngulo.setAttribute('aria-valuetext', `${norm}°`);
+      inputAngulo.style.setProperty('--attr-min', inputAngulo.min || '-180');
+      inputAngulo.style.setProperty('--attr-max', inputAngulo.max || '180');
+      inputAngulo.style.setProperty('--control-value', String(norm));
     }
-
-    // Inicializar Fabric canvas
-    function initCanvas() {
-        if (!canvas && document.getElementById('editorCanvas')) {
-            canvas = new fabric.Canvas('editorCanvas', {
-                width: LOGICAL_CANVAS_SIZE,
-                height: LOGICAL_CANVAS_SIZE,
-                preserveObjectStacking: true
-            });
-
-            // Personalizar controles de Fabric
-            fabric.Object.prototype.set({
-                transparentCorners: false,
-                cornerColor: '#0E5A6B',
-                cornerStrokeColor: '#0E5A6B',
-                borderColor: '#0E5A6B',
-                cornerSize: 12,
-                padding: 10,
-                cornerStyle: 'circle'
-            });
-
-            // Eventos para actualizar calidad y detectar cambios
-            canvas.on('object:scaling', () => {
-                window.hasUnsavedChanges = true;
-                checkQuality();
-            });
-            canvas.on('object:modified', () => {
-                window.hasUnsavedChanges = true;
-                checkQuality();
-            });
-
-            ajustarCanvasResponsive();
-            window.addEventListener('resize', ajustarCanvasResponsive);
-        } else if (canvas) {
-            ajustarCanvasResponsive();
-        }
+    if (outputAnguloValor) {
+      outputAnguloValor.textContent = `${norm}°`;
     }
+    return norm;
+  }
 
-    function crearClipPathZona() {
-        return new fabric.Rect({
-            left: currentConfig.zona.x * MOCKUP_SCALE,
-            top: currentConfig.zona.y * MOCKUP_SCALE,
-            width: currentConfig.zona.w * MOCKUP_SCALE,
-            height: currentConfig.zona.h * MOCKUP_SCALE,
-            originX: 'left',
-            originY: 'top',
-            absolutePositioned: true
-        });
+  function acotarObjetoEnZona(target) {
+    if (!target || !currentConfig) return;
+    const zonaPx = obtenerZonaPxActual();
+    const pos = escalas.limitarPosicionEnZona(
+      target.left,
+      target.top,
+      target.getScaledWidth(),
+      target.getScaledHeight(),
+      target.angle || 0,
+      zonaPx
+    );
+    target.set({ left: pos.left, top: pos.top });
+    target.setCoords();
+  }
+
+  function obtenerResumenPosicionActual() {
+    if (!currentImage || !currentConfig) return '';
+    const zonaPx = obtenerZonaPxActual();
+    const xPct = zonaPx.width > 0 ? Math.round(((currentImage.left - zonaPx.left) / zonaPx.width) * 100) : 50;
+    const yPct = zonaPx.height > 0 ? Math.round(((currentImage.top - zonaPx.top) / zonaPx.height) * 100) : 50;
+    return `Estampa ubicada en ${Math.max(0, Math.min(100, xPct))}% horizontal y ${Math.max(0, Math.min(100, yPct))}% vertical.`;
+  }
+
+  function centrarImagenEnZona() {
+    if (!currentImage || !currentConfig || !canvas) return;
+    const zonaPx = obtenerZonaPxActual();
+    currentImage.set({
+      left: zonaPx.left + (zonaPx.width / 2),
+      top: zonaPx.top + (zonaPx.height / 2)
+    });
+    currentImage.setCoords();
+    canvas.renderAll();
+    window.hasUnsavedChanges = true;
+    anunciarCambioAccesible('Estampa centrada en el área imprimible.');
+  }
+
+  function ajustarCanvasResponsive() {
+    if (!canvas) return;
+    const container = document.querySelector('.editor-canvas-container') || document.querySelector('.canvas-wrapper');
+    const helpEl = document.getElementById('editorCanvasHelp');
+    const helpReserve = helpEl ? helpEl.offsetHeight + 16 : 0;
+    const rawWidth = container && container.clientWidth ? container.clientWidth - 32 : (window.innerWidth || LOGICAL_CANVAS_SIZE);
+    const rawHeight = container && container.clientHeight ? container.clientHeight - 32 - helpReserve : rawWidth;
+    const available = Math.min(rawWidth, rawHeight > 0 ? rawHeight : rawWidth);
+    const targetSize = Math.max(240, Math.min(LOGICAL_CANVAS_SIZE, available));
+
+    if (typeof canvas.setDimensions === 'function') {
+      canvas.setDimensions(
+        { width: `${targetSize}px`, height: `${targetSize}px` },
+        { cssOnly: true }
+      );
     }
+  }
 
-    function parseTransform(rawTransform) {
-        if (!rawTransform) return null;
-        if (typeof rawTransform === 'object') return rawTransform;
-        if (typeof rawTransform === 'string') {
-            try {
-                return JSON.parse(rawTransform);
-            } catch (e) {
-                return null;
-            }
+  function initCanvas() {
+    if (!canvas && document.getElementById('editorCanvas')) {
+      canvas = new fabric.Canvas('editorCanvas', {
+        width: LOGICAL_CANVAS_SIZE,
+        height: LOGICAL_CANVAS_SIZE,
+        preserveObjectStacking: true
+      });
+
+      aplicarEstiloControlesCanvas();
+      if (typeof window.matchMedia === 'function') {
+        const coarseMq = window.matchMedia('(pointer: coarse)');
+        if (typeof coarseMq.addEventListener === 'function') {
+          coarseMq.addEventListener('change', aplicarEstiloControlesCanvas);
         }
-        return null;
-    }
+      }
 
-    function colocarImagenEnCanvas(img, savedTransform) {
-        if (!img || !canvas || !currentConfig) return;
-
-        if (currentImage) {
-            canvas.remove(currentImage);
+      canvas.on('object:moving', (e) => {
+        if (e && e.target) {
+          acotarObjetoEnZona(e.target);
         }
+        window.hasUnsavedChanges = true;
+      });
 
-        currentImage = img;
-        currentImage.originalW = img.width;
-        currentImage.originalH = img.height;
+      canvas.on('object:rotating', (e) => {
+        if (e && e.target) {
+          sincronizarSliderRotacion(e.target.angle || 0);
+          acotarObjetoEnZona(e.target);
+        }
+        window.hasUnsavedChanges = true;
+      });
 
-        const zonaW = currentConfig.zona.w * MOCKUP_SCALE;
-        const zonaH = currentConfig.zona.h * MOCKUP_SCALE;
-        const defaultScale = Math.min(zonaW / img.width, zonaH / img.height) * 0.9;
-        const defaultLeft = (currentConfig.zona.x * MOCKUP_SCALE) + (zonaW / 2);
-        const defaultTop = (currentConfig.zona.y * MOCKUP_SCALE) + (zonaH / 2);
+      canvas.on('object:scaling', (e) => {
+        if (e && e.target === currentImage) {
+          aplicarEscalaBloqueadaActual(false);
+        }
+      });
 
-        const parsed = parseTransform(savedTransform);
-
-        img.set({
-            scaleX: parsed && typeof parsed.scaleX === 'number' ? parsed.scaleX : defaultScale,
-            scaleY: parsed && typeof parsed.scaleY === 'number' ? parsed.scaleY : defaultScale,
-            left: parsed && typeof parsed.left === 'number' ? parsed.left : defaultLeft,
-            top: parsed && typeof parsed.top === 'number' ? parsed.top : defaultTop,
-            angle: parsed && typeof parsed.angle === 'number' ? parsed.angle : 0,
-            originX: 'center',
-            originY: 'center',
-            clipPath: crearClipPathZona()
-        });
-
-        canvas.add(img);
-        canvas.setActiveObject(img);
-        canvas.renderAll();
-
+      canvas.on('object:modified', (e) => {
+        if (e && e.target) {
+          acotarObjetoEnZona(e.target);
+          sincronizarSliderRotacion(e.target.angle || 0);
+        }
+        window.hasUnsavedChanges = true;
         checkQuality();
+      });
+
+      ajustarCanvasResponsive();
+      window.addEventListener('resize', ajustarCanvasResponsive);
+    } else if (canvas) {
+      ajustarCanvasResponsive();
+    }
+  }
+
+  function crearClipPathZona() {
+    const zonaPx = obtenerZonaPxActual();
+    return new fabric.Rect({
+      left: zonaPx.left,
+      top: zonaPx.top,
+      width: zonaPx.width,
+      height: zonaPx.height,
+      originX: 'left',
+      originY: 'top',
+      absolutePositioned: true
+    });
+  }
+
+  function parseTransform(rawTransform) {
+    if (!rawTransform) return null;
+    if (typeof rawTransform === 'object') return rawTransform;
+    if (typeof rawTransform === 'string') {
+      try {
+        return JSON.parse(rawTransform);
+      } catch (e) {
+        return null;
+      }
+    }
+    return null;
+  }
+
+  function actualizarBadgeDimensiones() {
+    if (!currentConfig) return;
+    if (dimensionesBadge) {
+      if (!isEsTazaActual && currentTarifa) {
+        const dims = escalas.parsearMedidaCm(
+          currentTarifa.medidaCm,
+          currentConfig.cmAncho,
+          currentConfig.cmAlto
+        );
+        dimensionesBadge.textContent = `${dims.anchoCm} × ${dims.altoCm} cm`;
+      } else {
+        dimensionesBadge.textContent = `${currentConfig.cmAncho} × ${currentConfig.cmAlto} cm`;
+      }
     }
 
-    // Método global para abrir el editor
-    window.abrirEditorDiseno = function(opciones, callback) {
-        const opts = typeof opciones === 'object' && opciones !== null ? opciones : { productoNombre: String(opciones || '') };
-        const tipoProducto = opts.productoNombre || '';
-        const cara = opts.cara || 'FRENTE';
-        const showApplyToAll = Boolean(opts.mostrarOpcionMultiples);
+    if (tarifaHintEl && !isEsTazaActual && currentTarifa) {
+      if (escalas.isDobleCaraTarifa(currentTarifa)) {
+        tarifaHintEl.textContent = 'Estampa Frente + Espalda: subí una imagen en ambas pestañas (hasta 21 × 29.7 cm por cara).';
+      } else if (currentTarifa.entranPorMetro) {
+        tarifaHintEl.textContent = `DTF ${currentTarifa.medidaCm} cm · ${currentTarifa.entranPorMetro} por metro. Tamaño bloqueado sobre la prenda.`;
+      } else {
+        tarifaHintEl.textContent = `Tamaño real bloqueado (${currentTarifa.medidaCm} cm). Podés mover y rotar libremente.`;
+      }
+    }
 
-        const esRemera = Boolean(opts.remera || tipoProducto.toLowerCase().includes('remera'));
-        let tipo = 'TAZA';
-        if (esRemera) {
-            tipo = cara === 'ESPALDA' ? 'REMERA_ESPALDA' : 'REMERA_FRENTE';
-        }
-        currentConfig = MOCKUPS_CONFIG[tipo] || MOCKUPS_CONFIG.TAZA;
-        currentCallback = callback;
-        currentArchivoClave = opts.archivoClave || null;
-        currentArchivoNombre = opts.archivoNombre || null;
+    if (productPriceEl && !isEsTazaActual && currentTarifa && currentTarifa.precioTramo1 != null) {
+      productPriceEl.textContent = formatPrecio(currentTarifa.precioTramo1);
+    }
+  }
 
-        // Controlar checkbox de aplicar a todos
-        if (showApplyToAll && opcionesMultiples) {
-            opcionesMultiples.style.display = 'block';
-            if (chkAplicarATodos) chkAplicarATodos.checked = false;
-        } else if (opcionesMultiples) {
-            opcionesMultiples.style.display = 'none';
-        }
+  function aplicarEscalaBloqueadaActual(reclamping = true) {
+    actualizarBadgeDimensiones();
+    if (!currentImage || !canvas || !currentConfig) return;
 
-        initCanvas();
+    const tarifaActiva = isEsTazaActual ? null : currentTarifa;
+    const res = escalas.calcularEscalaBloqueadaPorTarifa(
+      currentImage.originalW,
+      currentImage.originalH,
+      tarifaActiva,
+      currentConfig,
+      MOCKUP_SCALE
+    );
 
-        // Limpiar lienzo previo
-        canvas.clear();
-        zonaVisual = null;
-        currentImage = null;
-        if (qualityBadge) {
-            qualityBadge.innerHTML = 'Sube una imagen para analizar su calidad de impresión';
-            qualityBadge.className = 'quality-badge';
-        }
-        if (inputFile) {
-            inputFile.value = '';
-        }
+    currentImage.set(escalas.crearOpcionesBloqueoEscala(res.scaleLocked));
+    if (typeof currentImage.setControlsVisibility === 'function') {
+      currentImage.setControlsVisibility(escalas.CONTROLES_SOLO_ROTACION);
+    }
 
-        // Siempre cargar el molde plano por defecto (no usar la imagen de variación de color)
-        const mockupUrl = currentConfig.imagen;
+    if (reclamping) {
+      acotarObjetoEnZona(currentImage);
+    } else {
+      currentImage.setCoords();
+    }
 
-        fabric.Image.fromURL(mockupUrl, function(img) {
-            if (!img) return;
+    canvas.renderAll();
+    checkQuality();
+  }
 
-            img.set({
-                scaleX: MOCKUP_SCALE,
-                scaleY: MOCKUP_SCALE,
-                originX: 'left',
-                originY: 'top',
-                selectable: false,
-                evented: false
-            });
-            canvas.setBackgroundImage(img, canvas.renderAll.bind(canvas));
+  function calcularDpiActual() {
+    if (!currentImage || !currentConfig) return 0;
+    const zonaWOnCanvas = currentConfig.zona.w * MOCKUP_SCALE;
+    return escalas.calcularDpiFisico(
+      currentImage.originalW,
+      currentImage.getScaledWidth(),
+      zonaWOnCanvas,
+      currentConfig.cmAncho
+    );
+  }
 
-            // Dibujar siempre la guía del área imprimible sobre el mockup
-            zonaVisual = new fabric.Rect({
-                left: currentConfig.zona.x * MOCKUP_SCALE,
-                top: currentConfig.zona.y * MOCKUP_SCALE,
-                width: currentConfig.zona.w * MOCKUP_SCALE,
-                height: currentConfig.zona.h * MOCKUP_SCALE,
-                fill: 'transparent',
-                stroke: 'rgba(14, 90, 107, 0.6)',
-                strokeWidth: 2,
-                strokeDashArray: [5, 5],
-                selectable: false,
-                evented: false
-            });
-            canvas.add(zonaVisual);
+  function colocarImagenEnCanvas(img, savedTransform) {
+    if (!img || !canvas || !currentConfig) return;
 
-            // Si ya existe un diseño guardado para esta cara, restaurarlo como objeto editable
-            const disenoGuardadoUrl = opts.disenoUrl || (currentArchivoClave ? `/api/publico/disenos/${encodeURIComponent(currentArchivoClave)}` : null);
-            if (disenoGuardadoUrl) {
-                fabric.Image.fromURL(disenoGuardadoUrl, function(disenoImg) {
-                    if (!disenoImg) return;
-                    colocarImagenEnCanvas(disenoImg, opts.transform);
-                });
-            }
+    if (currentImage) {
+      canvas.remove(currentImage);
+    }
+
+    currentImage = img;
+    currentImage.originalW = img.width;
+    currentImage.originalH = img.height;
+
+    const zonaPx = obtenerZonaPxActual();
+    const parsed = parseTransform(savedTransform);
+    const defaultLeft = zonaPx.left + (zonaPx.width / 2);
+    const defaultTop = zonaPx.top + (zonaPx.height / 2);
+    const anguloInicial = escalas.normalizarAngulo(parsed && typeof parsed.angle === 'number' ? parsed.angle : 0);
+
+    const tarifaActiva = isEsTazaActual ? null : currentTarifa;
+    const esc = escalas.calcularEscalaBloqueadaPorTarifa(
+      img.width,
+      img.height,
+      tarifaActiva,
+      currentConfig,
+      MOCKUP_SCALE
+    );
+
+    const baseOpts = escalas.crearOpcionesBloqueoEscala(esc.scaleLocked);
+    const touchCfg = typeof escalas.obtenerConfigControlesCanvas === 'function'
+      ? escalas.obtenerConfigControlesCanvas(esPunteroTactil())
+      : {};
+    img.set({
+      ...baseOpts,
+      ...touchCfg,
+      left: parsed && typeof parsed.left === 'number' ? parsed.left : defaultLeft,
+      top: parsed && typeof parsed.top === 'number' ? parsed.top : defaultTop,
+      angle: anguloInicial,
+      clipPath: crearClipPathZona()
+    });
+
+    if (typeof img.setControlsVisibility === 'function') {
+      img.setControlsVisibility(escalas.CONTROLES_SOLO_ROTACION);
+    }
+
+    acotarObjetoEnZona(img);
+    sincronizarSliderRotacion(anguloInicial);
+
+    canvas.add(img);
+    canvas.setActiveObject(img);
+    canvas.renderAll();
+
+    checkQuality();
+  }
+
+  function checkQuality() {
+    if (!currentImage || !qualityBadge || !currentConfig) return;
+    const dpi = calcularDpiActual();
+    const clasificacion = escalas.clasificarCalidadDpi(dpi);
+    qualityBadge.className = `quality-badge ${clasificacion.clase}`;
+    qualityBadge.textContent = clasificacion.texto;
+  }
+
+  function rotarImagenA(nuevoAngulo) {
+    const norm = sincronizarSliderRotacion(nuevoAngulo);
+    if (!currentImage || !canvas) return norm;
+    currentImage.set({ angle: norm });
+    acotarObjetoEnZona(currentImage);
+    canvas.renderAll();
+    window.hasUnsavedChanges = true;
+    return norm;
+  }
+
+  async function cargarTarifasEstampado(tecnica, selectedTarifaId) {
+    if (tarifaGroup) {
+      tarifaGroup.hidden = isEsTazaActual;
+    }
+
+    if (isEsTazaActual) {
+      availableTarifas = [];
+      currentTarifa = null;
+      actualizarBadgeDimensiones();
+      return;
+    }
+
+    const tieneTecnicaValida = tecnica === 'SUBLIMACION' || tecnica === 'DTF';
+    const url = tieneTecnicaValida
+      ? `/api/publico/tarifas?tecnica=${encodeURIComponent(tecnica)}`
+      : '/api/publico/tarifas';
+
+    try {
+      const response = await fetch(url);
+      const data = response.ok ? await response.json() : [];
+      availableTarifas = Array.isArray(data) ? data : [];
+    } catch (err) {
+      availableTarifas = [];
+    }
+
+    if (!tarifaSelect) return;
+
+    tarifaSelect.innerHTML = '';
+    if (availableTarifas.length === 0) {
+      const emptyOpt = document.createElement('option');
+      emptyOpt.value = '';
+      emptyOpt.textContent = 'Sin tarifas configuradas';
+      tarifaSelect.appendChild(emptyOpt);
+      currentTarifa = null;
+      actualizarBadgeDimensiones();
+      return;
+    }
+
+    availableTarifas.forEach((t) => {
+      const opt = document.createElement('option');
+      opt.value = String(t.id);
+      opt.textContent = `${t.nombreEstampa} (${t.medidaCm}) — ${formatPrecio(t.precioTramo1)}`;
+      tarifaSelect.appendChild(opt);
+    });
+
+    const matched = availableTarifas.find((t) => Number(t.id) === Number(selectedTarifaId));
+    currentTarifa = matched || availableTarifas[0];
+    tarifaSelect.value = String(currentTarifa.id);
+    actualizarBadgeDimensiones();
+  }
+
+  function resolverUrlImagenEditable(opts) {
+    if (opts.dataUrl) return opts.dataUrl;
+    if (opts.disenoUrl) return opts.disenoUrl;
+    if (opts.archivoClave && !String(opts.archivoClave).startsWith('private/')) {
+      return `/api/publico/disenos/${encodeURIComponent(opts.archivoClave)}`;
+    }
+    return null;
+  }
+
+  window.abrirEditorDiseno = function (opciones) {
+    const opts = typeof opciones === 'object' && opciones !== null ? opciones : { productoNombre: String(opciones || '') };
+    const tipoProducto = opts.productoNombre || '';
+    const cara = opts.cara || 'FRENTE';
+
+    const esRemera = Boolean(opts.remera || tipoProducto.toLowerCase().includes('remera'));
+    isEsTazaActual = !esRemera;
+    let tipo = 'TAZA';
+    if (esRemera) {
+      tipo = cara === 'ESPALDA' ? 'REMERA_ESPALDA' : 'REMERA_FRENTE';
+    }
+    currentConfig = MOCKUPS_CONFIG[tipo] || MOCKUPS_CONFIG.TAZA;
+    currentArchivoClave = opts.archivoClave || null;
+    currentArchivoNombre = opts.archivoNombre || null;
+    currentContentType = opts.contentType || null;
+    currentTamanoBytes = opts.tamanoBytes != null ? opts.tamanoBytes : null;
+    currentDataUrl = opts.dataUrl || null;
+    currentFile = opts.file || null;
+
+    if (opcionesMultiples) {
+      opcionesMultiples.style.display = 'none';
+    }
+
+    initCanvas();
+
+    canvas.clear();
+    zonaVisual = null;
+    currentImage = null;
+    sincronizarSliderRotacion(0);
+    if (qualityBadge) {
+      qualityBadge.textContent = 'Sube una imagen para analizar su calidad de impresión';
+      qualityBadge.className = 'quality-badge';
+    }
+    if (inputFile) {
+      inputFile.value = '';
+    }
+
+    actualizarBadgeDimensiones();
+
+    const mockupUrl = currentConfig.imagen;
+    fabric.Image.fromURL(mockupUrl, function (img) {
+      if (!img) return;
+
+      img.set({
+        scaleX: MOCKUP_SCALE,
+        scaleY: MOCKUP_SCALE,
+        originX: 'left',
+        originY: 'top',
+        selectable: false,
+        evented: false
+      });
+      canvas.setBackgroundImage(img, canvas.renderAll.bind(canvas));
+
+      const zonaPx = obtenerZonaPxActual();
+      zonaVisual = new fabric.Rect({
+        left: zonaPx.left,
+        top: zonaPx.top,
+        width: zonaPx.width,
+        height: zonaPx.height,
+        fill: 'transparent',
+        stroke: 'rgba(14, 90, 107, 0.6)',
+        strokeWidth: 2,
+        strokeDashArray: [5, 5],
+        selectable: false,
+        evented: false
+      });
+      canvas.add(zonaVisual);
+
+      const disenoGuardadoUrl = resolverUrlImagenEditable(opts);
+      if (disenoGuardadoUrl) {
+        fabric.Image.fromURL(disenoGuardadoUrl, function (disenoImg) {
+          if (!disenoImg) return;
+          colocarImagenEnCanvas(disenoImg, opts.transform);
         });
+      } else if (currentArchivoClave && String(currentArchivoClave).startsWith('private/')) {
+        mostrarEstadoEditor(
+          `Esta cara ya tiene el archivo "${currentArchivoNombre || 'diseño'}" guardado de forma privada. Podés subir una nueva imagen para reemplazarlo.`,
+          'info'
+        );
+      }
+    });
+  };
+
+  if (btnCentrar) {
+    btnCentrar.addEventListener('click', centrarImagenEnZona);
+  }
+
+  if (canvasStage) {
+    canvasStage.addEventListener('keydown', (e) => {
+      const target = e.target;
+      const tag = target && target.tagName ? target.tagName.toUpperCase() : '';
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || (target && target.isContentEditable)) {
+        return;
+      }
+      if (!currentImage || !canvas) return;
+
+      const delta = typeof escalas.calcularDesplazamientoTeclado === 'function'
+        ? escalas.calcularDesplazamientoTeclado(e.key, e.shiftKey)
+        : null;
+
+      if (delta) {
+        e.preventDefault();
+        currentImage.set({
+          left: (currentImage.left || 0) + delta.dx,
+          top: (currentImage.top || 0) + delta.dy
+        });
+        acotarObjetoEnZona(currentImage);
+        canvas.renderAll();
+        window.hasUnsavedChanges = true;
+        anunciarCambioAccesible(obtenerResumenPosicionActual());
+        return;
+      }
+
+      if (e.key === 'Home') {
+        e.preventDefault();
+        centrarImagenEnZona();
+        return;
+      }
+
+      if (e.key === '[' || e.key === ']') {
+        e.preventDefault();
+        const paso = (e.shiftKey ? 15 : 5) * (e.key === '[' ? -1 : 1);
+        const norm = rotarImagenA((currentImage.angle || 0) + paso);
+        anunciarCambioAccesible(`Rotación ajustada a ${norm} grados.`);
+        return;
+      }
+
+      if (e.key === '0') {
+        e.preventDefault();
+        rotarImagenA(0);
+        anunciarCambioAccesible('Rotación restablecida a 0 grados.');
+      }
+    });
+  }
+
+  if (btnRotarIzq) {
+    btnRotarIzq.addEventListener('click', () => {
+      const base = currentImage ? (currentImage.angle || 0) : Number(inputAngulo ? inputAngulo.value : 0);
+      rotarImagenA(base - 90);
+    });
+  }
+
+  if (btnRotarDer) {
+    btnRotarDer.addEventListener('click', () => {
+      const base = currentImage ? (currentImage.angle || 0) : Number(inputAngulo ? inputAngulo.value : 0);
+      rotarImagenA(base + 90);
+    });
+  }
+
+  if (btnResetRotacion) {
+    btnResetRotacion.addEventListener('click', () => {
+      rotarImagenA(0);
+    });
+  }
+
+  if (inputAngulo) {
+    sincronizarSliderRotacion(inputAngulo.value || 0);
+    inputAngulo.addEventListener('input', () => {
+      rotarImagenA(inputAngulo.value);
+    });
+  }
+
+  function exportarPreviewSinGuia() {
+    if (!canvas) return null;
+    canvas.discardActiveObject();
+    if (zonaVisual) {
+      zonaVisual.set({ visible: false });
+    }
+    canvas.renderAll();
+
+    const previewDataUrl = canvas.toDataURL({
+      format: 'jpeg',
+      quality: 0.7,
+      multiplier: 0.4
+    });
+
+    if (zonaVisual) {
+      zonaVisual.set({ visible: true });
+    }
+    canvas.renderAll();
+    return previewDataUrl;
+  }
+
+  async function subirArchivoSimpleBackend(file, cara) {
+    const fd = new FormData();
+    fd.append('file', file);
+    const res = await fetch(`/api/publico/disenos/upload?cara=${encodeURIComponent(cara)}`, {
+      method: 'POST',
+      body: fd
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || 'Error al subir diseño');
+    }
+    return data;
+  }
+
+  async function subirArchivosDobleBackend(fileFrente, fileEspalda) {
+    const fd = new FormData();
+    fd.append('frente', fileFrente);
+    fd.append('espalda', fileEspalda);
+    const res = await fetch('/api/publico/disenos/upload-doble-cara', {
+      method: 'POST',
+      body: fd
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || 'No se pudieron subir ambos diseños.');
+    }
+    return data;
+  }
+
+  async function initEditorPage() {
+    if (!document.getElementById('editorCanvas')) return;
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const modeParam = urlParams.get('mode');
+    const cartItemId = urlParams.get('item');
+    let caraActual = urlParams.get('cara') || 'FRENTE';
+
+    let cartItems = [];
+    try {
+      const savedCart = localStorage.getItem('mz_cart');
+      cartItems = savedCart ? JSON.parse(savedCart) : [];
+      if (!Array.isArray(cartItems)) cartItems = [];
+    } catch (e) {
+      cartItems = [];
+    }
+
+    let draftItem = null;
+    try {
+      const rawDraft = sessionStorage.getItem(DRAFT_KEY);
+      if (rawDraft) draftItem = JSON.parse(rawDraft);
+    } catch (e) {
+      draftItem = null;
+    }
+
+    let isEditMode = false;
+    let item = null;
+
+    if (cartItemId) {
+      const found = cartItems.find((i) => i && i.cartItemId === cartItemId);
+      if (found) {
+        item = found;
+        isEditMode = true;
+      }
+    } else if (modeParam === 'draft' && draftItem) {
+      item = draftItem;
+      isEditMode = false;
+    } else if (draftItem) {
+      item = draftItem;
+      isEditMode = false;
+    }
+
+    if (!item) {
+      item = {
+        cartItemId: 'mock-' + Date.now(),
+        nombre: 'Remera (Modo Prueba)',
+        tecnica: 'SUBLIMACION',
+        cantidad: 1,
+        origenUrl: '/catalogo-personalizado',
+        unidades: [{}]
+      };
+      mostrarEstadoEditor('Abrí un producto desde el catálogo para personalizarlo con su precio real.', 'info');
+    }
+
+    window.hasUnsavedChanges = false;
+
+    const esRemera = Boolean(item.remera || (item.nombre || '').toLowerCase().includes('remera'));
+    const esTaza = Boolean(!esRemera && (item.taza || (item.nombre || '').toLowerCase().includes('taza')));
+    isEsTazaActual = esTaza;
+
+    const u0 = (item.unidades && item.unidades[0]) || {};
+    const sideWorkspaces = {
+      FRENTE: {
+        file: null,
+        dataUrl: null,
+        archivoClave: esRemera ? (u0.archivoClaveFrente || null) : (u0.archivoClave || null),
+        archivoNombre: esRemera ? (u0.archivoNombreFrente || null) : (u0.archivoNombre || null),
+        contentType: esRemera ? (u0.contentTypeFrente || null) : (u0.contentType || null),
+        tamanoBytes: esRemera ? (u0.tamanoBytesFrente ?? null) : (u0.tamanoBytes ?? null),
+        preview: esRemera ? (u0.previewFrente || null) : (u0.preview || null),
+        transform: parseTransform(esRemera ? u0.transformDataFrente : u0.transformData),
+        geometria: esRemera ? (u0.geometriaFrente || null) : (u0.geometria || null),
+        dpi: esRemera ? (u0.dpiFrente ?? null) : (u0.dpi ?? null)
+      },
+      ESPALDA: esRemera ? {
+        file: null,
+        dataUrl: null,
+        archivoClave: u0.archivoClaveEspalda || null,
+        archivoNombre: u0.archivoNombreEspalda || null,
+        contentType: u0.contentTypeEspalda || null,
+        tamanoBytes: u0.tamanoBytesEspalda ?? null,
+        preview: u0.previewEspalda || null,
+        transform: parseTransform(u0.transformDataEspalda),
+        geometria: u0.geometriaEspalda || null,
+        dpi: u0.dpiEspalda ?? null
+      } : null
     };
 
-    // Subir imagen nueva desde archivo local
-    if (inputFile) {
-        inputFile.addEventListener('change', function(e) {
-            const file = e.target.files[0];
-            if (!file) return;
+    const productTitleEl = document.getElementById('editorProductTitle');
+    const variantsBadgeEl = document.getElementById('editorProductVariantsBadge');
 
-            const reader = new FileReader();
-            reader.onload = function(f) {
-                const data = f.target.result;
-                fabric.Image.fromURL(data, function(img) {
-                    colocarImagenEnCanvas(img, null);
-                    window.hasUnsavedChanges = true;
-                });
-            };
-            reader.readAsDataURL(file);
-        });
+    if (productTitleEl) productTitleEl.textContent = item.nombre || 'Producto Personalizado';
+    if (productPriceEl && item.precio) {
+      productPriceEl.textContent = formatPrecio(item.precio);
     }
 
-    // Validar calidad (DPI)
-    function checkQuality() {
-        if (!currentImage || !qualityBadge) return;
+    if (variantsBadgeEl) {
+      variantsBadgeEl.innerHTML = '';
+      if (item.color) {
+        const colorBadge = document.createElement('span');
+        colorBadge.className = 'editor-variant-badge';
+        colorBadge.textContent = `Color: ${item.color}`;
+        variantsBadgeEl.appendChild(colorBadge);
+      }
+      if (item.talle) {
+        const talleBadge = document.createElement('span');
+        talleBadge.className = 'editor-variant-badge';
+        talleBadge.textContent = `${esRemera ? 'Talle: ' : 'Tamaño: '}${item.talle}`;
+        variantsBadgeEl.appendChild(talleBadge);
+      }
+      if (item.tecnica && item.tecnica !== 'NONE') {
+        const tecBadge = document.createElement('span');
+        tecBadge.className = 'editor-variant-badge';
+        tecBadge.textContent = `Técnica: ${item.tecnica}`;
+        variantsBadgeEl.appendChild(tecBadge);
+      }
+      if (Number(item.cantidad) > 1) {
+        const qtyBadge = document.createElement('span');
+        qtyBadge.className = 'editor-variant-badge';
+        qtyBadge.textContent = `Cantidad: ${item.cantidad} u.`;
+        variantsBadgeEl.appendChild(qtyBadge);
+      }
+    }
 
-        const widthOnCanvas = currentImage.getScaledWidth();
-        const zonaWOnCanvas = currentConfig.zona.w * MOCKUP_SCALE;
+    const tabsContainer = document.getElementById('editorTabs');
 
-        // Porcentaje que ocupa el diseño respecto al ancho de la zona imprimible
-        const percentageOfZona = widthOnCanvas / zonaWOnCanvas;
+    function actualizarEstadoTabs() {
+      if (!tabsContainer) return;
+      tabsContainer.querySelectorAll('.tab-btn').forEach((btn) => {
+        const caraBtn = btn.dataset.cara;
+        const isActive = caraBtn === caraActual;
+        const ws = sideWorkspaces[caraBtn];
+        const hasDesign = Boolean(ws && (ws.file || ws.dataUrl || ws.archivoClave));
+        btn.classList.toggle('active', isActive);
+        btn.classList.toggle('has-design', hasDesign);
+        btn.setAttribute('aria-selected', String(isActive));
+      });
+    }
 
-        // Tamaño físico impreso en cm
-        const actualWidthCm = currentConfig.cmAncho * percentageOfZona;
+    function aplicarTarifaSeleccionadaAItem(tarifa) {
+      if (!tarifa) return;
+      item.tarifaEstampadoId = Number(tarifa.id);
+      item.nombreEstampa = tarifa.nombreEstampa;
+      item.medidaCm = tarifa.medidaCm;
+      item.requiereDosCaras = escalas.isDobleCaraTarifa(tarifa);
+      if (tarifa.precioTramo1 != null) {
+        item.precio = Number(tarifa.precioTramo1);
+        item.precioListaUnitario = Number(tarifa.precioTramo1);
+      }
+    }
 
-        // A pulgadas (1 pulgada = 2.54 cm)
-        const actualWidthInches = actualWidthCm / 2.54;
+    function capturarCaraActualEnWorkspace() {
+      const ws = sideWorkspaces[caraActual];
+      if (!ws) return;
 
-        // Calculamos DPI: píxeles reales divididos por pulgadas reales
-        const dpi = Math.round(currentImage.originalW / actualWidthInches);
+      ws.file = currentFile;
+      ws.dataUrl = currentDataUrl;
+      ws.archivoClave = currentArchivoClave;
+      ws.archivoNombre = currentArchivoNombre;
+      ws.contentType = currentContentType;
+      ws.tamanoBytes = currentTamanoBytes;
 
-        let clase, texto;
-        if (dpi < 120) {
-            clase = 'baja';
-            texto = `⚠️ Calidad baja (${dpi} DPI) - Puede verse pixelado en la impresión`;
-        } else if (dpi < 250) {
-            clase = 'buena';
-            texto = `👍 Calidad buena (${dpi} DPI)`;
-        } else {
-            clase = 'excelente';
-            texto = `✨ Calidad excelente (${dpi} DPI)`;
+      if (currentImage && currentConfig) {
+        const zonaPx = obtenerZonaPxActual();
+        const dpi = calcularDpiActual();
+        ws.preview = exportarPreviewSinGuia();
+        ws.dpi = dpi;
+        ws.transform = {
+          left: currentImage.left,
+          top: currentImage.top,
+          scaleX: currentImage.scaleX,
+          scaleY: currentImage.scaleY,
+          angle: currentImage.angle || 0,
+          tarifaEstampadoId: currentTarifa ? Number(currentTarifa.id) : null,
+          medidaCm: currentTarifa ? currentTarifa.medidaCm : null
+        };
+        if (flujo && typeof flujo.calcularGeometriaNormalizada === 'function') {
+          ws.geometria = flujo.calcularGeometriaNormalizada({
+            left: currentImage.left,
+            top: currentImage.top,
+            scaledW: currentImage.getScaledWidth(),
+            scaledH: currentImage.getScaledHeight(),
+            angle: currentImage.angle || 0,
+            zonaPx: zonaPx,
+            cmAncho: currentConfig.cmAncho,
+            cmAlto: currentConfig.cmAlto,
+            dpi: dpi
+          });
         }
-
-        qualityBadge.className = `quality-badge ${clase}`;
-        qualityBadge.innerHTML = texto;
+      }
+      actualizarEstadoTabs();
     }
 
-    // Controles de posición
-    if (btnCentrar) {
-        btnCentrar.addEventListener('click', () => {
-            if (!currentImage) return;
-            currentImage.set({
-                left: (currentConfig.zona.x * MOCKUP_SCALE) + ((currentConfig.zona.w * MOCKUP_SCALE) / 2),
-                top: (currentConfig.zona.y * MOCKUP_SCALE) + ((currentConfig.zona.h * MOCKUP_SCALE) / 2)
-            });
-            currentImage.setCoords();
-            canvas.renderAll();
-            window.hasUnsavedChanges = true;
-        });
+    function cargarCaraEnEditor(cara, preserveStatus) {
+      caraActual = cara;
+      if (!preserveStatus) {
+        mostrarEstadoEditor('', '');
+      }
+      actualizarEstadoTabs();
+
+      const ws = sideWorkspaces[caraActual] || {};
+      window.abrirEditorDiseno({
+        productoNombre: item.nombre,
+        remera: esRemera,
+        taza: esTaza,
+        cara: caraActual,
+        color: item.color,
+        fotoVariante: item.foto,
+        archivoClave: ws.archivoClave || null,
+        archivoNombre: ws.archivoNombre || null,
+        contentType: ws.contentType || null,
+        tamanoBytes: ws.tamanoBytes ?? null,
+        dataUrl: ws.dataUrl || null,
+        file: ws.file || null,
+        transform: ws.transform || null,
+        preview: ws.preview || null
+      });
     }
 
-    if (btnAjustar) {
-        btnAjustar.addEventListener('click', () => {
-            if (!currentImage) return;
-            const zonaW = currentConfig.zona.w * MOCKUP_SCALE;
-            const zonaH = currentConfig.zona.h * MOCKUP_SCALE;
+    if (inputFile) {
+      inputFile.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
 
-            const scale = Math.min(zonaW / currentImage.originalW, zonaH / currentImage.originalH) * 0.95;
-            currentImage.set({
-                scaleX: scale,
-                scaleY: scale,
-                left: (currentConfig.zona.x * MOCKUP_SCALE) + (zonaW / 2),
-                top: (currentConfig.zona.y * MOCKUP_SCALE) + (zonaH / 2)
-            });
-            currentImage.setCoords();
-            canvas.renderAll();
-            checkQuality();
+        mostrarEstadoEditor('', '');
+        const reader = new FileReader();
+        reader.onload = (f) => {
+          const data = f.target.result;
+          currentFile = file;
+          currentDataUrl = data;
+          currentArchivoClave = null;
+          currentArchivoNombre = file.name;
+          currentContentType = file.type || null;
+          currentTamanoBytes = file.size != null ? Number(file.size) : null;
+
+          fabric.Image.fromURL(data, (img) => {
+            colocarImagenEnCanvas(img, null);
+            capturarCaraActualEnWorkspace();
             window.hasUnsavedChanges = true;
-        });
+          });
+        };
+        reader.readAsDataURL(file);
+      });
     }
 
     if (btnEliminar) {
-        btnEliminar.addEventListener('click', () => {
-            if (!currentImage) return;
-            canvas.remove(currentImage);
-            currentImage = null;
-            currentArchivoClave = null;
-            currentArchivoNombre = null;
-            if (inputFile) inputFile.value = '';
-            if (qualityBadge) {
-                qualityBadge.innerHTML = 'Sube una imagen para analizar su calidad de impresión';
-                qualityBadge.className = 'quality-badge';
-            }
-            window.hasUnsavedChanges = true;
-        });
-    }
-
-    function exportarPreviewSinGuia() {
-        canvas.discardActiveObject();
-        if (zonaVisual) {
-            zonaVisual.set({ visible: false });
+      btnEliminar.addEventListener('click', () => {
+        if (currentImage && canvas) {
+          canvas.remove(currentImage);
         }
-        canvas.renderAll();
+        currentImage = null;
+        currentFile = null;
+        currentDataUrl = null;
+        currentArchivoClave = null;
+        currentArchivoNombre = null;
+        currentContentType = null;
+        currentTamanoBytes = null;
 
-        const previewDataUrl = canvas.toDataURL({
-            format: 'jpeg',
-            quality: 0.7,
-            multiplier: 0.4
-        });
-
-        if (zonaVisual) {
-            zonaVisual.set({ visible: true });
+        if (sideWorkspaces[caraActual]) {
+          sideWorkspaces[caraActual] = {
+            file: null,
+            dataUrl: null,
+            archivoClave: null,
+            archivoNombre: null,
+            contentType: null,
+            tamanoBytes: null,
+            preview: null,
+            transform: null,
+            geometria: null,
+            dpi: null
+          };
         }
-        canvas.renderAll();
-        return previewDataUrl;
+
+        if (inputFile) inputFile.value = '';
+        if (qualityBadge) {
+          qualityBadge.textContent = 'Sube una imagen para analizar su calidad de impresión';
+          qualityBadge.className = 'quality-badge';
+        }
+        sincronizarSliderRotacion(0);
+        mostrarEstadoEditor('', '');
+        actualizarEstadoTabs();
+        window.hasUnsavedChanges = true;
+      });
     }
 
-    // Guardar
-    if (btnGuardar) {
-        btnGuardar.addEventListener('click', async () => {
-            if (!currentImage) {
-                alert('Debes subir una imagen para el diseño.');
-                return;
-            }
+    if (tarifaSelect) {
+      tarifaSelect.addEventListener('change', () => {
+        const selectedId = Number(tarifaSelect.value);
+        currentTarifa = availableTarifas.find((t) => Number(t.id) === selectedId) || null;
+        aplicarTarifaSeleccionadaAItem(currentTarifa);
+        aplicarEscalaBloqueadaActual(true);
+        capturarCaraActualEnWorkspace();
+        window.hasUnsavedChanges = true;
+      });
+    }
 
-            const file = inputFile && inputFile.files ? inputFile.files[0] : null;
-            if (!file && !currentArchivoClave) {
-                alert('No se encontró el archivo original.');
-                return;
-            }
+    if (esRemera && tabsContainer) {
+      tabsContainer.style.display = 'flex';
+      const tabBtns = Array.from(tabsContainer.querySelectorAll('.tab-btn'));
 
-            const previewDataUrl = exportarPreviewSinGuia();
+      const seleccionarPestanaCara = (nuevaCara) => {
+        if (!nuevaCara || nuevaCara === caraActual) return;
+        capturarCaraActualEnWorkspace();
+        const baseQuery = isEditMode && cartItemId
+          ? `item=${encodeURIComponent(cartItemId)}`
+          : 'mode=draft';
+        const nuevaUrl = `/editor?${baseQuery}&cara=${encodeURIComponent(nuevaCara)}`;
+        if (window.history && typeof window.history.replaceState === 'function') {
+          window.history.replaceState({ cara: nuevaCara }, '', nuevaUrl);
+        }
+        cargarCaraEnEditor(nuevaCara);
+      };
 
-            btnGuardar.disabled = true;
-            btnGuardar.textContent = 'Guardando...';
-
-            try {
-                let claveFinal = currentArchivoClave;
-                let nombreFinal = currentArchivoNombre || 'diseno.png';
-
-                if (file) {
-                    const formData = new FormData();
-                    formData.append('file', file);
-
-                    const uploadRes = await fetch('/api/publico/disenos/upload', {
-                        method: 'POST',
-                        body: formData
-                    });
-
-                    if (!uploadRes.ok) throw new Error('Error al subir diseño');
-
-                    const uploadData = await uploadRes.json();
-                    claveFinal = uploadData.clave;
-                    nombreFinal = uploadData.nombre;
-                    currentArchivoClave = claveFinal;
-                    currentArchivoNombre = nombreFinal;
-                }
-
-                if (currentCallback) {
-                    const percentageOfZona = currentImage.getScaledWidth() / (currentConfig.zona.w * MOCKUP_SCALE);
-                    const actualWidthInches = (currentConfig.cmAncho * percentageOfZona) / 2.54;
-                    const dpi = Math.round(currentImage.originalW / actualWidthInches);
-
-                    currentCallback({
-                        archivoClave: claveFinal,
-                        archivoNombre: nombreFinal,
-                        preview: previewDataUrl,
-                        dpi: dpi,
-                        aplicarATodos: chkAplicarATodos ? chkAplicarATodos.checked : false,
-                        transform: {
-                            left: currentImage.left,
-                            top: currentImage.top,
-                            scaleX: currentImage.scaleX,
-                            scaleY: currentImage.scaleY,
-                            angle: currentImage.angle || 0
-                        }
-                    });
-                }
-            } catch (e) {
-                console.error(e);
-                alert('Hubo un error al guardar el diseño. Intenta de nuevo.');
-            } finally {
-                btnGuardar.disabled = false;
-                btnGuardar.textContent = 'Guardar diseño actual';
-            }
+      tabBtns.forEach((btn, idx) => {
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          seleccionarPestanaCara(btn.dataset.cara);
         });
+
+        btn.addEventListener('keydown', (e) => {
+          if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+          e.preventDefault();
+          const dir = e.key === 'ArrowRight' ? 1 : -1;
+          const nextBtn = tabBtns[(idx + dir + tabBtns.length) % tabBtns.length];
+          if (nextBtn) {
+            nextBtn.focus();
+            seleccionarPestanaCara(nextBtn.dataset.cara);
+          }
+        });
+      });
     }
 
-    // Inicialización de la página del editor cuando estamos en /editor
-    function initEditorPage() {
-        if (!document.getElementById('editorCanvas')) return;
+    await cargarTarifasEstampado(item.tecnica || 'SUBLIMACION', item.tarifaEstampadoId);
+    cargarCaraEnEditor(caraActual);
 
-        const urlParams = new URLSearchParams(window.location.search);
-        const cartItemId = urlParams.get('item');
-        let caraActual = urlParams.get('cara') || 'FRENTE';
+    function setBotonesGuardadoDeshabilitados(disabled, textoProgreso) {
+      if (btnGuardarCarrito) {
+        btnGuardarCarrito.disabled = disabled;
+        btnGuardarCarrito.textContent = disabled && textoProgreso === 'carrito' ? 'Guardando...' : 'Guardar e Ir al Carrito';
+      }
+      if (btnGuardarSeguir) {
+        btnGuardarSeguir.disabled = disabled;
+        btnGuardarSeguir.textContent = disabled && textoProgreso === 'catalogo' ? 'Guardando...' : 'Guardar y Seguir Comprando';
+      }
+    }
 
-        const savedCart = localStorage.getItem('mz_cart');
-        let cartItems = savedCart ? JSON.parse(savedCart) : [];
-        let item = cartItems.find(i => i.cartItemId === cartItemId);
+    function aplicarUploadRespuestaAWorkspace(ws, uploadData, originalFile) {
+      if (!ws || !uploadData) return;
+      ws.archivoClave = uploadData.storageKey || uploadData.clave;
+      ws.archivoNombre = uploadData.nombreOriginal || uploadData.nombre || (originalFile ? originalFile.name : 'diseno');
+      ws.contentType = uploadData.contentType || (originalFile ? originalFile.type : null) || null;
+      ws.tamanoBytes = uploadData.tamanoBytes != null
+        ? Number(uploadData.tamanoBytes)
+        : (originalFile && originalFile.size != null ? Number(originalFile.size) : null);
+      ws.file = null;
+    }
 
-        if (!item) {
-            alert('ATENCIÓN: No se encontró el producto en el carrito. Por favor, volvé a la tienda e intentá agregarlo de nuevo.');
-            item = {
-                cartItemId: 'mock',
-                nombre: 'Remera (Modo Prueba)',
-                cantidad: 1,
-                unidades: [{}]
-            };
+    async function subirArchivosPendientes() {
+      const wsF = sideWorkspaces.FRENTE;
+      const wsE = sideWorkspaces.ESPALDA;
+      const tieneFileF = Boolean(wsF && wsF.file);
+      const tieneFileE = Boolean(esRemera && wsE && wsE.file);
+
+      if (tieneFileF && tieneFileE) {
+        const fileF = wsF.file;
+        const fileE = wsE.file;
+        const subidos = await subirArchivosDobleBackend(fileF, fileE);
+        aplicarUploadRespuestaAWorkspace(wsF, subidos.frente, fileF);
+        aplicarUploadRespuestaAWorkspace(wsE, subidos.espalda, fileE);
+        return;
+      }
+
+      if (tieneFileF) {
+        const fileF = wsF.file;
+        const uploadData = await subirArchivoSimpleBackend(fileF, esRemera ? 'FRENTE' : 'UNICA');
+        aplicarUploadRespuestaAWorkspace(wsF, uploadData, fileF);
+      }
+
+      if (tieneFileE) {
+        const fileE = wsE.file;
+        const uploadData = await subirArchivoSimpleBackend(fileE, 'ESPALDA');
+        aplicarUploadRespuestaAWorkspace(wsE, uploadData, fileE);
+      }
+    }
+
+    async function guardarDisenoYRedirigir(destino) {
+      capturarCaraActualEnWorkspace();
+
+      const requiereDosCaras = currentTarifa
+        ? escalas.isDobleCaraTarifa(currentTarifa)
+        : Boolean(item.requiereDosCaras);
+
+      if (flujo && typeof flujo.validarDisenoParaGuardar === 'function') {
+        const validacion = flujo.validarDisenoParaGuardar({
+          esRemera: esRemera,
+          requiereDosCaras: requiereDosCaras,
+          sideWorkspaces: sideWorkspaces
+        });
+        if (!validacion.valido) {
+          if (esRemera && validacion.caraFaltante && validacion.caraFaltante !== caraActual) {
+            cargarCaraEnEditor(validacion.caraFaltante, true);
+          }
+          mostrarEstadoEditor(validacion.mensaje, 'error');
+          return;
+        }
+      }
+
+      setBotonesGuardadoDeshabilitados(true, destino);
+      mostrarEstadoEditor('Subiendo diseño y preparando tu carrito...', 'info');
+
+      try {
+        await subirArchivosPendientes();
+        aplicarTarifaSeleccionadaAItem(currentTarifa);
+
+        const updatedCart = flujo && typeof flujo.confirmarBorradorEnCarrito === 'function'
+          ? flujo.confirmarBorradorEnCarrito(cartItems, item, sideWorkspaces, { esRemera: esRemera, isEditMode: isEditMode })
+          : [...cartItems, item];
+
+        if (typeof window.saveCartToStorage === 'function') {
+          window.saveCartToStorage(updatedCart);
+        } else {
+          localStorage.setItem('mz_cart', JSON.stringify(updatedCart));
+        }
+
+        if (!isEditMode) {
+          sessionStorage.removeItem(DRAFT_KEY);
         }
 
         window.hasUnsavedChanges = false;
+        mostrarEstadoEditor('¡Diseño guardado en el carrito!', 'success');
 
-        const esRemera = Boolean(item.remera || (item.nombre || '').toLowerCase().includes('remera'));
-        const esTaza = Boolean(!esRemera && (item.taza || (item.nombre || '').toLowerCase().includes('taza')));
-
-        const productTitleEl = document.getElementById('editorProductTitle');
-        const productPriceEl = document.getElementById('editorProductPrice');
-        const variantsBadgeEl = document.getElementById('editorProductVariantsBadge');
-
-        if (productTitleEl) productTitleEl.textContent = item.nombre || 'Producto Personalizado';
-        if (productPriceEl && item.precio) {
-            productPriceEl.textContent = typeof window.money === 'function' ? window.money(item.precio) : `$${item.precio}`;
-        }
-
-        if (variantsBadgeEl) {
-            variantsBadgeEl.innerHTML = '';
-            if (item.color) {
-                const colorBadge = document.createElement('span');
-                colorBadge.className = 'editor-variant-badge';
-                colorBadge.textContent = `Color: ${item.color}`;
-                variantsBadgeEl.appendChild(colorBadge);
-            }
-            if (item.talle) {
-                const talleBadge = document.createElement('span');
-                talleBadge.className = 'editor-variant-badge';
-                talleBadge.textContent = `${esRemera ? 'Talle: ' : 'Tamaño: '}${item.talle}`;
-                variantsBadgeEl.appendChild(talleBadge);
-            }
-        }
-
-        function obtenerPropsPorCara(cara) {
-            return {
-                propArchivoClave: esRemera ? (cara === 'ESPALDA' ? 'archivoClaveEspalda' : 'archivoClaveFrente') : 'archivoClave',
-                propArchivoNombre: esRemera ? (cara === 'ESPALDA' ? 'archivoNombreEspalda' : 'archivoNombreFrente') : 'archivoNombre',
-                propPreview: esRemera ? (cara === 'ESPALDA' ? 'previewEspalda' : 'previewFrente') : 'preview',
-                propTransform: esRemera ? (cara === 'ESPALDA' ? 'transformDataEspalda' : 'transformDataFrente') : 'transformData',
-                propDpi: esRemera ? (cara === 'ESPALDA' ? 'dpiEspalda' : 'dpiFrente') : 'dpi'
-            };
-        }
-
-        const tabsContainer = document.getElementById('editorTabs');
-
-        function actualizarEstadoTabs() {
-            if (!tabsContainer) return;
-            tabsContainer.querySelectorAll('.tab-btn').forEach(btn => {
-                const isActive = btn.dataset.cara === caraActual;
-                btn.classList.toggle('active', isActive);
-                btn.setAttribute('aria-selected', String(isActive));
-            });
-        }
-
-        function cargarCaraEnEditor(cara) {
-            caraActual = cara;
-            window.hasUnsavedChanges = false;
-            actualizarEstadoTabs();
-
-            const { propArchivoClave, propArchivoNombre, propPreview, propTransform, propDpi } = obtenerPropsPorCara(caraActual);
-            const unidadBase = item.unidades?.[0] || {};
-
-            window.abrirEditorDiseno({
-                productoNombre: item.nombre,
-                remera: esRemera,
-                taza: esTaza,
-                mostrarOpcionMultiples: item.cantidad > 1,
-                cara: caraActual,
-                color: item.color,
-                fotoVariante: item.foto,
-                archivoClave: unidadBase[propArchivoClave] || null,
-                archivoNombre: unidadBase[propArchivoNombre] || null,
-                transform: unidadBase[propTransform] || null,
-                preview: unidadBase[propPreview] || null
-            }, resultado => {
-                const { archivoClave, archivoNombre } = resultado;
-                const targetUnidades = resultado.aplicarATodos ? item.unidades : [item.unidades[0]];
-
-                targetUnidades.forEach(u => {
-                    if (archivoClave) {
-                        u[propArchivoClave] = archivoClave;
-                        u[propArchivoNombre] = archivoNombre;
-                    }
-                    u[propPreview] = resultado.preview;
-                    u[propTransform] = JSON.stringify(resultado.transform);
-                    u[propDpi] = resultado.dpi;
-                });
-
-                if (typeof window.saveCartToStorage === 'function') {
-                    window.saveCartToStorage(cartItems);
-                } else {
-                    localStorage.setItem('mz_cart', JSON.stringify(cartItems));
-                }
-
-                const toast = document.getElementById('toast');
-                if (toast) {
-                    toast.textContent = `¡Diseño de ${caraActual.toLowerCase()} guardado con éxito!`;
-                    toast.className = 'toast is-visible';
-                    setTimeout(() => { toast.className = 'toast'; }, 3000);
-                }
-
-                window.hasUnsavedChanges = false;
-            });
-        }
-
-        if (esRemera && tabsContainer) {
-            tabsContainer.style.display = 'flex';
-            tabsContainer.querySelectorAll('.tab-btn').forEach(btn => {
-                btn.addEventListener('click', e => {
-                    e.preventDefault();
-                    const nuevaCara = btn.dataset.cara;
-                    if (!nuevaCara || nuevaCara === caraActual) return;
-
-                    if (window.hasUnsavedChanges) {
-                        const continuar = window.confirm(
-                            'Tenés un diseño sin guardar en esta cara. Hacé clic en "Guardar diseño actual" antes de cambiar de pestaña, o perderás los cambios. ¿Querés cambiar de pestaña de todas formas?'
-                        );
-                        if (!continuar) return;
-                    }
-
-                    const nuevaUrl = `/editor?item=${encodeURIComponent(cartItemId || '')}&cara=${encodeURIComponent(nuevaCara)}`;
-                    if (window.history && typeof window.history.replaceState === 'function') {
-                        window.history.replaceState({ cara: nuevaCara }, '', nuevaUrl);
-                    }
-                    cargarCaraEnEditor(nuevaCara);
-                });
-            });
-        }
-
-        cargarCaraEnEditor(caraActual);
-
-        if (btnCerrar) {
-            btnCerrar.addEventListener('click', () => {
-                if (window.hasUnsavedChanges) {
-                    const salir = window.confirm('Tenés cambios sin guardar en el diseño. ¿Querés salir del editor de todas formas?');
-                    if (!salir) return;
-                }
-                const vinoDeCarrito = document.referrer && document.referrer.includes('/carrito');
-                window.location.href = vinoDeCarrito ? '/carrito' : '/catalogo-personalizado';
-            });
-        }
+        const urlRetornoCatalogo = item.origenUrl || (flujo ? flujo.DEFAULT_CATALOG_URL : '/catalogo-personalizado');
+        window.location.href = destino === 'carrito' ? '/carrito' : urlRetornoCatalogo;
+      } catch (err) {
+        console.error(err);
+        mostrarEstadoEditor(err.message || 'Hubo un error al guardar el diseño. Intentá de nuevo.', 'error');
+        setBotonesGuardadoDeshabilitados(false, '');
+      }
     }
 
-    initEditorPage();
+    if (btnGuardarCarrito) {
+      btnGuardarCarrito.addEventListener('click', () => guardarDisenoYRedirigir('carrito'));
+    }
+
+    if (btnGuardarSeguir) {
+      btnGuardarSeguir.addEventListener('click', () => guardarDisenoYRedirigir('catalogo'));
+    }
+
+    if (btnCerrar) {
+      btnCerrar.addEventListener('click', () => {
+        if (window.hasUnsavedChanges) {
+          const salir = window.confirm('Tenés cambios sin guardar en el diseño. ¿Querés salir del editor de todas formas?');
+          if (!salir) return;
+        }
+        if (!isEditMode) {
+          sessionStorage.removeItem(DRAFT_KEY);
+        }
+        const destinoVolver = isEditMode
+          ? '/carrito'
+          : (item.origenUrl || (flujo ? flujo.DEFAULT_CATALOG_URL : '/catalogo-personalizado'));
+        window.location.href = destinoVolver;
+      });
+    }
+  }
+
+  initEditorPage();
 });

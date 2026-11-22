@@ -2,104 +2,106 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <body>
 
-  <div th:fragment="modalCheckout" class="modal-overlay" id="orderOverlay" hidden>
-    <div class="modal modal--checkout" role="dialog" aria-modal="true" aria-labelledby="orderTitle">
-      <button type="button" class="modal-close" id="orderClose" aria-label="Cerrar checkout">✕</button>
-      <h2 id="orderTitle">Finalizar pedido</h2>
-      <p class="modal-sub">Confirmá tus datos y la forma de entrega.</p>
+  <dialog th:fragment="modalCheckout" id="orderOverlay" class="checkout-dialog" closedby="any" aria-labelledby="orderTitle">
+    <div class="checkout-dialog__head">
+      <div>
+        <h2 id="orderTitle">Finalizar pago</h2>
+        <p class="checkout-dialog__sub">Completá tus datos y elegí cómo querés abonar.</p>
+      </div>
+      <button type="button" class="checkout-dialog__close" id="orderClose" aria-label="Cerrar ventana de pago">✕</button>
+    </div>
 
-      <form id="orderForm" novalidate>
+    <div class="checkout-dialog__body">
+      <div id="orderSummary" class="checkout-summary-box"></div>
+
+      <form id="orderForm" class="checkout-form" novalidate>
         <div class="checkout-grid">
           <div class="chk-group">
             <label for="orderNombre">Nombre y apellido</label>
-            <input type="text" id="orderNombre" autocomplete="name" required>
+            <input type="text" id="orderNombre" name="nombre" autocomplete="name" required autofocus placeholder="Tu nombre completo">
           </div>
           <div class="chk-group">
-            <label for="orderTelefono">Teléfono (WhatsApp)</label>
-            <input type="tel" id="orderTelefono" inputmode="tel" autocomplete="tel" required>
+            <label for="orderTelefono">WhatsApp</label>
+            <input type="tel" id="orderTelefono" name="telefono" inputmode="tel" autocomplete="tel" required placeholder="Ej: 3624000000">
           </div>
-          <div class="chk-group chk-full">
-            <label for="orderEmail">Email (opcional)</label>
-            <input type="email" id="orderEmail" inputmode="email" autocomplete="email">
-          </div>
+
           <div class="chk-group chk-full">
             <label for="orderEntrega">Forma de entrega</label>
-            <select id="orderEntrega" required>
+            <select id="orderEntrega" name="formaEntrega" required>
               <option value="retiro">Retiro por local (Resistencia)</option>
               <option value="envio">Envío a domicilio</option>
               <option value="digital">Entrega digital (descarga en Mi Perfil)</option>
             </select>
           </div>
+
           <div class="chk-group chk-full" id="orderDireccionGroup" hidden>
             <label for="orderDireccion">Dirección de envío</label>
-            <input type="text" id="orderDireccion" autocomplete="street-address">
-          </div>
-          <div class="chk-group chk-full">
-            <label for="orderNotas">Notas adicionales</label>
-            <textarea id="orderNotas" rows="2" placeholder="Alguna aclaración sobre la entrega..."></textarea>
+            <input type="text" id="orderDireccion" name="direccion" autocomplete="street-address" placeholder="Calle, número y localidad">
           </div>
 
-          <!-- [WEB-04] Selector de Método de Pago -->
-          <div class="chk-group chk-full">
-            <label class="section-label-checkout">Forma de pago</label>
+          <fieldset class="chk-group chk-full checkout-fieldset">
+            <legend>Forma de pago</legend>
             <div class="payment-method-selector">
               <label class="payment-option active" id="optMercadoPago">
                 <input type="radio" name="orderMetodoPago" value="mercadopago" checked>
                 <div class="payment-option-card">
                   <div class="payment-option-title">Mercado Pago</div>
-                  <div class="payment-option-desc">Tarjetas de crédito/débito o dinero en cuenta</div>
+                  <div class="payment-option-desc">Tarjeta o dinero en cuenta</div>
                 </div>
               </label>
               <label class="payment-option" id="optTransferencia">
                 <input type="radio" name="orderMetodoPago" value="transferencia">
                 <div class="payment-option-card">
-                  <div class="payment-option-title">Transferencia Bancaria</div>
-                  <div class="payment-option-desc">CBU / Alias (pago o seña inmediata)</div>
+                  <div class="payment-option-title">Transferencia</div>
+                  <div class="payment-option-desc">CBU / Alias sin recargos</div>
                 </div>
               </label>
             </div>
-          </div>
+          </fieldset>
 
-          <!-- [WEB-04] CA-2: Opciones de cobro por Mercado Pago (Seña 50% vs 100%) -->
           <div class="chk-group chk-full" id="mpOpcionesGroup">
-            <label class="section-label-checkout">Monto a abonar ahora</label>
-            <div class="payment-mode-selector">
-              <label class="payment-suboption active" id="optCobroSenia">
-                <input type="radio" name="orderTipoCobro" value="senia" checked>
-                <span>50% de Seña (<strong id="mpMontoSenia">$0</strong>)</span>
-              </label>
-              <label class="payment-suboption" id="optCobroTotal">
-                <input type="radio" name="orderTipoCobro" value="total">
-                <span>100% Total (<strong id="mpMontoTotal">$0</strong>)</span>
-              </label>
+            <fieldset class="checkout-fieldset">
+              <legend>Monto a abonar ahora</legend>
+              <div class="payment-mode-selector">
+                <label class="payment-suboption active" id="optCobroSenia">
+                  <input type="radio" name="orderTipoCobro" value="senia" checked>
+                  <span>50% Seña <strong id="mpMontoSenia">$0</strong></span>
+                </label>
+                <label class="payment-suboption" id="optCobroTotal">
+                  <input type="radio" name="orderTipoCobro" value="total">
+                  <span>100% Total <strong id="mpMontoTotal">$0</strong></span>
+                </label>
+              </div>
+            </fieldset>
+            <div id="mpLoginNotice" class="checkout-login-notice" hidden>
+              Para pagar online con Mercado Pago necesitás
+              <a href="/" class="checkout-login-link">iniciar sesión</a>.
+              También podés elegir <strong>Transferencia</strong> sin registrarte.
             </div>
-            <p class="chk-hint">Aplica a pedidos físicos, digitales y mixtos. Si elegís 50% de seña, podés abonar el saldo restante luego desde Mi Perfil para habilitar descargas o retiro.</p>
           </div>
 
-          <!-- [WEB-04] CA-3: Datos Bancarios e Instrucciones para Transferencia -->
           <div class="chk-group chk-full" id="transferenciaInfoGroup" hidden>
             <div class="bank-details-card">
-              <div class="bank-details-title">Datos para transferir</div>
-              <div class="bank-detail-item"><span>Titular:</span> <strong>MZ Sublimaciones (Alexis Marangoni)</strong></div>
-              <div class="bank-detail-item"><span>CBU:</span> <strong>0000003100010002000300</strong></div>
-              <div class="bank-detail-item"><span>Alias:</span> <strong>MZ.SUBLIMACIONES.MP</strong></div>
-              <div class="bank-detail-item"><span>Banco:</span> <strong>Mercado Pago / Banco del Chaco</strong></div>
-              <div class="bank-instructions">
-                Podés abonar el <strong>50% de seña</strong> o el <strong>total</strong>. Tu pedido quedará en estado <em>Pendiente de pago</em> hasta que envíes el comprobante por WhatsApp.
+              <div class="bank-details-head">
+                <span class="bank-details-title">Datos para transferir (50% o 100%)</span>
+                <button type="button" class="btn-copy-alias" id="btnCopiarAlias">Copiar Alias</button>
               </div>
+              <div class="bank-detail-item"><span>Alias:</span> <strong id="bankAliasValue">MZ.SUBLIMACIONES.MP</strong></div>
+              <div class="bank-detail-item"><span>CBU:</span> <strong id="bankCbuValue">0000003100010002000300</strong></div>
+              <div class="bank-detail-item"><span>Titular:</span> <strong id="bankTitularValue">MZ Sublimaciones (Alexis Marangoni)</strong></div>
+              <div class="bank-detail-item"><span>Banco:</span> <strong id="bankBancoValue">Mercado Pago / Banco del Chaco</strong></div>
+              <p class="bank-instructions" id="bankInstructionsValue">Al confirmar te damos el enlace directo para enviar el comprobante por WhatsApp.</p>
             </div>
           </div>
         </div>
 
-        <div id="orderSummary"></div>
-        <div class="checkout-footer">
-          <p class="modal-msg" id="orderMsg" role="status"></p>
-          <button type="submit" class="btn btn-primary" id="orderSubmitBtn">Enviar pedido</button>
+        <div class="checkout-dialog__footer">
+          <p class="modal-msg" id="orderMsg" role="status" aria-live="polite"></p>
+          <button type="submit" class="btn btn-primary" id="orderSubmitBtn">Confirmar pedido</button>
         </div>
       </form>
     </div>
-  </div>
+  </dialog>
 
 </body>
 </html>
-

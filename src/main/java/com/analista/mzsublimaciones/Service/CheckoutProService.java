@@ -243,6 +243,7 @@ public class CheckoutProService {
                             archivo != null ? archivo.storageKey() : null,
                             "Clave de archivo de diseño inválida para checkout"
                     );
+                    PedidoAcreditacionSupport.validarGeometriaArchivo(archivo);
                 }
             }
         }

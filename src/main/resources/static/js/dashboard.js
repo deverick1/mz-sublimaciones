@@ -22,7 +22,7 @@ function getToken() {
 const ROLES_PERMITIDOS = ['ADMIN', 'EMPLEADO'];
 
 const PERMISOS_POR_ROL = {
-  ADMIN: ['pedidos', 'stock', 'clientes', 'pagos', 'reportes'],
+  ADMIN: ['pedidos', 'stock', 'packs', 'tarifas', 'calculadora', 'clientes', 'pagos'],
   EMPLEADO: ['pedidos', 'clientes', 'pagos']
 };
 
@@ -131,18 +131,39 @@ async function apiDelete(path) {
   return res.text().catch(() => '');
 }
 
+async function apiPostFormData(path, formData) {
+  const res = await apiRequest(path, {
+    method: 'POST',
+    body: formData
+  }, 'Error al subir archivo en');
+  return res.json();
+}
+window.apiPostFormData = apiPostFormData;
+
 /* ============================================================
    ESTADO EN MEMORIA — se llena desde la base de datos, nunca a mano
    ============================================================ */
 let clientesData = [];
 let pedidosData = [];
 let insumosData = [];
+let packsPdfData = [];
 let pagosData = [];
+let tarifasData = [];
 
 async function cargarClientes() { clientesData = await apiGet('/api/clientes'); }
 async function cargarPedidos() { pedidosData = await apiGet('/api/pedidos'); }
 async function cargarInsumos() { insumosData = await apiGet('/api/insumos'); }
+async function cargarPacksPdf() {
+  packsPdfData = await apiGet('/api/admin/packs-digitales');
+  window.packsPdfData = packsPdfData;
+}
+window.cargarPacksPdf = cargarPacksPdf;
 async function cargarPagos() { pagosData = await apiGet('/api/pagos'); }
+async function cargarTarifas() {
+  tarifasData = await apiGet('/api/admin/tarifas');
+  window.tarifasData = tarifasData;
+}
+window.cargarTarifas = cargarTarifas;
 
 async function recargarTodo() {
   const usuario = getSesionActual();
@@ -155,12 +176,22 @@ async function recargarTodo() {
   }
   if (rol === 'ADMIN') {
     tareas.push(cargarInsumos());
+    tareas.push(cargarPacksPdf());
+    tareas.push(cargarTarifas());
+    if (typeof window.cargarConfiguracionPago === 'function') {
+      tareas.push(window.cargarConfiguracionPago());
+    }
+    if (typeof window.cargarCalculadoraAdmin === 'function') {
+      tareas.push(window.cargarCalculadoraAdmin());
+    }
   }
 
   await Promise.all(tareas);
 
   if (typeof window.renderPedidos === 'function') window.renderPedidos();
   if (rol === 'ADMIN' && typeof window.renderStock === 'function') window.renderStock();
+  if (rol === 'ADMIN' && typeof window.renderPacksPdf === 'function') window.renderPacksPdf();
+  if (rol === 'ADMIN' && typeof window.renderTarifas === 'function') window.renderTarifas();
   if ((rol === 'ADMIN' || rol === 'EMPLEADO') && typeof window.renderClientes === 'function') window.renderClientes();
   if ((rol === 'ADMIN' || rol === 'EMPLEADO') && typeof window.renderRecentPayments === 'function') window.renderRecentPayments();
   if ((rol === 'ADMIN' || rol === 'EMPLEADO') && typeof window.fillPagoClientes === 'function') window.fillPagoClientes();
@@ -169,9 +200,6 @@ async function recargarTodo() {
   }
   window.pagosData = pagosData;
   window.pedidosData = pedidosData;
-  if (rol === 'ADMIN' && typeof window.renderReportes === 'function') {
-    window.renderReportes();
-  }
   actualizarAlertasStock();
 }
 
@@ -181,6 +209,9 @@ async function recargarTodo() {
 const titles = {
   pedidos: ['Pedidos', 'Todos los pedidos del taller, con búsqueda y filtro por estado.'],
   stock: ['Productos', 'Productos y materiales del taller, organizados por categoría.'],
+  packs: ['Packs PDFs', 'Packs descargables (PDF, ZIP, RAR, 7Z) exclusivos para el catálogo de Diseños listos.'],
+  tarifas: ['Tarifas de estampa', 'Editá los precios por dimensión para Sublimación y DTF.'],
+  calculadora: ['Calculadora de costos', 'Armá presupuestos rápidos solo-diseño para DTF y Sublimación con costo, ganancia y resumen para WhatsApp.'],
   clientes: ['Clientes', 'Base de clientes registrados y su historial de compras.'],
   pagos: ['Registro de pagos', 'Registrá los pagos que realizan los clientes en el mostrador.'],
   reportes: ['Reportes y estadísticas', 'Ingresos, cobros por período y balance de saldos pendientes.'],
@@ -225,8 +256,14 @@ document.querySelectorAll('.nav-item[data-view]').forEach(item => {
     if (titleEl) titleEl.textContent = titles[view][0];
     if (descEl) descEl.textContent = titles[view][1];
     cerrarSidebarMovil();
-    if (view === 'reportes' && typeof window.renderReportes === 'function') {
-      window.renderReportes();
+    if (view === 'tarifas' && typeof window.renderTarifas === 'function') {
+      window.renderTarifas();
+    }
+    if (view === 'packs' && typeof window.renderPacksPdf === 'function') {
+      window.renderPacksPdf();
+    }
+    if (view === 'calculadora' && typeof window.renderCalculadoraAdmin === 'function') {
+      window.renderCalculadoraAdmin();
     }
   });
 });
@@ -319,9 +356,15 @@ function aplicarPermisosUI() {
     item.style.display = vistasPermitidas.includes(view) ? '' : 'none';
   });
 
-  const navLabelCaja = document.querySelector('.nav-label');
+  const navLabelCostos = document.querySelector('.nav-label[data-nav-group="costos"]');
+  if (navLabelCostos) {
+    const tieneCostos = vistasPermitidas.includes('tarifas') || vistasPermitidas.includes('calculadora');
+    navLabelCostos.style.display = tieneCostos ? '' : 'none';
+  }
+
+  const navLabelCaja = document.querySelector('.nav-label[data-nav-group="caja"]');
   if (navLabelCaja) {
-    const tieneCaja = vistasPermitidas.includes('pagos') || vistasPermitidas.includes('reportes');
+    const tieneCaja = vistasPermitidas.includes('pagos');
     navLabelCaja.style.display = tieneCaja ? '' : 'none';
   }
 }
@@ -495,6 +538,7 @@ async function init() {
   if (pagoFechaEl) pagoFechaEl.value = new Date().toISOString().slice(0, 10);
 
   wireFotoPreview('insFoto', 'insFotoPreviewWrap', 'insFotoPreview', 'insFotoRemove');
+  wireFotoPreview('packFoto', 'packFotoPreviewWrap', 'packFotoPreview', 'packFotoRemove');
   wireFotoPreview('pagoComprobante', 'pagoComprobantePreviewWrap', 'pagoComprobantePreview', 'pagoComprobanteRemove');
   wireFotoPreview('pedFotoDiseno', 'pedFotoDisenoPreviewWrap', 'pedFotoDisenoPreview', 'pedFotoDisenoRemove');
 
@@ -518,6 +562,14 @@ async function init() {
     }
     if (rol === 'ADMIN') {
       tareas.push(cargarInsumos());
+      tareas.push(cargarPacksPdf());
+      tareas.push(cargarTarifas());
+      if (typeof window.cargarConfiguracionPago === 'function') {
+        tareas.push(window.cargarConfiguracionPago());
+      }
+      if (typeof window.cargarCalculadoraAdmin === 'function') {
+        tareas.push(window.cargarCalculadoraAdmin());
+      }
     }
     await Promise.all(tareas);
   } catch (err) {
@@ -527,6 +579,8 @@ async function init() {
 
   if (typeof window.renderPedidos === 'function') window.renderPedidos();
   if (rol === 'ADMIN' && typeof window.renderStock === 'function') window.renderStock();
+  if (rol === 'ADMIN' && typeof window.renderPacksPdf === 'function') window.renderPacksPdf();
+  if (rol === 'ADMIN' && typeof window.renderTarifas === 'function') window.renderTarifas();
   if ((rol === 'ADMIN' || rol === 'EMPLEADO') && typeof window.renderClientes === 'function') window.renderClientes();
   if ((rol === 'ADMIN' || rol === 'EMPLEADO') && typeof window.renderRecentPayments === 'function') window.renderRecentPayments();
   if ((rol === 'ADMIN' || rol === 'EMPLEADO') && typeof window.fillPagoClientes === 'function') window.fillPagoClientes();

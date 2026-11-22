@@ -14,7 +14,7 @@
         <div class="client-since" id="drawerSince">—</div>
       </div>
       <button type="button" class="drawer-close" id="drawerClose" aria-label="Cerrar ficha de cliente">
-        <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        <i data-lucide="x" aria-hidden="true"></i>
       </button>
     </div>
     <div class="drawer-body">
@@ -34,7 +34,7 @@
         <div class="client-since" id="pedidoDrawerCliente">—</div>
       </div>
       <button type="button" class="drawer-close" id="pedidoDrawerClose" aria-label="Cerrar detalle de pedido">
-        <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        <i data-lucide="x" aria-hidden="true"></i>
       </button>
     </div>
     <div class="drawer-body">
@@ -79,7 +79,7 @@
         <div class="client-since" id="insumoDrawerUnidad">—</div>
       </div>
       <button type="button" class="drawer-close" id="insumoDrawerClose" aria-label="Cerrar detalle de producto">
-        <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        <i data-lucide="x" aria-hidden="true"></i>
       </button>
     </div>
     <div class="drawer-body">
@@ -109,14 +109,64 @@
         </label>
       </div>
 
-      <button type="button" class="btn secondary block btn-spacer-top" id="insumoDrawerEditar">✏️ Editar producto</button>
+      <button type="button" class="btn secondary block btn-spacer-top" id="insumoDrawerEditar">
+        <i data-lucide="pencil" aria-hidden="true"></i>
+        <span>Editar producto</span>
+      </button>
       <button type="button" class="btn danger block btn-spacer-top-sm" id="insumoDrawerEliminar">Eliminar insumo</button>
+    </div>
+  </aside>
+
+  <!-- ============ DRAWER: DETALLE DE PACK PDF ============ -->
+  <div class="drawer-overlay" id="packPdfDrawerOverlay"></div>
+  <aside class="drawer" id="packPdfDrawer" aria-labelledby="packPdfDrawerNombre">
+    <div class="drawer-head">
+      <div>
+        <h3 id="packPdfDrawerNombre">—</h3>
+        <div class="client-since" id="packPdfDrawerFormato">Pack digital</div>
+      </div>
+      <button type="button" class="drawer-close" id="packPdfDrawerClose" aria-label="Cerrar detalle del pack">
+        <i data-lucide="x" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="drawer-body">
+      <div class="detail-hero">
+        <div>
+          <div class="dh-amount" id="packPdfDrawerPrecio">$0</div>
+          <div class="dh-label">Precio del pack digital</div>
+        </div>
+        <span class="status" id="packPdfDrawerEstadoBadge">Borrador</span>
+      </div>
+
+      <div class="drawer-photo-section">
+        <div class="drawer-photo is-hidden" id="packPdfDrawerFotoWrap">
+          <img id="packPdfDrawerFoto" alt="Foto de muestra del pack">
+        </div>
+        <div class="foto-empty" id="packPdfDrawerFotoEmpty">Sin foto de muestra cargada para este pack.</div>
+      </div>
+
+      <h4>Detalle</h4>
+      <div id="packPdfDrawerDetalle"></div>
+
+      <div class="field field--spaced">
+        <label for="packPdfPublicarToggle">Publicación en tienda</label>
+        <label class="checkbox-label checkbox-label--strong" for="packPdfPublicarToggle">
+          <input type="checkbox" id="packPdfPublicarToggle">
+          Publicado en el catálogo de Diseños listos
+        </label>
+      </div>
+
+      <button type="button" class="btn secondary block btn-spacer-top" id="packPdfDrawerEditar">
+        <i data-lucide="pencil" aria-hidden="true"></i>
+        <span>Editar pack</span>
+      </button>
+      <button type="button" class="btn danger block btn-spacer-top-sm" id="packPdfDrawerEliminar">Eliminar pack</button>
     </div>
   </aside>
 
   <!-- ============ LIGHTBOX: VER FOTO EN GRANDE ============ -->
   <div class="lightbox-overlay" id="lightboxOverlay" role="dialog" aria-modal="true" aria-label="Vista ampliada de imagen">
-    <button type="button" class="lightbox-close" id="lightboxClose" aria-label="Cerrar vista ampliada">✕</button>
+    <button type="button" class="lightbox-close" id="lightboxClose" aria-label="Cerrar vista ampliada"><i data-lucide="x" aria-hidden="true"></i></button>
     <img id="lightboxImg" src="" alt="Vista ampliada">
   </div>
 

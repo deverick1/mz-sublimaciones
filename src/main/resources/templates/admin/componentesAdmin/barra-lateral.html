@@ -5,43 +5,53 @@
   <!-- ============ BARRA LATERAL DE ADMINISTRACIÓN ============ -->
   <aside th:fragment="barraLateral" id="adminSidebar" class="sidebar" aria-label="Navegación del panel">
     <div class="sidebar-brand">
-      <div class="mark" aria-hidden="true"></div>
-      <div>
-        <h1>mz &amp; sublimacion</h1>
-        <p>Panel de gestión</p>
-      </div>
-      <button type="button" class="sidebar-close-btn" id="adminSidebarClose" aria-label="Cerrar menú de navegación">✕</button>
+      <h1>Panel de Gestión</h1>
+      <button type="button" class="sidebar-close-btn" id="adminSidebarClose" aria-label="Cerrar menú de navegación"><i data-lucide="x" aria-hidden="true"></i></button>
     </div>
 
     <nav class="nav-group" aria-label="Secciones del panel">
       <button type="button" class="nav-item active" data-view="pedidos">
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        <i data-lucide="package" aria-hidden="true"></i>
         Pedidos
         <span class="badge" id="navBadgePedidos">0</span>
       </button>
       <button type="button" class="nav-item" data-view="stock">
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8 12 3 3 8l9 5 9-5Z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
+        <i data-lucide="boxes" aria-hidden="true"></i>
         Productos
         <span class="badge badge-stock-low" id="navBadgeStock" style="display: none;">0</span>
       </button>
+      <button type="button" class="nav-item" data-view="packs">
+        <i data-lucide="file-archive" aria-hidden="true"></i>
+        Packs PDFs
+        <span class="badge" id="navBadgePacks" style="display: none;">0</span>
+      </button>
       <button type="button" class="nav-item" data-view="clientes">
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20c1-3.6 3.7-5.5 6.5-5.5s5.5 1.9 6.5 5.5"/><circle cx="17.5" cy="8.5" r="2.4"/><path d="M16 14.8c2.2.4 3.9 2 4.6 4.6"/></svg>
+        <i data-lucide="users" aria-hidden="true"></i>
         Clientes
       </button>
 
-      <div class="nav-label">Caja y finanzas</div>
-      <button type="button" class="nav-item" data-view="pagos">
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/></svg>
-        Registro de pagos
+      <div class="nav-label" data-nav-group="costos">Costos y tarifas</div>
+      <button type="button" class="nav-item" data-view="tarifas">
+        <i data-lucide="tags" aria-hidden="true"></i>
+        Tarifas de estampa
       </button>
-      <button type="button" class="nav-item" data-view="reportes">
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V9"/><path d="M11 19V5"/><path d="M18 19v-7"/><path d="M3 19h18"/></svg>
-        Reportes y estadísticas
+      <button type="button" class="nav-item" data-view="calculadora">
+        <i data-lucide="calculator" aria-hidden="true"></i>
+        Calculadora de costos
+      </button>
+
+      <div class="nav-label" data-nav-group="caja">Caja y finanzas</div>
+      <button type="button" class="nav-item" data-view="pagos">
+        <i data-lucide="credit-card" aria-hidden="true"></i>
+        Registro de pagos
       </button>
     </nav>
 
     <div class="sidebar-foot">
-      <a href="/" class="nav-item sidebar-store-link">Volver a la Tienda</a>
+      <a href="/" class="nav-item sidebar-store-link">
+        <i data-lucide="arrow-left" aria-hidden="true"></i>
+        <span>Volver a la Tienda</span>
+      </a>
       <div class="sidebar-meta">Resistencia, Chaco</div>
     </div>
   </aside>

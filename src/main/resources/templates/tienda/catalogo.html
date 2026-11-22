@@ -4,15 +4,23 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Catálogo — MZ Sublimaciones</title>
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      var s = localStorage.getItem('mz_color_scheme');
+      if (s === 'light' || s === 'dark') document.querySelector('meta[name="color-scheme"]').content = s;
+    } catch (e) {}
+  </script>
+  <title th:text="${catalogPageTitle} ?: 'Catálogo — MZ Sublimaciones'">Catálogo — MZ Sublimaciones</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/tokens.css}">
   <link rel="stylesheet" th:href="@{/css/tienda.css}">
   <link rel="icon" th:href="@{/img/logo-mz.jpg}" type="image/jpeg">
 </head>
 
-<body class="catalog-page">
+<body class="catalog-page" th:attr="data-catalog-mode=${catalogMode} ?: 'PERSONALIZAR', data-allow-customization=${catalogPersonalizable != null ? catalogPersonalizable : true}">
 
 <!-- ===== CABECERA PÚBLICA ===== -->
 <header th:replace="~{componentes/cabecera :: cabecera}"></header>
@@ -21,12 +29,12 @@
   <section class="catalog-main" aria-labelledby="catalogTitle">
     <div class="wrap">
       <div class="catalog-intro">
-        <h1 class="section-title catalog-title" id="catalogTitle">Personalizar</h1>
-        <p class="section-sub">Elegí la prenda, subí tu diseño y mirá cómo queda antes de pedir.</p>
-        <p class="catalog-editor-note">Diseñás tu estampa y revisás la vista previa en el editor antes de agregarla al carrito.</p>
+        <h1 class="section-title catalog-title" id="catalogTitle" th:text="${catalogHeading} ?: 'Personalizar'">Personalizar</h1>
+        <p class="section-sub" th:text="${catalogSubtitle} ?: 'Elegí la prenda, subí tu diseño y mirá cómo queda antes de pedir.'">Elegí la prenda, subí tu diseño y mirá cómo queda antes de pedir.</p>
+        <p class="catalog-editor-note" th:if="${catalogPersonalizable == null || catalogPersonalizable}">Diseñás tu estampa y revisás la vista previa en el editor antes de agregarla al carrito.</p>
       </div>
 
-      <ol class="catalog-steps" aria-label="Pasos para personalizar">
+      <ol class="catalog-steps" th:if="${catalogPersonalizable == null || catalogPersonalizable}" aria-label="Pasos para personalizar">
         <li class="catalog-step is-active" aria-current="step">
           <span class="catalog-step-number">1</span>
           <h2 class="catalog-step-title">Elegí el producto</h2>
@@ -55,12 +63,10 @@
     <div class="wrap">
       <div class="catalog-panel">
         <div class="catalog-panel-head">
-          <h2 class="catalog-panel-title" id="catalogPanelTitle">1. Elegí el producto</h2>
-          <div class="filter-bar" id="filterBar" role="group" aria-label="Filtrar por categoría">
-            <button type="button" class="chip is-active" data-filter="todos">Todos</button>
-            <button type="button" class="chip" data-filter="remera">Remeras</button>
-            <button type="button" class="chip" data-filter="taza">Tazas</button>
-            <button type="button" class="chip" data-filter="insumo">Otros blancos</button>
+          <h2 class="catalog-panel-title" id="catalogPanelTitle" th:text="${catalogPanelTitle} ?: '1. Elegí el producto'">1. Elegí el producto</h2>
+
+          <div class="filter-bar" id="filterBar" role="group" aria-label="Filtrar por tipo de producto">
+            <button type="button" class="chip is-active" data-filter="todos" aria-pressed="true">Todos</button>
           </div>
         </div>
 
@@ -78,14 +84,17 @@
 <div th:replace="~{componentes/modal-autenticacion :: modalAutenticacion}"></div>
 <div th:replace="~{componentes/modal-detalle-producto :: modalDetalleProducto}"></div>
 
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
+<script th:src="@{/js/core/iconos.js}" defer></script>
+<script th:src="@{/js/core/tema.js}"></script>
 <script th:src="@{/js/core/utilidades.js}"></script>
 <script th:src="@{/js/core/sesion.js}"></script>
 <script th:src="@{/js/core/navegacion.js}"></script>
 <script th:src="@{/js/modulos/autenticacion.js}"></script>
+<script th:src="@{/js/modulos/editor-flujo.js}"></script>
 <script th:src="@{/js/modulos/carrito-estado.js}"></script>
 <script th:src="@{/js/modulos/detalle-producto.js}"></script>
 <script th:src="@{/js/modulos/catalogo.js}"></script>
 
 </body>
 </html>
-
