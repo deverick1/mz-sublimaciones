@@ -1,5 +1,7 @@
 package com.analista.mzsublimaciones.Controller;
 
+import com.analista.mzsublimaciones.Dto.TarifaBajadaPlanchaDto;
+import com.analista.mzsublimaciones.Dto.TarifaBajadaPlanchaRequest;
 import com.analista.mzsublimaciones.Dto.TarifaEstampadoAdminDto;
 import com.analista.mzsublimaciones.Dto.TarifaEstampadoRequest;
 import com.analista.mzsublimaciones.Dto.TarifaPublicaDto;
@@ -35,9 +37,24 @@ public class TarifaEstampadoController {
         return tarifaService.listarPublicas(tecnica);
     }
 
+    @GetMapping("/publico/tarifas/bajada-plancha")
+    public TarifaBajadaPlanchaDto obtenerBajadaPlanchaPublica() {
+        return tarifaService.obtenerPrecioBajadaPlancha();
+    }
+
     @GetMapping("/admin/tarifas")
     public List<TarifaEstampadoAdminDto> listarAdmin() {
         return tarifaService.listarTodasAdmin();
+    }
+
+    @GetMapping("/admin/tarifas/bajada-plancha")
+    public TarifaBajadaPlanchaDto obtenerBajadaPlanchaAdmin() {
+        return tarifaService.obtenerPrecioBajadaPlancha();
+    }
+
+    @PutMapping("/admin/tarifas/bajada-plancha")
+    public TarifaBajadaPlanchaDto actualizarBajadaPlanchaAdmin(@RequestBody TarifaBajadaPlanchaRequest request) {
+        return tarifaService.actualizarPrecioBajadaPlancha(request);
     }
 
     @PostMapping("/admin/tarifas")

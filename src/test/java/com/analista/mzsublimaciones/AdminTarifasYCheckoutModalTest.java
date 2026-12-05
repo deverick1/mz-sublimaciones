@@ -26,8 +26,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -59,19 +61,136 @@ class AdminTarifasYCheckoutModalTest {
         ResultActions result = mockMvc.perform(request);
 
         // ASSERT
-        result.andExpect(status().isOk())
+        String adminHtml = result.andExpect(status().isOk())
                 .andExpect(content().string(allOf(
                         containsString("data-view=\"tarifas\""),
                         containsString("id=\"view-tarifas\""),
                         containsString("id=\"tarifasTableBody\""),
+                        containsString("id=\"bajadaPlanchaForm\""),
+                        containsString("id=\"tarifaBajadaPlancha\""),
+                        containsString("id=\"saveBajadaPlanchaBtn\""),
+                        containsString("Sublimación y DTF"),
                         containsString("id=\"openAddTarifaBtn\""),
                         containsString("id=\"tarifaDialog\""),
                         containsString("id=\"tarifaForm\""),
+                        containsString("id=\"tarifaTecnica\""),
+                        containsString("id=\"tarifaMedida\""),
+                        containsString("id=\"tarifaNombre\""),
                         containsString("id=\"tarifaPrecio1\""),
-                        containsString("id=\"tarifaPrecio2\""),
-                        containsString("id=\"tarifaPrecio3\""),
+                        not(containsString("id=\"tarifaCosto\"")),
+                        not(containsString("id=\"tarifaPrecio2\"")),
+                        not(containsString("id=\"tarifaPrecio3\"")),
+                        not(containsString("id=\"tarifaEntranPorMetro\"")),
+                        not(containsString("id=\"tarifaSublimacionFields\"")),
+                        not(containsString("id=\"tarifaDtfFields\"")),
                         containsString("js/tarifas.js")
-                )));
+                )))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        int viewStart = adminHtml.indexOf("id=\"view-tarifas\"");
+        int viewEnd = adminHtml.indexOf("</section>", Math.max(viewStart, 0));
+        assertTrue(viewStart >= 0 && viewEnd > viewStart, "Debe existir la sección #view-tarifas");
+        String tarifasSection = adminHtml.substring(viewStart, viewEnd);
+        assertTrue(tarifasSection.contains("id=\"bajadaPlanchaForm\""),
+                "El campo de bajada de plancha debe estar dentro de #view-tarifas");
+        assertTrue(tarifasSection.contains("id=\"openAddTarifaBtn\""),
+                "El campo de bajada de plancha debe convivir junto al botón Nueva dimensión");
+        assertTrue(tarifasSection.contains("<th scope=\"col\">Nombre</th>"),
+                "La tabla de tarifas debe mostrar la columna Nombre");
+        assertTrue(tarifasSection.contains("<th scope=\"col\">Técnica</th>"),
+                "La tabla de tarifas debe mostrar la columna Técnica");
+        assertTrue(tarifasSection.contains("<th scope=\"col\">Medida</th>"),
+                "La tabla de tarifas debe mostrar la columna Medida");
+        assertTrue(tarifasSection.contains("<th scope=\"col\">Precio ($)</th>"),
+                "La tabla de tarifas debe mostrar la columna Precio ($)");
+        assertFalse(tarifasSection.contains("1-4 u."),
+                "La tabla de tarifas no debe mostrar la columna obsoleta 1-4 u.");
+        assertFalse(tarifasSection.contains("5-9 u."),
+                "La tabla de tarifas no debe mostrar la columna obsoleta 5-9 u.");
+        assertFalse(tarifasSection.contains("10+ u."),
+                "La tabla de tarifas no debe mostrar la columna obsoleta 10+ u.");
+        assertFalse(tarifasSection.contains("Costo ($)"),
+                "La tabla de tarifas no debe mostrar la columna obsoleta Costo ($)");
+
+        int modalFormStart = adminHtml.indexOf("id=\"tarifaForm\"");
+        int modalFormEnd = adminHtml.indexOf("</form>", Math.max(modalFormStart, 0));
+        assertTrue(modalFormStart >= 0 && modalFormEnd > modalFormStart, "Debe existir #tarifaForm");
+        String modalFormHtml = adminHtml.substring(modalFormStart, modalFormEnd);
+        assertFalse(modalFormHtml.contains("id=\"tarifaBajadaPlancha\""),
+                "El campo de bajada de plancha debe estar por fuera del formulario modal #tarifaForm");
+    }
+
+    @Test
+    @Transactional
+    @DisplayName("ADMIN consulta y edita el precio global de bajada de plancha (Sublimación y DTF) e impacta en calculadora DTF")
+    void shouldAllowAdminToUpdateGlobalBajadaPlanchaPriceAndReflectInPublicAndCalculadora_whenPutEndpointCalled() throws Exception {
+        // ARRANGE
+        String updateBody = """
+                { "precioBajadaPlancha": 3200.00 }
+                """;
+        String badBody = """
+                { "precioBajadaPlancha": -100.00 }
+                """;
+
+        MvcResult tarifasRes = mockMvc.perform(get("/api/admin/tarifas").with(user("admin@mz.test").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode tarifas = objectMapper.readTree(tarifasRes.getResponse().getContentAsString());
+        long dtfId = -1;
+        for (JsonNode t : tarifas) {
+            if ("DTF".equals(t.get("tecnica").asText())) {
+                dtfId = t.get("id").asLong();
+                break;
+            }
+        }
+        assertTrue(dtfId > 0, "Debe existir al menos una tarifa DTF en el seed");
+
+        // ACT
+        ResultActions anonGet = mockMvc.perform(get("/api/admin/tarifas/bajada-plancha"));
+        ResultActions empPut = mockMvc.perform(put("/api/admin/tarifas/bajada-plancha")
+                .with(user("empleado@mz.test").roles("EMPLEADO"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(updateBody));
+        ResultActions initialGet = mockMvc.perform(get("/api/admin/tarifas/bajada-plancha")
+                .with(user("admin@mz.test").roles("ADMIN")));
+        ResultActions badPut = mockMvc.perform(put("/api/admin/tarifas/bajada-plancha")
+                .with(user("admin@mz.test").roles("ADMIN"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(badBody));
+        ResultActions okPut = mockMvc.perform(put("/api/admin/tarifas/bajada-plancha")
+                .with(user("admin@mz.test").roles("ADMIN"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(updateBody));
+        ResultActions publicGet = mockMvc.perform(get("/api/publico/tarifas/bajada-plancha"));
+        ResultActions calcDtfRes = mockMvc.perform(post("/api/admin/calculadora/presupuestar-dtf")
+                .with(user("admin@mz.test").roles("ADMIN"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                          "costoMetroDtf": 23000.00,
+                          "cantidadPrendas": 2,
+                          "cantidadBajadas": 2,
+                          "incluirCompraMinima": false,
+                          "estampas": [{ "lado": "FRENTE", "tarifaEstampadoId": %d }]
+                        }
+                        """.formatted(dtfId)));
+
+        // ASSERT
+        anonGet.andExpect(status().isUnauthorized());
+        empPut.andExpect(status().isForbidden());
+        initialGet.andExpect(status().isOk())
+                .andExpect(jsonPath("$.precioBajadaPlancha").value(2500.0));
+        badPut.andExpect(status().isBadRequest());
+        okPut.andExpect(status().isOk())
+                .andExpect(jsonPath("$.precioBajadaPlancha").value(3200.0));
+        publicGet.andExpect(status().isOk())
+                .andExpect(jsonPath("$.precioBajadaPlancha").value(3200.0));
+        calcDtfRes.andExpect(status().isOk())
+                .andExpect(jsonPath("$.costoBajadaUnitario").value(3200.0))
+                .andExpect(jsonPath("$.subtotalBajadasPorPrenda").value(6400.0))
+                .andExpect(jsonPath("$.subtotalBajadasTotal").value(12800.0));
     }
 
     @Test
@@ -95,21 +214,16 @@ class AdminTarifasYCheckoutModalTest {
         long tarifaId = subTarifa.get("id").asLong();
         String nombre = subTarifa.get("nombreEstampa").asText();
         String medida = subTarifa.get("medidaCm").asText();
-        String costo = subTarifa.get("costoInsumoTotal").asText();
 
         String updateBody = """
                 {
                   "tecnica": "SUBLIMACION",
                   "nombreEstampa": "%s",
                   "medidaCm": "%s",
-                  "entranPorMetro": null,
-                  "costoInsumoTotal": %s,
                   "precioTramo1": 15900.00,
-                  "precioTramo2": 13900.00,
-                  "precioTramo3": 11900.00,
                   "activo": true
                 }
-                """.formatted(nombre.replace("\"", "\\\""), medida.replace("\"", "\\\""), costo);
+                """.formatted(nombre.replace("\"", "\\\""), medida.replace("\"", "\\\""));
 
         // ACT
         ResultActions empleadoRes = mockMvc.perform(put("/api/admin/tarifas/" + tarifaId)
@@ -129,15 +243,11 @@ class AdminTarifasYCheckoutModalTest {
 
         mockMvc.perform(get("/api/publico/tarifas").param("tecnica", "SUBLIMACION"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(allOf(
-                        containsString("15900"),
-                        containsString("13900"),
-                        containsString("11900")
-                )));
+                .andExpect(content().string(containsString("15900")));
     }
 
     @Test
-    @DisplayName("TarifasAdmin JS valida precios y reglas de tramos para Sublimación y DTF")
+    @DisplayName("TarifasAdmin JS valida y construye payload simplificado con Técnica, Medida, Nombre y Precio")
     void shouldValidateTarifaPayloadForSublimacionAndDtf_whenAdminJsHelperEvaluated() throws Exception {
         // ARRANGE
         assertTrue(Files.exists(TARIFAS_JS_PATH), "Debe existir static/js/tarifas.js");
@@ -145,58 +255,70 @@ class AdminTarifasYCheckoutModalTest {
                 const assert = require('assert');
                 const TarifasAdmin = require(process.argv[2]);
                 assert.strictEqual(typeof TarifasAdmin.validarTarifaPayload, 'function');
+                assert.strictEqual(typeof TarifasAdmin.construirPayloadTarifa, 'function');
 
-                const okSub = TarifasAdmin.validarTarifaPayload({
+                const payloadSub = TarifasAdmin.construirPayloadTarifa({
+                    tecnica: 'SUBLIMACION',
+                    medidaCm: ' 8 x 8 ',
+                    nombreEstampa: ' Logo bolsillo ',
+                    precioTramo1: '11000'
+                });
+                assert.deepStrictEqual(payloadSub, {
                     tecnica: 'SUBLIMACION',
                     nombreEstampa: 'Logo bolsillo',
                     medidaCm: '8 x 8',
-                    costoInsumoTotal: 3500,
                     precioTramo1: 11000,
-                    precioTramo2: 9500,
-                    precioTramo3: 8000
+                    activo: true
                 });
-                assert.strictEqual(okSub.valido, true);
+                assert.strictEqual(TarifasAdmin.validarTarifaPayload(payloadSub).valido, true);
 
-                const badSubOrder = TarifasAdmin.validarTarifaPayload({
+                const payloadDtf = TarifasAdmin.construirPayloadTarifa({
+                    tecnica: 'DTF',
+                    medidaCm: '28 x 35',
+                    nombreEstampa: 'A3',
+                    precioTramo1: 18500
+                });
+                assert.strictEqual(TarifasAdmin.validarTarifaPayload(payloadDtf).valido, true);
+
+                const badTecnica = TarifasAdmin.validarTarifaPayload({
+                    tecnica: 'NONE',
+                    medidaCm: '10 x 10',
+                    nombreEstampa: 'Logo',
+                    precioTramo1: 5000
+                });
+                assert.strictEqual(badTecnica.valido, false);
+
+                const badMedida = TarifasAdmin.validarTarifaPayload({
                     tecnica: 'SUBLIMACION',
-                    nombreEstampa: 'Logo bolsillo',
-                    medidaCm: '8 x 8',
-                    costoInsumoTotal: 3500,
-                    precioTramo1: 8000,
-                    precioTramo2: 9500,
-                    precioTramo3: 7000
+                    medidaCm: '   ',
+                    nombreEstampa: 'Logo',
+                    precioTramo1: 5000
                 });
-                assert.strictEqual(badSubOrder.valido, false);
+                assert.strictEqual(badMedida.valido, false);
 
-                const okDtf = TarifasAdmin.validarTarifaPayload({
+                const badNombre = TarifasAdmin.validarTarifaPayload({
                     tecnica: 'DTF',
-                    nombreEstampa: 'A3',
-                    medidaCm: '28 x 35',
-                    entranPorMetro: 5,
-                    costoInsumoTotal: 6000,
-                    precioTramo1: 18500
+                    medidaCm: '21 x 29.7',
+                    nombreEstampa: '',
+                    precioTramo1: 12000
                 });
-                assert.strictEqual(okDtf.valido, true);
+                assert.strictEqual(badNombre.valido, false);
 
-                const badDtfMetro = TarifasAdmin.validarTarifaPayload({
+                const badPrecio = TarifasAdmin.validarTarifaPayload({
                     tecnica: 'DTF',
-                    nombreEstampa: 'A3',
                     medidaCm: '28 x 35',
-                    entranPorMetro: 0,
-                    costoInsumoTotal: 6000,
-                    precioTramo1: 18500
+                    nombreEstampa: 'A3',
+                    precioTramo1: 0
                 });
-                assert.strictEqual(badDtfMetro.valido, false);
+                assert.strictEqual(badPrecio.valido, false);
 
-                const badCosto = TarifasAdmin.validarTarifaPayload({
-                    tecnica: 'DTF',
-                    nombreEstampa: 'A3',
-                    medidaCm: '28 x 35',
-                    entranPorMetro: 4,
-                    costoInsumoTotal: 0,
-                    precioTramo1: 18500
-                });
-                assert.strictEqual(badCosto.valido, false);
+                assert.strictEqual(typeof TarifasAdmin.validarPrecioBajadaPlancha, 'function');
+                assert.strictEqual(TarifasAdmin.validarPrecioBajadaPlancha(0).valido, true);
+                assert.strictEqual(TarifasAdmin.validarPrecioBajadaPlancha('2500').valido, true);
+                assert.strictEqual(TarifasAdmin.validarPrecioBajadaPlancha('3250.5').valido, true);
+                assert.strictEqual(TarifasAdmin.validarPrecioBajadaPlancha('').valido, false);
+                assert.strictEqual(TarifasAdmin.validarPrecioBajadaPlancha(-50).valido, false);
+                assert.strictEqual(TarifasAdmin.validarPrecioBajadaPlancha(99999999).valido, false);
                 """;
 
         // ACT

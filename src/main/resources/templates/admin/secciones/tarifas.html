@@ -4,13 +4,38 @@
 
   <!-- ============ VISTA: TARIFAS DE ESTAMPA [ADMIN] ============ -->
   <section th:fragment="seccionTarifas" class="view" id="view-tarifas" aria-label="Tarifas y dimensiones de estampa">
-    <div class="toolbar">
+    <div class="toolbar tarifas-toolbar">
       <div class="filter-pills" id="tarifasFilterPills" role="group" aria-label="Filtrar dimensiones por técnica">
         <button type="button" class="pill active" data-tecnica="TODAS" aria-pressed="true">Todas</button>
         <button type="button" class="pill" data-tecnica="SUBLIMACION" aria-pressed="false">Sublimación</button>
         <button type="button" class="pill" data-tecnica="DTF" aria-pressed="false">DTF</button>
       </div>
-      <button type="button" class="btn toolbar-action-end" id="openAddTarifaBtn">+ Nueva dimensión</button>
+
+      <div class="tarifas-toolbar-actions toolbar-action-end">
+        <form id="bajadaPlanchaForm" class="tarifa-bajada-control" aria-label="Precio global de bajada de plancha para Sublimación y DTF" novalidate>
+          <div class="tarifa-bajada-copy">
+            <label for="tarifaBajadaPlancha" class="tarifa-bajada-label">Bajada de plancha ($)</label>
+            <span id="tarifaBajadaPlanchaHint" class="tarifa-bajada-scope">Global · Sublimación y DTF</span>
+          </div>
+          <div class="tarifa-bajada-input-group">
+            <input
+              type="number"
+              id="tarifaBajadaPlancha"
+              name="precioBajadaPlancha"
+              inputmode="decimal"
+              min="0"
+              max="10000000"
+              step="0.01"
+              required
+              enterkeyhint="done"
+              placeholder="2500"
+              aria-describedby="tarifaBajadaPlanchaHint">
+            <button type="submit" class="btn secondary btn-sm" id="saveBajadaPlanchaBtn">Guardar</button>
+          </div>
+        </form>
+
+        <button type="button" class="btn" id="openAddTarifaBtn">+ Nueva dimensión</button>
+      </div>
     </div>
 
     <div id="tarifasFeedback" class="tarifas-feedback" role="status" aria-live="polite" hidden></div>
@@ -23,11 +48,10 @@
           </caption>
           <thead>
             <tr>
-              <th scope="col">Dimensión / Estampa</th>
-              <th scope="col">Costo ($)</th>
-              <th scope="col">1-4 u. / DTF ($)</th>
-              <th scope="col">5-9 u. ($)</th>
-              <th scope="col">10+ u. ($)</th>
+              <th scope="col">Nombre</th>
+              <th scope="col">Técnica</th>
+              <th scope="col">Medida</th>
+              <th scope="col">Precio ($)</th>
               <th scope="col">Acción</th>
             </tr>
           </thead>
