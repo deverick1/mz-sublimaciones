@@ -47,7 +47,7 @@ public class HttpMercadoPagoCheckoutProClient implements MercadoPagoCheckoutProC
             RestClient.Builder restClientBuilder,
             @Value("${MERCADOPAGO_ACCESS_TOKEN:}") String accessToken,
             @Value("${APP_BASE_URL:http://localhost:8080}") String appBaseUrl,
-            @Value("${MERCADOPAGO_SANDBOX:true}") boolean sandbox,
+            @Value("${MERCADOPAGO_SANDBOX:false}") boolean sandbox,
             MobileReturnUrlValidator mobileReturnUrlValidator
     ) {
         this.restClient = restClientBuilder
