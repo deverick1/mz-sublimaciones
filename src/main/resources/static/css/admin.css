@@ -1044,6 +1044,80 @@ tbody tr:hover {
   color: var(--text);
 }
 
+.tarifas-toolbar {
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.tarifas-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.tarifa-bajada-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px 6px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.tarifa-bajada-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.tarifa-bajada-label {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1.2;
+}
+
+.tarifa-bajada-scope {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-dim);
+  line-height: 1.2;
+}
+
+.tarifa-bajada-input-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tarifa-bajada-input-group input {
+  width: 112px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.tarifa-bajada-input-group input:focus-visible {
+  border-color: var(--primary);
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.tarifa-bajada-input-group input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
 .tarifas-feedback {
   padding: 10px 14px;
   border-radius: var(--radius-sm);
@@ -1063,18 +1137,25 @@ tbody tr:hover {
   color: var(--danger);
 }
 
-.tarifa-row-title {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+.tarifa-name-cell {
+  font-weight: 700;
+  color: var(--text);
 }
 
-.tarifa-row-meta {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.78rem;
+.tarifa-medida-cell {
   color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.tarifa-price-cell {
+  font-weight: 800;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tarifa-action-cell {
+  white-space: nowrap;
 }
 
 .grid-2col {
@@ -2844,6 +2925,12 @@ dialog.admin-lightbox-dialog img {
    Container Query (Tarifas estrechas) y Responsive Admin
    ========================================================= */
 @container (width < 680px) {
+  .tarifas-table {
+    --label-2: "Técnica";
+    --label-3: "Medida";
+    --label-4: "Precio";
+  }
+
   .tarifas-table thead {
     display: none;
   }
@@ -2851,7 +2938,7 @@ dialog.admin-lightbox-dialog img {
   .tarifas-table tr {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: 8px 12px;
     padding: 12px;
     border-bottom: 1px solid var(--border);
   }
@@ -2863,6 +2950,32 @@ dialog.admin-lightbox-dialog img {
   }
 
   .tarifas-table th[scope="row"] {
+    grid-column: 1 / -1;
+    font-size: 0.96rem;
+  }
+
+  .tarifas-table td:not(.tarifas-empty-cell):not(.tarifa-action-cell)::before {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--text-dim);
+    margin-bottom: 2px;
+  }
+
+  .tarifas-table td:nth-child(2):not(.tarifas-empty-cell)::before {
+    content: var(--label-2);
+  }
+
+  .tarifas-table td:nth-child(3)::before {
+    content: var(--label-3);
+  }
+
+  .tarifas-table td:nth-child(4)::before {
+    content: var(--label-4);
+  }
+
+  .tarifas-table td.tarifas-empty-cell,
+  .tarifas-table td.tarifa-action-cell {
     grid-column: 1 / -1;
   }
 }
@@ -2920,7 +3033,9 @@ dialog.admin-lightbox-dialog img {
 
   .pill,
   .btn-ver-comprobante,
-  .sugerencia-chip {
+  .sugerencia-chip,
+  .tarifa-bajada-input-group input,
+  #saveBajadaPlanchaBtn {
     min-height: 44px;
   }
 }

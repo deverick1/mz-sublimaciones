@@ -272,65 +272,43 @@
   <!-- ============ MODAL NATIVO: TARIFAS DE ESTAMPA / DIMENSIONES ============ -->
   <dialog id="tarifaDialog" class="admin-native-dialog" closedby="any" aria-labelledby="tarifaDialogTitle">
     <div class="modal-head">
-      <h3 id="tarifaDialogTitle">Editar dimensión</h3>
+      <h3 id="tarifaDialogTitle">Editar tarifa</h3>
       <button type="button" class="drawer-close" id="tarifaDialogClose" aria-label="Cerrar modal de tarifa">
         <i data-lucide="x" aria-hidden="true"></i>
       </button>
     </div>
     <div class="modal-body">
-      <form id="tarifaForm" novalidate>
+      <form id="tarifaForm" aria-labelledby="tarifaDialogTitle" novalidate>
         <input type="hidden" id="tarifaId">
         <div class="field-row">
           <div class="field">
-            <label for="tarifaTecnica">Técnica</label>
+            <label for="tarifaTecnica">Técnica <span aria-hidden="true">*</span></label>
             <select id="tarifaTecnica" name="tecnica" required>
               <option value="SUBLIMACION">Sublimación</option>
               <option value="DTF">DTF</option>
             </select>
           </div>
           <div class="field">
-            <label for="tarifaMedida">Medida física (cm)</label>
-            <input type="text" id="tarifaMedida" name="medidaCm" required placeholder="Ej: 21 x 29.7" autofocus>
+            <label for="tarifaMedida">Medida (cm) <span aria-hidden="true">*</span></label>
+            <input type="text" id="tarifaMedida" name="medidaCm" required enterkeyhint="next" placeholder="Ej: 21 x 29.7" autofocus>
           </div>
         </div>
 
         <div class="field">
-          <label for="tarifaNombre">Nombre de dimensión / estampa</label>
-          <input type="text" id="tarifaNombre" name="nombreEstampa" required placeholder="Ej: Hoja A4 completa">
+          <label for="tarifaNombre">Nombre <span aria-hidden="true">*</span></label>
+          <input type="text" id="tarifaNombre" name="nombreEstampa" required enterkeyhint="next" placeholder="Ej: Hoja A4 completa">
         </div>
 
-        <div class="field-row">
-          <div class="field">
-            <label for="tarifaCosto">Costo base de insumo ($)</label>
-            <input type="number" id="tarifaCosto" name="costoInsumoTotal" min="1" step="0.01" required placeholder="0">
-          </div>
-          <div class="field">
-            <label for="tarifaPrecio1" id="tarifaPrecio1Label">Precio 1-4 u. ($)</label>
-            <input type="number" id="tarifaPrecio1" name="precioTramo1" min="1" step="0.01" required placeholder="0">
-          </div>
+        <div class="field">
+          <label for="tarifaPrecio1" id="tarifaPrecio1Label">Precio ($) <span aria-hidden="true">*</span></label>
+          <input type="number" id="tarifaPrecio1" name="precioTramo1" inputmode="decimal" min="1" step="0.01" required enterkeyhint="done" placeholder="0">
         </div>
 
-        <div class="field-row" id="tarifaSublimacionFields">
-          <div class="field">
-            <label for="tarifaPrecio2">Precio 5-9 u. ($)</label>
-            <input type="number" id="tarifaPrecio2" name="precioTramo2" min="1" step="0.01" required placeholder="0">
-          </div>
-          <div class="field">
-            <label for="tarifaPrecio3">Precio 10+ u. ($)</label>
-            <input type="number" id="tarifaPrecio3" name="precioTramo3" min="1" step="0.01" required placeholder="0">
-          </div>
-        </div>
-
-        <div class="field" id="tarifaDtfFields" hidden>
-          <label for="tarifaEntranPorMetro">Estampas por metro (DTF)</label>
-          <input type="number" id="tarifaEntranPorMetro" name="entranPorMetro" min="1" step="1" value="1">
-        </div>
-
-        <div class="form-error-msg" id="tarifaFormError" role="alert" hidden></div>
+        <div class="form-error-msg" id="tarifaFormError" role="alert" aria-live="assertive" hidden></div>
 
         <div class="drawer-actions">
           <button type="button" class="btn secondary" id="tarifaCancelBtn">Cancelar</button>
-          <button type="submit" class="btn" id="tarifaSubmitBtn">Guardar precios</button>
+          <button type="submit" class="btn" id="tarifaSubmitBtn">Guardar tarifa</button>
         </div>
       </form>
     </div>

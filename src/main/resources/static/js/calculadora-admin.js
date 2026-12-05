@@ -136,11 +136,15 @@
     return { valido: true, campo: null, mensaje: '' };
   }
 
-  function calcularResumenDtfLocal(payload, tarifasDtf) {
+  function calcularResumenDtfLocal(payload, tarifasDtf, precioBajadaOverride) {
     const check = validarPresupuestoDtf(payload);
     if (!check.valido || !Array.isArray(tarifasDtf)) {
       return null;
     }
+
+    const costoBajadaUnitario = (precioBajadaOverride != null && Number.isFinite(Number(precioBajadaOverride)) && Number(precioBajadaOverride) >= 0)
+      ? round2(Number(precioBajadaOverride))
+      : COSTO_BAJADA_DTF;
 
     const porId = new Map();
     tarifasDtf.forEach((t) => {
@@ -191,7 +195,7 @@
       });
     }
 
-    const subtotalBajadasPorPrenda = round2(cantidadBajadas * COSTO_BAJADA_DTF);
+    const subtotalBajadasPorPrenda = round2(cantidadBajadas * costoBajadaUnitario);
     const subtotalBajadasTotal = round2(subtotalBajadasPorPrenda * cantidadPrendas);
     const montoCompraMinima = incluirCompraMinima ? costoMetro : 0;
     const totalGeneral = round2(subtotalEstampasTotal + subtotalBajadasTotal + montoCompraMinima);
@@ -208,7 +212,7 @@
       lines.push(`• ${ladoLabel} (${e.nombreEstampa} · ${e.anchoCm}×${e.largoCm} cm ×${e.cantidad}): $${e.subtotal} ($${e.precioUnitario} c/u)`);
     });
     if (cantidadBajadas > 0) {
-      lines.push(`• Bajadas de plancha (${cantidadBajadas} × $${COSTO_BAJADA_DTF} × ${cantidadPrendas}): $${subtotalBajadasTotal}`);
+      lines.push(`• Bajadas de plancha (${cantidadBajadas} × $${costoBajadaUnitario} × ${cantidadPrendas}): $${subtotalBajadasTotal}`);
     }
     if (incluirCompraMinima) {
       lines.push(`• Compra mínima (1 m DTF): $${montoCompraMinima}`);
@@ -220,7 +224,7 @@
       costoMetroDtf: costoMetro,
       cantidadPrendas,
       cantidadBajadas,
-      costoBajadaUnitario: COSTO_BAJADA_DTF,
+      costoBajadaUnitario: costoBajadaUnitario,
       incluirCompraMinima,
       montoCompraMinima,
       subtotalEstampasPorPrenda,
@@ -241,6 +245,7 @@
     let dimensionesActuales = [];
     let tarifasDtfActuales = [];
     let costoMetroDefault = 23000;
+    let precioBajadaActual = COSTO_BAJADA_DTF;
     let presLineas = [];
     let ultimoWhatsappSub = '';
     let ultimoWhatsappDtf = '';
@@ -656,7 +661,7 @@
       }
 
       mostrarMensajeCalc('', false);
-      const localRes = calcularResumenDtfLocal(payload, tarifasDtfActuales);
+      const localRes = calcularResumenDtfLocal(payload, tarifasDtfActuales, precioBajadaActual);
       if (localRes) {
         pintarResumenDtf(localRes);
       }
@@ -790,9 +795,23 @@
       }
 
       try {
-        const estado = await window.apiGet('/api/admin/calculadora/configuracion');
+        const [estado, bajadaCfg] = await Promise.all([
+          window.apiGet('/api/admin/calculadora/configuracion'),
+          window.apiGet('/api/admin/tarifas/bajada-plancha').catch(() => null)
+        ]);
         dimensionesActuales = Array.isArray(estado.dimensiones) ? estado.dimensiones : [];
         sincronizarTarifasDtfDesdeEstado(estado);
+
+        if (bajadaCfg && bajadaCfg.precioBajadaPlancha != null && Number.isFinite(Number(bajadaCfg.precioBajadaPlancha))) {
+          precioBajadaActual = Number(bajadaCfg.precioBajadaPlancha);
+          window.precioBajadaPlanchaGlobal = precioBajadaActual;
+        } else if (window.precioBajadaPlanchaGlobal != null && Number.isFinite(Number(window.precioBajadaPlanchaGlobal))) {
+          precioBajadaActual = Number(window.precioBajadaPlanchaGlobal);
+        }
+        const bajadasHelpEl = document.getElementById('calcDtfBajadasHelp');
+        if (bajadasHelpEl) {
+          bajadasHelpEl.textContent = `Cada bajada de plancha cuesta ${fmt(precioBajadaActual)} por prenda.`;
+        }
 
         if (estado.config && estado.config.costoMetroDtf != null) {
           costoMetroDefault = Number(estado.config.costoMetroDtf);

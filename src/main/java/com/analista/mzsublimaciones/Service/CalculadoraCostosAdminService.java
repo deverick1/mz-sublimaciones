@@ -15,12 +15,15 @@ import com.analista.mzsublimaciones.Dto.CalculadoraSimulacionResponse;
 import com.analista.mzsublimaciones.Dto.TarifaEstampadoAdminDto;
 import com.analista.mzsublimaciones.Model.CalculadoraCostosConfig;
 import com.analista.mzsublimaciones.Model.CalculadoraDimensionPrecio;
+import com.analista.mzsublimaciones.Model.ConfiguracionTarifaEstampado;
 import com.analista.mzsublimaciones.Model.TarifaEstampado;
 import com.analista.mzsublimaciones.Model.TecnicaEstampado;
 import com.analista.mzsublimaciones.Model.TramoSublimacion;
 import com.analista.mzsublimaciones.Repository.CalculadoraCostosConfigRepository;
 import com.analista.mzsublimaciones.Repository.CalculadoraDimensionPrecioRepository;
+import com.analista.mzsublimaciones.Repository.ConfiguracionTarifaEstampadoRepository;
 import com.analista.mzsublimaciones.Repository.TarifaEstampadoRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -58,15 +61,38 @@ public class CalculadoraCostosAdminService {
     private final CalculadoraCostosConfigRepository configRepository;
     private final CalculadoraDimensionPrecioRepository dimensionRepository;
     private final TarifaEstampadoRepository tarifaEstampadoRepository;
+    private final ConfiguracionTarifaEstampadoRepository configTarifaRepository;
 
     public CalculadoraCostosAdminService(
             CalculadoraCostosConfigRepository configRepository,
             CalculadoraDimensionPrecioRepository dimensionRepository,
             TarifaEstampadoRepository tarifaEstampadoRepository
     ) {
+        this(configRepository, dimensionRepository, tarifaEstampadoRepository, null);
+    }
+
+    @Autowired
+    public CalculadoraCostosAdminService(
+            CalculadoraCostosConfigRepository configRepository,
+            CalculadoraDimensionPrecioRepository dimensionRepository,
+            TarifaEstampadoRepository tarifaEstampadoRepository,
+            ConfiguracionTarifaEstampadoRepository configTarifaRepository
+    ) {
         this.configRepository = configRepository;
         this.dimensionRepository = dimensionRepository;
         this.tarifaEstampadoRepository = tarifaEstampadoRepository;
+        this.configTarifaRepository = configTarifaRepository;
+    }
+
+    private BigDecimal obtenerPrecioBajadaPlanchaGlobal() {
+        if (configTarifaRepository == null) {
+            return COSTO_BAJADA_DTF;
+        }
+        return configTarifaRepository.findById(ConfiguracionTarifaEstampado.CONFIG_ID)
+                .map(ConfiguracionTarifaEstampado::getPrecioBajadaPlancha)
+                .filter(v -> v != null && v.compareTo(BigDecimal.ZERO) >= 0)
+                .map(this::scale)
+                .orElse(COSTO_BAJADA_DTF);
     }
 
     @Transactional(readOnly = true)
@@ -360,13 +386,14 @@ public class CalculadoraCostosAdminService {
                     .append(" c/u)\n");
         }
 
-        BigDecimal subtotalBajadasPorPrenda = scale(COSTO_BAJADA_DTF.multiply(BigDecimal.valueOf(cantidadBajadas)));
+        BigDecimal precioBajadaPlancha = obtenerPrecioBajadaPlanchaGlobal();
+        BigDecimal subtotalBajadasPorPrenda = scale(precioBajadaPlancha.multiply(BigDecimal.valueOf(cantidadBajadas)));
         BigDecimal subtotalBajadasTotal = scale(subtotalBajadasPorPrenda.multiply(prendasBd));
         if (cantidadBajadas > 0) {
             whatsappLines.append("• Bajadas de plancha (")
                     .append(cantidadBajadas)
                     .append(" × $")
-                    .append(COSTO_BAJADA_DTF.toPlainString())
+                    .append(precioBajadaPlancha.toPlainString())
                     .append(" × ")
                     .append(cantidadPrendas)
                     .append("): $")
@@ -395,7 +422,7 @@ public class CalculadoraCostosAdminService {
                 costoMetro,
                 cantidadPrendas,
                 cantidadBajadas,
-                COSTO_BAJADA_DTF,
+                precioBajadaPlancha,
                 incluirCompraMinima,
                 montoCompraMinima,
                 subtotalEstampasPorPrenda,

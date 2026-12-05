@@ -484,8 +484,15 @@ async function cargarPacksPdf() {
 window.cargarPacksPdf = cargarPacksPdf;
 async function cargarPagos() { pagosData = await apiGet('/api/pagos'); }
 async function cargarTarifas() {
-  tarifasData = await apiGet('/api/admin/tarifas');
+  const [lista, bajadaCfg] = await Promise.all([
+    apiGet('/api/admin/tarifas'),
+    apiGet('/api/admin/tarifas/bajada-plancha').catch(() => null)
+  ]);
+  tarifasData = lista;
   window.tarifasData = tarifasData;
+  if (bajadaCfg && bajadaCfg.precioBajadaPlancha != null) {
+    window.precioBajadaPlanchaGlobal = Number(bajadaCfg.precioBajadaPlancha);
+  }
 }
 window.cargarTarifas = cargarTarifas;
 
