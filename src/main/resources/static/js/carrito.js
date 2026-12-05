@@ -4,7 +4,6 @@
 
 document.addEventListener('DOMContentLoaded', () => {
   const listContainer = document.getElementById('cartItemsList');
-  const progressBanner = document.getElementById('sublimacionProgressBanner');
   const sumUnits = document.getElementById('summaryUnits');
   const sumSubtotal = document.getElementById('summarySubtotal');
   const sumTotal = document.getElementById('summaryTotal');
@@ -40,40 +39,10 @@ document.addEventListener('DOMContentLoaded', () => {
       .replace(/'/g, '&#39;');
   }
 
-  function renderSublimacionBanner(serverQuote) {
-    if (!progressBanner) return;
-    if (!serverQuote || !Array.isArray(serverQuote.items) || serverQuote.items.length === 0) {
-      progressBanner.hidden = true;
-      progressBanner.innerHTML = '';
-      return;
-    }
-
-    const qSub = Number(serverQuote.cantidadSublimacionTotal || 0);
-    const pct = Math.min(100, Math.round((qSub / 10) * 100));
-    const tramoLabels = {
-      NINGUNO: 'Sin prendas Sublimación',
-      TRAMO_1_MINORISTA: 'Tramo 1: Minorista (1-4 u.)',
-      TRAMO_2_SEMI_MAYORISTA: 'Tramo 2: Semi-mayorista (5-9 u.)',
-      TRAMO_3_MAYORISTA: 'Tramo 3: Mayorista (10+ u.)'
-    };
-
-    progressBanner.hidden = false;
-    progressBanner.innerHTML = `
-      <div class="sublimacion-progress-header">
-        <p class="sublimacion-progress-title">${escapeHtmlFn(serverQuote.mensajeProgresoSublimacion || '')}</p>
-        <span class="sublimacion-progress-pill">${escapeHtmlFn(tramoLabels[serverQuote.tramoSublimacionAplicado] || 'Escala Sublimación')} · ${qSub} u.</span>
-      </div>
-      <div class="sublimacion-progress-track" role="progressbar" aria-valuenow="${qSub}" aria-valuemin="0" aria-valuemax="10">
-        <div class="sublimacion-progress-fill" style="width: ${pct}%;"></div>
-      </div>
-    `;
-  }
-
   function renderWithQuote(cartItems, serverQuote) {
     if (!listContainer) return;
 
     if (cartItems.length === 0) {
-      renderSublimacionBanner(null);
       listContainer.innerHTML = `
         <div class="cart-empty">
           <span class="cart-empty-icon" aria-hidden="true">
@@ -90,8 +59,6 @@ document.addEventListener('DOMContentLoaded', () => {
       updateSummary(0, 0, 0, null);
       return;
     }
-
-    renderSublimacionBanner(serverQuote);
 
     let totalQ = 0;
     let totalP = 0;
@@ -123,7 +90,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (ahorroLinea > 0 && listPrice > unitPrice) {
           priceLabel = `
             <p class="cart-item-price cart-item-price--discount">${formatMoney(unitPrice)}
-              <span class="badge-mayorista">Descuento aplicado</span>
+              <span class="badge-mayorista">Mayorista aplicado</span>
             </p>
             <small class="cart-item-list-price">${formatMoney(listPrice)} c/u</small>
           `;
@@ -137,9 +104,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (unit0 && unit0.archivoClaveEspalda) badges.push('<span class="cart-item-badge">ESPALDA OK</span>');
         if (unit0 && unit0.archivoClave) badges.push('<span class="cart-item-badge">DISEÑO OK</span>');
 
-        if (quotedLine && !quotedLine.acumulaSublimacion) {
-          badges.push('<span class="cart-item-badge cart-item-badge--neutral">No acumula para escala Sublimación</span>');
-        }
         if ((quotedLine && quotedLine.disponibleBajoProduccion) || (!quotedLine && item.disponibleBajoProduccion)) {
           badges.push('<span class="cart-item-badge cart-item-badge--produccion">Disponible bajo producción</span>');
         }
@@ -183,13 +147,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
             <div class="cart-item-actions">
               <div class="qty-selector">
-                <button type="button" class="qty-btn" onclick="mzCart.updateQuantity('${item.cartItemId}', -1)" aria-label="Disminuir cantidad">
+                <button type="button" class="qty-btn" data-cart-action="dec" data-item-id="${escapeAttrFn(item.cartItemId)}" aria-label="Disminuir cantidad de ${escapeAttrFn(item.nombre || 'producto')}">
                   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                     <path d="M5 12h14"/>
                   </svg>
                 </button>
-                <input type="text" class="qty-input" value="${item.cantidad}" readonly>
-                <button type="button" class="qty-btn" onclick="mzCart.updateQuantity('${item.cartItemId}', 1)" aria-label="Aumentar cantidad">
+                <input type="text" class="qty-input qty-val" value="${escapeAttrFn(item.cantidad)}" readonly aria-label="Cantidad de ${escapeAttrFn(item.nombre || 'producto')}" inputmode="numeric">
+                <button type="button" class="qty-btn" data-cart-action="inc" data-item-id="${escapeAttrFn(item.cartItemId)}" aria-label="Aumentar cantidad de ${escapeAttrFn(item.nombre || 'producto')}">
                   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                     <path d="M12 5v14m-7-7h14"/>
                   </svg>
@@ -201,8 +165,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 <span class="cart-item-unit-label">por unidad</span>
               </div>
 
-              <button type="button" class="btn-delete-item" onclick="mzCart.removeFromCart('${item.cartItemId}')" aria-label="Eliminar prenda">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <button type="button" class="btn-delete-item cart-item-remove" data-cart-action="remove" data-item-id="${escapeAttrFn(item.cartItemId)}" aria-label="Eliminar ${escapeAttrFn(item.nombre || 'prenda')}">
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <polyline points="3 6 5 6 21 6"></polyline>
                   <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
                   <line x1="10" y1="11" x2="10" y2="17"></line>
@@ -291,6 +255,24 @@ document.addEventListener('DOMContentLoaded', () => {
     window.mzCart.saveCart();
     window.mzCart.renderCart();
   };
+
+  if (listContainer) {
+    listContainer.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-cart-action]');
+      if (!btn || !window.mzCart) return;
+      const action = btn.dataset.cartAction;
+      const itemId = btn.dataset.itemId;
+      if (!itemId) return;
+
+      if (action === 'dec') {
+        window.mzCart.updateQuantity(itemId, -1);
+      } else if (action === 'inc') {
+        window.mzCart.updateQuantity(itemId, 1);
+      } else if (action === 'remove') {
+        window.mzCart.removeFromCart(itemId);
+      }
+    });
+  }
 
   if (window.mzCart && window.mzCart.items) {
     window.renderCartPage(window.mzCart.items);

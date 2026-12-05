@@ -5,7 +5,7 @@
   <!-- ============ VISTA: PEDIDOS ============ -->
   <section th:fragment="seccionPedidos" class="view active pedidos-screen" id="view-pedidos" aria-labelledby="topbarTitle">
     <!-- [STK-02] Alerta de stock mínimo en vista principal -->
-    <div class="stock-alert-banner" id="stockAlertBanner" style="display: none;" role="alert">
+    <div class="stock-alert-banner" id="stockAlertBanner" hidden role="alert">
       <div class="stock-alert-banner__content">
         <i data-lucide="alert-triangle" aria-hidden="true"></i>
         <span id="stockAlertText">Hay productos con stock igual o por debajo del mínimo configurado.</span>
@@ -14,7 +14,7 @@
     </div>
 
     <!-- [SEG-01] Banner de error de acceso 403 -->
-    <div class="access-denied-banner" id="accessDeniedBanner" style="display: none;" role="alert">
+    <div class="access-denied-banner" id="accessDeniedBanner" hidden role="alert">
       <div class="access-denied-banner__content">
         <i data-lucide="shield-alert" aria-hidden="true"></i>
         <span id="accessDeniedText">403 Acceso Denegado: No tenés permisos para acceder a esta sección.</span>
@@ -31,18 +31,18 @@
 
     <div class="pedidos-controls">
       <div class="pedidos-controls-primary">
-        <div class="search-box">
+        <search class="search-box">
           <i data-lucide="search" aria-hidden="true"></i>
           <input type="search" id="pedidosSearch" aria-label="Buscar pedidos" placeholder="Buscar por cliente, producto o N° de pedido...">
-        </div>
+        </search>
         <div class="filter-pills" id="pedidosFilters" role="group" aria-label="Filtrar por estado">
-          <div class="pill active" data-estado="todos">Todos</div>
-          <div class="pill" data-estado="pendiente">Pendiente</div>
-          <div class="pill" data-estado="pendiente_pago">Pago pendiente</div>
-          <div class="pill" data-estado="produccion">Producción</div>
-          <div class="pill" data-estado="terminado">Terminado</div>
-          <div class="pill" data-estado="entregado">Entregado</div>
-          <div class="pill" data-estado="cancelado">Cancelado</div>
+          <button type="button" class="pill active" data-estado="todos" aria-pressed="true">Todos</button>
+          <button type="button" class="pill" data-estado="pendiente" aria-pressed="false">Pendiente</button>
+          <button type="button" class="pill" data-estado="pendiente_pago" aria-pressed="false">Pago pendiente</button>
+          <button type="button" class="pill" data-estado="produccion" aria-pressed="false">Producción</button>
+          <button type="button" class="pill" data-estado="terminado" aria-pressed="false">Terminado</button>
+          <button type="button" class="pill" data-estado="entregado" aria-pressed="false">Entregado</button>
+          <button type="button" class="pill" data-estado="cancelado" aria-pressed="false">Cancelado</button>
         </div>
         <button type="button" class="btn" id="openAddPedidoBtn">+ Nuevo pedido</button>
       </div>

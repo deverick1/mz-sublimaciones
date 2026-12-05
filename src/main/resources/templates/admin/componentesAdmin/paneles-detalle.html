@@ -6,7 +6,7 @@
 
   <!-- ============ DRAWER: FICHA DE CLIENTE ============ -->
   <div class="drawer-overlay" id="drawerOverlay"></div>
-  <aside class="drawer" id="clientDrawer" aria-labelledby="drawerNombre">
+  <aside class="drawer" id="clientDrawer" role="dialog" aria-modal="true" aria-labelledby="drawerNombre">
     <div class="drawer-head">
       <div>
         <div class="avatar-lg" id="drawerAvatar" aria-hidden="true">--</div>
@@ -27,7 +27,7 @@
 
   <!-- ============ DRAWER: DETALLE DE PEDIDO ============ -->
   <div class="drawer-overlay" id="pedidoDrawerOverlay"></div>
-  <aside class="drawer" id="pedidoDrawer" aria-labelledby="pedidoDrawerTitulo">
+  <aside class="drawer" id="pedidoDrawer" role="dialog" aria-modal="true" aria-labelledby="pedidoDrawerTitulo">
     <div class="drawer-head">
       <div>
         <h3 id="pedidoDrawerTitulo">Pedido #—</h3>
@@ -72,7 +72,7 @@
 
   <!-- ============ DRAWER: DETALLE DE INSUMO ============ -->
   <div class="drawer-overlay" id="insumoDrawerOverlay"></div>
-  <aside class="drawer" id="insumoDrawer" aria-labelledby="insumoDrawerNombre">
+  <aside class="drawer" id="insumoDrawer" role="dialog" aria-modal="true" aria-labelledby="insumoDrawerNombre">
     <div class="drawer-head">
       <div>
         <h3 id="insumoDrawerNombre">—</h3>
@@ -102,7 +102,7 @@
       <div id="insumoDrawerDetalle"></div>
 
       <div class="field field--spaced">
-        <label for="insumoPublicarToggle">Venta pública</label>
+        <span class="field-group-label">Venta pública</span>
         <label class="checkbox-label checkbox-label--strong" for="insumoPublicarToggle">
           <input type="checkbox" id="insumoPublicarToggle">
           Producto disponible para la tienda
@@ -119,7 +119,7 @@
 
   <!-- ============ DRAWER: DETALLE DE PACK PDF ============ -->
   <div class="drawer-overlay" id="packPdfDrawerOverlay"></div>
-  <aside class="drawer" id="packPdfDrawer" aria-labelledby="packPdfDrawerNombre">
+  <aside class="drawer" id="packPdfDrawer" role="dialog" aria-modal="true" aria-labelledby="packPdfDrawerNombre">
     <div class="drawer-head">
       <div>
         <h3 id="packPdfDrawerNombre">—</h3>
@@ -149,7 +149,7 @@
       <div id="packPdfDrawerDetalle"></div>
 
       <div class="field field--spaced">
-        <label for="packPdfPublicarToggle">Publicación en tienda</label>
+        <span class="field-group-label">Publicación en tienda</span>
         <label class="checkbox-label checkbox-label--strong" for="packPdfPublicarToggle">
           <input type="checkbox" id="packPdfPublicarToggle">
           Publicado en el catálogo de Diseños listos
@@ -165,9 +165,23 @@
   </aside>
 
   <!-- ============ LIGHTBOX: VER FOTO EN GRANDE ============ -->
-  <div class="lightbox-overlay" id="lightboxOverlay" role="dialog" aria-modal="true" aria-label="Vista ampliada de imagen">
+  <dialog class="admin-lightbox-dialog" id="lightboxOverlay" closedby="any" aria-label="Vista ampliada de imagen">
     <button type="button" class="lightbox-close" id="lightboxClose" aria-label="Cerrar vista ampliada"><i data-lucide="x" aria-hidden="true"></i></button>
-    <img id="lightboxImg" src="" alt="Vista ampliada">
+    <img id="lightboxImg" alt="Vista ampliada">
+  </dialog>
+
+  <div class="toast-region" role="region" aria-label="Notificaciones">
+    <div class="toast admin-global-toast" id="adminGlobalToast" popover="manual" role="status" aria-live="polite" aria-atomic="true">
+      <span class="toast__text" id="adminGlobalToastText"></span>
+      <button
+        type="button"
+        class="toast__close"
+        id="adminGlobalToastClose"
+        popovertarget="adminGlobalToast" popovertargetaction="hide"
+        aria-label="Cerrar notificación">
+        <i data-lucide="x" aria-hidden="true"></i>
+      </button>
+    </div>
   </div>
 
 </th:block>

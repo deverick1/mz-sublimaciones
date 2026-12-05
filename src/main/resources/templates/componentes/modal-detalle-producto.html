@@ -2,9 +2,9 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <body>
 
-  <div th:fragment="modalDetalleProducto" class="modal-overlay" id="productOverlay" hidden>
-    <div class="modal modal--product" role="dialog" aria-modal="true" aria-labelledby="productTitle">
-      <button type="button" class="modal-close" id="productClose" aria-label="Cerrar">✕</button>
+  <dialog th:fragment="modalDetalleProducto" class="store-dialog store-dialog--product" id="productOverlay" closedby="any" aria-labelledby="productTitle">
+    <div class="modal modal--product">
+      <button type="button" class="modal-close" id="productClose" aria-label="Cerrar"><i data-lucide="x" aria-hidden="true"></i></button>
 
       <div class="product-detail">
         <div class="product-detail-visual" id="productDetailVisual"></div>
@@ -58,7 +58,7 @@
         </div>
       </div>
     </div>
-  </div>
+  </dialog>
 
 </body>
 </html>

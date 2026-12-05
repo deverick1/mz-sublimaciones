@@ -170,22 +170,26 @@
       if (!productDetailPrice) return;
       const money = window.money || ((n) => '$' + n);
       const comp = comportamiento || resolverComportamientoModal(product, permitePersonalizarEnCatalogoActual());
+      const precioBase = Number(product.price || 0);
+      const mayLabel = product.precioMayorista && Number(product.precioMayorista) > 0
+        ? ` · Mayorista (10+ físicos): ${money(product.precioMayorista)} la prenda`
+        : '';
+
       if (!comp.mostrarTecnica) {
-        productDetailPrice.textContent = money(product.price);
+        productDetailPrice.innerHTML = mayLabel
+          ? `${money(precioBase)} <small style="display:block; font-size:0.82rem; color:#059669; font-weight:600; margin-top:2px;">Mayorista (10+ físicos): ${money(product.precioMayorista)} c/u</small>`
+          : money(precioBase);
         return;
       }
 
       const tarifaInicial = obtenerTarifaInicialPorTecnica(tecnica);
       if (!tarifaInicial) {
-        productDetailPrice.textContent = money(product.price);
+        productDetailPrice.textContent = money(precioBase);
         return;
       }
 
-      if (tarifaInicial.tecnica === 'SUBLIMACION' && tarifaInicial.precioTramo2 && tarifaInicial.precioTramo3) {
-        productDetailPrice.innerHTML = `Desde ${money(tarifaInicial.precioTramo1)} <small style="display:block; font-size:0.82rem; color:#059669; font-weight:600; margin-top:2px;">5-9 u.: ${money(tarifaInicial.precioTramo2)} · 10+ u.: ${money(tarifaInicial.precioTramo3)} (según tamaño en editor)</small>`;
-      } else {
-        productDetailPrice.textContent = `Desde ${money(tarifaInicial.precioTramo1)}`;
-      }
+      const adicionalEstampa = Number(tarifaInicial.precioTramo1 || 0);
+      productDetailPrice.innerHTML = `${money(precioBase)} <small style="display:block; font-size:0.82rem; color:#059669; font-weight:600; margin-top:2px;">+ adicional estampa desde ${money(adicionalEstampa)} (según tamaño en editor)${mayLabel}</small>`;
     }
 
     function populateVariants(product, tecnica, comportamiento) {
@@ -204,7 +208,7 @@
       if (!comp.mostrarVariantes) {
         variantsContainer.hidden = true;
         if (talleGroup) talleGroup.hidden = true;
-        if (talleSelect) talleSelect.innerHTML = '';
+        if (talleSelect) talleSelect.replaceChildren();
         if (productStockNotice) productStockNotice.hidden = true;
         return;
       }
@@ -276,7 +280,7 @@
         }
       } else {
         if (talleGroup) talleGroup.hidden = true;
-        if (talleSelect) talleSelect.innerHTML = '';
+        if (talleSelect) talleSelect.replaceChildren();
       }
 
       const actualizarVisualYStock = () => {
@@ -351,11 +355,25 @@
         btnSubmit.textContent = comportamiento.textoBoton;
       }
 
-      productOverlay.hidden = false;
+      if (typeof window.openNativeDialog === 'function') {
+        window.openNativeDialog(productOverlay);
+      } else if (typeof productOverlay.showModal === 'function') {
+        if (!productOverlay.open) productOverlay.showModal();
+      } else {
+        productOverlay.setAttribute('open', '');
+      }
     }
 
     function closeProductDetail() {
-      if (productOverlay) productOverlay.hidden = true;
+      if (productOverlay) {
+        if (typeof window.closeNativeDialog === 'function') {
+          window.closeNativeDialog(productOverlay);
+        } else if (typeof productOverlay.close === 'function') {
+          if (productOverlay.open) productOverlay.close();
+        } else {
+          productOverlay.removeAttribute('open');
+        }
+      }
       currentProduct = null;
     }
 
@@ -390,15 +408,14 @@
 
     if (productClose) productClose.addEventListener('click', closeProductDetail);
     if (productOverlay) {
-      productOverlay.addEventListener('click', (e) => {
-        if (e.target === productOverlay) closeProductDetail();
+      if (typeof window.setupDialogClosedByFallback === 'function') {
+        window.setupDialogClosedByFallback(productOverlay);
+      }
+      productOverlay.addEventListener('close', () => {
+        productOverlay.returnValue = '';
+        currentProduct = null;
       });
     }
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && productOverlay && !productOverlay.hidden) {
-        closeProductDetail();
-      }
-    });
 
     if (productForm) {
       productForm.addEventListener('submit', (e) => {
@@ -447,7 +464,8 @@
               ? window.sanitizeCartImageRef(rawFotoVariante)
               : rawFotoVariante;
 
-          const precioInicial = tarifa ? Number(tarifa.precioTramo1) : Number(currentProduct.price || 0);
+          const precioBaseProducto = Number(currentProduct.price || 0);
+          const precioInicial = precioBaseProducto + (tarifa ? Number(tarifa.precioTramo1 || 0) : 0);
           const insumoBaseId = findMatchedInsumoBaseId(currentProduct, tecnica, colorVal, talleVal);
           const cartItemId = `${currentProduct.id}-${Date.now()}`;
 
@@ -455,6 +473,7 @@
             cartItemId: cartItemId,
             productId: currentProduct.id,
             nombre: currentProduct.name,
+            precioBase: precioBaseProducto,
             precio: precioInicial,
             precioListaUnitario: precioInicial,
             precioMayorista: currentProduct.precioMayorista || null,

@@ -195,7 +195,7 @@
         ? lista
         : lista.filter((t) => t && t.tecnica === filtroTecnica);
 
-      tbody.innerHTML = '';
+      tbody.replaceChildren();
       if (filtradas.length === 0) {
         const emptyTr = document.createElement('tr');
         const emptyTd = document.createElement('td');
@@ -258,8 +258,11 @@
     document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('tarifasFilterPills')?.querySelectorAll('.pill').forEach((btn) => {
         btn.addEventListener('click', () => {
-          document.querySelectorAll('#tarifasFilterPills .pill').forEach((p) => p.classList.remove('active'));
-          btn.classList.add('active');
+          document.querySelectorAll('#tarifasFilterPills .pill').forEach((p) => {
+            const active = p === btn;
+            p.classList.toggle('active', active);
+            p.setAttribute('aria-pressed', String(active));
+          });
           filtroTecnica = btn.dataset.tecnica || 'TODAS';
           renderTarifas();
         });

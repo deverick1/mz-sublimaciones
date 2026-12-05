@@ -38,6 +38,10 @@
   --shadow-sm-light: 0 1px 2px rgba(15, 23, 42, 0.05), 0 4px 12px -4px rgba(15, 23, 42, 0.06);
   --shadow-md-light: 0 6px 18px -6px rgba(15, 23, 42, 0.1), 0 16px 32px -12px rgba(15, 23, 42, 0.12);
   --shadow-lg-light: 0 24px 60px -12px rgba(15, 23, 42, 0.25);
+  --studio-flow-bg-light: linear-gradient(135deg, #1e1b4b, #312e81);
+  --studio-flow-text-light: #f8fafc;
+  --flow-step-bg-light: rgba(255, 255, 255, 0.08);
+  --flow-step-border-light: rgba(255, 255, 255, 0.16);
 
   /* ---------- Escala base: Tema Oscuro (Obsidian Print Studio) ---------- */
   --bg-dark: #09090B;
@@ -70,6 +74,10 @@
   --shadow-sm-dark: 0 2px 8px rgba(0, 0, 0, 0.35);
   --shadow-md-dark: 0 12px 28px -8px rgba(0, 0, 0, 0.55);
   --shadow-lg-dark: 0 26px 64px -8px rgba(0, 0, 0, 0.72);
+  --studio-flow-bg-dark: var(--surface-dark);
+  --studio-flow-text-dark: var(--text-dark);
+  --flow-step-bg-dark: var(--surface-2-dark);
+  --flow-step-border-dark: var(--border-dark);
 
   /* ---------- Defaults (Light) ---------- */
   --color-bg: var(--bg-light);
@@ -102,6 +110,10 @@
   --shadow-sm: var(--shadow-sm-light);
   --shadow-md: var(--shadow-md-light);
   --shadow-lg: var(--shadow-lg-light);
+  --studio-flow-bg: var(--studio-flow-bg-light);
+  --studio-flow-text: var(--studio-flow-text-light);
+  --flow-step-bg: var(--flow-step-bg-light);
+  --flow-step-border: var(--flow-step-border-light);
 
   --radius-card: 16px;
   --radius-md: 12px;
@@ -147,6 +159,10 @@
   --shadow-sm: var(--shadow-sm-dark);
   --shadow-md: var(--shadow-md-dark);
   --shadow-lg: var(--shadow-lg-dark);
+  --studio-flow-bg: var(--studio-flow-bg-dark);
+  --studio-flow-text: var(--studio-flow-text-dark);
+  --flow-step-bg: var(--flow-step-bg-dark);
+  --flow-step-border: var(--flow-step-border-dark);
 }
 
 :root:has(> head > meta[name="color-scheme"][content="light"]) {
@@ -186,6 +202,10 @@
     --shadow-sm: var(--shadow-sm-dark);
     --shadow-md: var(--shadow-md-dark);
     --shadow-lg: var(--shadow-lg-dark);
+    --studio-flow-bg: var(--studio-flow-bg-dark);
+    --studio-flow-text: var(--studio-flow-text-dark);
+    --flow-step-bg: var(--flow-step-bg-dark);
+    --flow-step-border: var(--flow-step-border-dark);
   }
 }
 
@@ -219,6 +239,9 @@
     --color-overlay: light-dark(var(--overlay-light), var(--overlay-dark));
     --color-scrollbar-track: light-dark(var(--scrollbar-track-light), var(--scrollbar-track-dark));
     --color-scrollbar-thumb: light-dark(var(--scrollbar-thumb-light), var(--scrollbar-thumb-dark));
+    --studio-flow-text: light-dark(var(--studio-flow-text-light), var(--studio-flow-text-dark));
+    --flow-step-bg: light-dark(var(--flow-step-bg-light), var(--flow-step-bg-dark));
+    --flow-step-border: light-dark(var(--flow-step-border-light), var(--flow-step-border-dark));
   }
 }
 

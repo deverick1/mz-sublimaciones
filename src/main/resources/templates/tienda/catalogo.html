@@ -2,22 +2,8 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="color-scheme" content="light dark">
-  <script>
-    try {
-      var s = localStorage.getItem('mz_color_scheme');
-      if (s === 'light' || s === 'dark') document.querySelector('meta[name="color-scheme"]').content = s;
-    } catch (e) {}
-  </script>
-  <title th:text="${catalogPageTitle} ?: 'Catálogo — MZ Sublimaciones'">Catálogo — MZ Sublimaciones</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" th:href="@{/css/tokens.css}">
+  <th:block th:replace="~{componentes/head-comun :: headComun(${catalogPageTitle} ?: 'Catálogo — MZ Sublimaciones', 'MZ Sublimaciones: ' + (${catalogSubtitle} ?: 'Explorá prendas personalizables, básicos lisos, tazas y packs digitales.'))}"></th:block>
   <link rel="stylesheet" th:href="@{/css/tienda.css}">
-  <link rel="icon" th:href="@{/img/logo-mz.jpg}" type="image/jpeg">
 </head>
 
 <body class="catalog-page" th:attr="data-catalog-mode=${catalogMode} ?: 'PERSONALIZAR', data-allow-customization=${catalogPersonalizable != null ? catalogPersonalizable : true}">
@@ -25,7 +11,7 @@
 <!-- ===== CABECERA PÚBLICA ===== -->
 <header th:replace="~{componentes/cabecera :: cabecera}"></header>
 
-<main id="top">
+<main id="top" tabindex="-1">
   <section class="catalog-main" aria-labelledby="catalogTitle">
     <div class="wrap">
       <div class="catalog-intro">
@@ -84,17 +70,17 @@
 <div th:replace="~{componentes/modal-autenticacion :: modalAutenticacion}"></div>
 <div th:replace="~{componentes/modal-detalle-producto :: modalDetalleProducto}"></div>
 
-<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" integrity="sha384-hJnF5AwidE18GSWTAGHv3ByzzvfNZ1Tcx5y1UUV3WkauuMCEzBJBMSwSt/PUPXnM" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
 <script th:src="@{/js/core/iconos.js}" defer></script>
-<script th:src="@{/js/core/tema.js}"></script>
-<script th:src="@{/js/core/utilidades.js}"></script>
-<script th:src="@{/js/core/sesion.js}"></script>
-<script th:src="@{/js/core/navegacion.js}"></script>
-<script th:src="@{/js/modulos/autenticacion.js}"></script>
-<script th:src="@{/js/modulos/editor-flujo.js}"></script>
-<script th:src="@{/js/modulos/carrito-estado.js}"></script>
-<script th:src="@{/js/modulos/detalle-producto.js}"></script>
-<script th:src="@{/js/modulos/catalogo.js}"></script>
+<script th:src="@{/js/core/tema.js}" defer></script>
+<script th:src="@{/js/core/utilidades.js}" defer></script>
+<script th:src="@{/js/core/sesion.js}" defer></script>
+<script th:src="@{/js/core/navegacion.js}" defer></script>
+<script th:src="@{/js/modulos/autenticacion.js}" defer></script>
+<script th:src="@{/js/modulos/editor-flujo.js}" defer></script>
+<script th:src="@{/js/modulos/carrito-estado.js}" defer></script>
+<script th:src="@{/js/modulos/detalle-producto.js}" defer></script>
+<script th:src="@{/js/modulos/catalogo.js}" defer></script>
 
 </body>
 </html>

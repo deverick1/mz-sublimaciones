@@ -3,9 +3,14 @@
 <body>
 
   <header th:fragment="cabecera" class="site-header">
+    <a href="#top" class="visually-hidden skip-link">Saltar al contenido principal</a>
     <div class="wrap header-inner">
       <a href="/" class="brand">
-        <img class="brand-logo" th:src="@{/img/logo-mz.jpg}" src="/img/logo-mz.jpg" alt="MZ Sublimaciones" width="38" height="38">
+        <picture>
+          <source type="image/avif" th:srcset="@{/img/logo-mz-96.avif}" srcset="/img/logo-mz-96.avif">
+          <source type="image/webp" th:srcset="@{/img/logo-mz-96.webp}" srcset="/img/logo-mz-96.webp">
+          <img class="brand-logo" th:src="@{/img/logo-mz.jpg}" src="/img/logo-mz.jpg" alt="MZ Sublimaciones" width="38" height="38" decoding="async">
+        </picture>
         <span class="brand-name">MZ Sublimaciones</span>
       </a>
 
@@ -137,29 +142,14 @@
               </div>
             </div>
           </div>
-
-          <script>
-            (function() {
-              try {
-                var u = localStorage.getItem('mzsub_user');
-                var t = localStorage.getItem('mzsub_token');
-                if (u && (t || u.indexOf('rol') !== -1 || u.indexOf('email') !== -1)) {
-                  var b = document.getElementById('registerBtn');
-                  var c = document.getElementById('userChip');
-                  if (b) { b.hidden = true; b.style.setProperty('display', 'none', 'important'); }
-                  if (c) { c.hidden = false; c.style.removeProperty('display'); }
-                }
-              } catch(e) {}
-            })();
-          </script>
         </div>
 
-        <a href="/carrito" class="cart-btn" id="cartBtn" aria-label="Carrito">
+        <a href="/carrito" class="cart-btn" id="cartBtn" aria-label="Carrito, 0 artículos">
           <i data-lucide="shopping-bag" aria-hidden="true"></i>
-          <span class="cart-count" id="cartCount">0</span>
+          <span class="cart-count" id="cartCount" aria-hidden="true">0</span>
         </a>
 
-        <button type="button" class="nav-toggle" id="navToggle" aria-label="Abrir menú" aria-expanded="false">
+        <button type="button" class="nav-toggle" id="navToggle" aria-label="Abrir menú" aria-controls="mainNav" aria-expanded="false">
           <i data-lucide="menu" aria-hidden="true"></i>
         </button>
       </div>

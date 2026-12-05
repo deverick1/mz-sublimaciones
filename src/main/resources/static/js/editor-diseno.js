@@ -431,7 +431,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (!tarifaSelect) return;
 
-    tarifaSelect.innerHTML = '';
+    tarifaSelect.replaceChildren();
     if (availableTarifas.length === 0) {
       const emptyOpt = document.createElement('option');
       emptyOpt.value = '';
@@ -507,9 +507,15 @@ document.addEventListener('DOMContentLoaded', () => {
     fabric.Image.fromURL(mockupUrl, function (img) {
       if (!img) return;
 
+      const naturalW = img.width || MOCKUP_BASE_SIZE;
+      const naturalH = img.height || MOCKUP_BASE_SIZE;
+      const bgScale = Math.min(LOGICAL_CANVAS_SIZE / naturalW, LOGICAL_CANVAS_SIZE / naturalH);
+
       img.set({
-        scaleX: MOCKUP_SCALE,
-        scaleY: MOCKUP_SCALE,
+        scaleX: bgScale,
+        scaleY: bgScale,
+        left: (LOGICAL_CANVAS_SIZE - naturalW * bgScale) / 2,
+        top: (LOGICAL_CANVAS_SIZE - naturalH * bgScale) / 2,
         originX: 'left',
         originY: 'top',
         selectable: false,
@@ -773,7 +779,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (variantsBadgeEl) {
-      variantsBadgeEl.innerHTML = '';
+      variantsBadgeEl.replaceChildren();
       if (item.color) {
         const colorBadge = document.createElement('span');
         colorBadge.className = 'editor-variant-badge';
@@ -821,9 +827,14 @@ document.addEventListener('DOMContentLoaded', () => {
       item.nombreEstampa = tarifa.nombreEstampa;
       item.medidaCm = tarifa.medidaCm;
       item.requiereDosCaras = escalas.isDobleCaraTarifa(tarifa);
+      const precioBase = item.precioBase != null ? Number(item.precioBase) : 0;
       if (tarifa.precioTramo1 != null) {
-        item.precio = Number(tarifa.precioTramo1);
-        item.precioListaUnitario = Number(tarifa.precioTramo1);
+        const precioCompuesto = precioBase + Number(tarifa.precioTramo1);
+        item.precio = precioCompuesto;
+        item.precioListaUnitario = precioCompuesto;
+        if (productPriceEl) {
+          productPriceEl.textContent = formatPrecio(precioCompuesto);
+        }
       }
     }
 
@@ -1124,10 +1135,27 @@ document.addEventListener('DOMContentLoaded', () => {
       btnGuardarSeguir.addEventListener('click', () => guardarDisenoYRedirigir('catalogo'));
     }
 
+    function confirmarSalidaEditor() {
+      const dialog = document.getElementById('editorExitDialog');
+      if (!dialog || typeof dialog.showModal !== 'function') {
+        return Promise.resolve(true);
+      }
+      return new Promise((resolve) => {
+        const handleClose = () => {
+          const salir = dialog.returnValue === 'leave';
+          dialog.returnValue = '';
+          resolve(salir);
+        };
+        dialog.addEventListener('close', handleClose, { once: true });
+        dialog.returnValue = '';
+        if (!dialog.open) dialog.showModal();
+      });
+    }
+
     if (btnCerrar) {
-      btnCerrar.addEventListener('click', () => {
+      btnCerrar.addEventListener('click', async () => {
         if (window.hasUnsavedChanges) {
-          const salir = window.confirm('Tenés cambios sin guardar en el diseño. ¿Querés salir del editor de todas formas?');
+          const salir = await confirmarSalidaEditor();
           if (!salir) return;
         }
         if (!isEditMode) {

@@ -53,14 +53,338 @@ function exigirSesionAdmin() {
   return true;
 }
 
+let adminToastTimer = null;
+let adminToastPaused = false;
+let adminToastPreviousFocus = null;
+
+const adminSupportsPopover =
+  typeof HTMLElement !== 'undefined' && Object.hasOwn(HTMLElement.prototype, 'popover');
+
+function isAdminToastOpen(toast) {
+  if (!toast) return false;
+  if (adminSupportsPopover) {
+    try {
+      return toast.matches(':popover-open');
+    } catch (e) {
+      return toast.classList.contains('show');
+    }
+  }
+  return toast.classList.contains('show');
+}
+
+function hideAdminToast(restoreFocus) {
+  const toast = document.getElementById('adminGlobalToast');
+  if (!toast) return;
+  clearTimeout(adminToastTimer);
+  adminToastTimer = null;
+  const hadFocus = toast.contains(document.activeElement);
+
+  if (adminSupportsPopover) {
+    if (isAdminToastOpen(toast)) {
+      try {
+        toast.hidePopover();
+      } catch (e) {
+        toast.classList.remove('show');
+      }
+    }
+  } else {
+    toast.classList.remove('show');
+  }
+
+  if ((restoreFocus || hadFocus) && adminToastPreviousFocus && adminToastPreviousFocus.isConnected) {
+    adminToastPreviousFocus.focus();
+  }
+}
+
+function scheduleAdminToastDismiss(toast, ms) {
+  clearTimeout(adminToastTimer);
+  if (!toast || adminToastPaused) return;
+  if (toast.contains(document.activeElement) || (typeof toast.matches === 'function' && toast.matches(':hover'))) {
+    return;
+  }
+  adminToastTimer = setTimeout(() => {
+    hideAdminToast(false);
+  }, ms);
+}
+
+function initAdminToastListeners(toast) {
+  if (!toast || toast.dataset.toastInit === '1') return;
+  toast.dataset.toastInit = '1';
+
+  toast.addEventListener('mouseenter', () => {
+    adminToastPaused = true;
+    clearTimeout(adminToastTimer);
+  });
+
+  toast.addEventListener('mouseleave', () => {
+    adminToastPaused = false;
+    if (isAdminToastOpen(toast)) {
+      scheduleAdminToastDismiss(toast, 2200);
+    }
+  });
+
+  toast.addEventListener('focusin', (e) => {
+    adminToastPaused = true;
+    clearTimeout(adminToastTimer);
+    if (e.relatedTarget instanceof HTMLElement && !toast.contains(e.relatedTarget)) {
+      adminToastPreviousFocus = e.relatedTarget;
+    }
+  });
+
+  toast.addEventListener('focusout', () => {
+    setTimeout(() => {
+      if (!toast.contains(document.activeElement)) {
+        adminToastPaused = false;
+        if (isAdminToastOpen(toast)) {
+          scheduleAdminToastDismiss(toast, 2200);
+        }
+      }
+    }, 0);
+  });
+
+  if (adminSupportsPopover) {
+    toast.addEventListener('toggle', (e) => {
+      if (e.newState === 'closed') {
+        clearTimeout(adminToastTimer);
+        adminToastTimer = null;
+        adminToastPaused = false;
+      }
+    });
+  }
+
+  const closeBtn = document.getElementById('adminGlobalToastClose');
+  closeBtn?.addEventListener('click', () => {
+    const prev = adminToastPreviousFocus;
+    if (!adminSupportsPopover) {
+      hideAdminToast(true);
+    } else if (prev && prev.isConnected) {
+      setTimeout(() => {
+        if (!isAdminToastOpen(toast) && prev.isConnected) prev.focus();
+      }, 0);
+    }
+  });
+}
+
+function mostrarAvisoAdmin(mensaje, tipo = 'info') {
+  const toast = document.getElementById('adminGlobalToast');
+  if (!toast || !mensaje) return;
+
+  initAdminToastListeners(toast);
+
+  if (document.activeElement instanceof HTMLElement && !toast.contains(document.activeElement)) {
+    adminToastPreviousFocus = document.activeElement;
+  }
+
+  const cleanMsg = String(mensaje);
+  const isError = tipo === 'error';
+  const textEl = document.getElementById('adminGlobalToastText');
+  if (textEl) textEl.textContent = cleanMsg;
+  else toast.textContent = cleanMsg;
+
+  toast.setAttribute('role', isError ? 'alert' : 'status');
+  toast.setAttribute('aria-live', isError ? 'assertive' : 'polite');
+  toast.classList.remove('is-error', 'is-success');
+  if (isError) toast.classList.add('is-error');
+  else if (tipo === 'success') toast.classList.add('is-success');
+
+  adminToastPaused = false;
+  if (adminSupportsPopover) {
+    try {
+      if (!isAdminToastOpen(toast)) toast.showPopover();
+    } catch (e) {
+      toast.classList.add('show');
+    }
+  } else {
+    toast.classList.add('show');
+  }
+
+  if (typeof document.ariaNotify === 'function') {
+    try {
+      document.ariaNotify(cleanMsg);
+    } catch (e) {}
+  }
+
+  scheduleAdminToastDismiss(toast, isError ? 5200 : 3400);
+}
+window.mostrarAvisoAdmin = mostrarAvisoAdmin;
+
+function setupAdminDialogClosedByFallback(dialogEl) {
+  if (!dialogEl || dialogEl.dataset.closedByFallback === '1') return;
+  if (dialogEl.getAttribute('closedby') !== 'any') return;
+  dialogEl.dataset.closedByFallback = '1';
+
+  if (typeof HTMLDialogElement !== 'undefined' && !('closedBy' in HTMLDialogElement.prototype)) {
+    const outside = (e) => {
+      const r = dialogEl.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    let pressedOutside = false;
+    dialogEl.addEventListener('pointerdown', (e) => {
+      pressedOutside = outside(e);
+    });
+    dialogEl.addEventListener('pointerup', (e) => {
+      if (pressedOutside && outside(e) && dialogEl.open) {
+        dialogEl.close();
+      }
+      pressedOutside = false;
+    });
+  }
+}
+
+function openAdminDialog(dialogEl) {
+  if (!dialogEl) return;
+  setupAdminDialogClosedByFallback(dialogEl);
+  if (typeof dialogEl.showModal === 'function') {
+    if (!dialogEl.open) dialogEl.showModal();
+  } else {
+    dialogEl.setAttribute('open', '');
+  }
+}
+
+function closeAdminDialog(dialogEl, returnValue) {
+  if (!dialogEl) return;
+  if (typeof dialogEl.close === 'function') {
+    if (dialogEl.open) {
+      if (returnValue !== undefined) dialogEl.close(returnValue);
+      else dialogEl.close();
+    }
+  } else {
+    dialogEl.removeAttribute('open');
+  }
+}
+
+function confirmarAccionAdmin(opciones) {
+  const opts = typeof opciones === 'string' ? { mensaje: opciones } : (opciones || {});
+  const dialog = document.getElementById('adminConfirmDialog');
+  if (!dialog || typeof dialog.showModal !== 'function') {
+    return Promise.resolve(false);
+  }
+
+  const titleEl = document.getElementById('adminConfirmTitle');
+  const msgEl = document.getElementById('adminConfirmMessage');
+  const cancelBtn = document.getElementById('adminConfirmCancelBtn');
+  const okBtn = document.getElementById('adminConfirmOkBtn');
+  const closeBtn = document.getElementById('adminConfirmClose');
+
+  if (titleEl) titleEl.textContent = opts.titulo || 'Confirmar acción';
+  if (msgEl) msgEl.textContent = opts.mensaje || '¿Confirmás esta operación?';
+  if (cancelBtn) cancelBtn.textContent = opts.textoCancelar || 'Cancelar';
+  if (okBtn) {
+    okBtn.textContent = opts.textoConfirmar || 'Confirmar';
+    okBtn.classList.toggle('danger', opts.peligro !== false);
+    okBtn.classList.toggle('primary', opts.peligro === false);
+  }
+
+  return new Promise((resolve) => {
+    const onCloseBtnClick = () => {
+      if (dialog.open) dialog.close('cancel');
+    };
+    const onDialogClose = () => {
+      closeBtn?.removeEventListener('click', onCloseBtnClick);
+      const confirmed = dialog.returnValue === 'confirm';
+      dialog.returnValue = '';
+      resolve(confirmed);
+    };
+
+    closeBtn?.addEventListener('click', onCloseBtnClick);
+    dialog.addEventListener('close', onDialogClose, { once: true });
+    dialog.returnValue = '';
+    if (!dialog.open) dialog.showModal();
+    cancelBtn?.focus();
+  });
+}
+
+const activeAdminDrawers = [];
+
+function syncAdminDrawerInert() {
+  const appShell = document.querySelector('.app');
+  const hasDrawers = activeAdminDrawers.length > 0;
+  if (appShell) appShell.inert = hasDrawers;
+  activeAdminDrawers.forEach((entry, idx) => {
+    if (entry.drawer) {
+      entry.drawer.inert = idx < activeAdminDrawers.length - 1;
+    }
+  });
+}
+
+function openAdminDrawer(drawerEl, overlayEl, onCloseCallback) {
+  if (!drawerEl) return;
+  const existingIdx = activeAdminDrawers.findIndex((entry) => entry.drawer === drawerEl);
+  const alreadyOpen = existingIdx >= 0;
+
+  if (alreadyOpen) {
+    const [existing] = activeAdminDrawers.splice(existingIdx, 1);
+    existing.overlay = overlayEl || existing.overlay;
+    existing.onClose = typeof onCloseCallback === 'function' ? onCloseCallback : existing.onClose;
+    activeAdminDrawers.push(existing);
+  } else {
+    activeAdminDrawers.push({
+      drawer: drawerEl,
+      overlay: overlayEl,
+      invoker: document.activeElement instanceof HTMLElement ? document.activeElement : null,
+      onClose: typeof onCloseCallback === 'function' ? onCloseCallback : null
+    });
+  }
+
+  drawerEl.classList.add('open');
+  overlayEl?.classList.add('open');
+  syncAdminDrawerInert();
+
+  if (!alreadyOpen) {
+    const focusTarget = drawerEl.querySelector('.drawer-close, button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+    focusTarget?.focus();
+  }
+}
+
+function closeAdminDrawer(drawerEl, overlayEl) {
+  if (!drawerEl) return;
+  const idx = activeAdminDrawers.findIndex((entry) => entry.drawer === drawerEl);
+  let removed = null;
+  if (idx >= 0) {
+    removed = activeAdminDrawers.splice(idx, 1)[0];
+  }
+
+  if (removed && typeof removed.onClose === 'function') {
+    removed.onClose();
+  }
+
+  drawerEl.inert = false;
+  drawerEl.classList.remove('open');
+  (overlayEl || removed?.overlay)?.classList.remove('open');
+  syncAdminDrawerInert();
+
+  if (removed && removed.invoker && removed.invoker.isConnected && activeAdminDrawers.length === 0) {
+    removed.invoker.focus();
+  } else if (activeAdminDrawers.length > 0) {
+    const top = activeAdminDrawers[activeAdminDrawers.length - 1];
+    top.drawer?.querySelector('.drawer-close')?.focus();
+  }
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (document.querySelector('dialog[open]')) return;
+  if (activeAdminDrawers.length === 0) return;
+  e.preventDefault();
+  const top = activeAdminDrawers[activeAdminDrawers.length - 1];
+  closeAdminDrawer(top.drawer, top.overlay);
+});
+
+window.setupAdminDialogClosedByFallback = setupAdminDialogClosedByFallback;
+window.openAdminDialog = openAdminDialog;
+window.closeAdminDialog = closeAdminDialog;
+window.confirmarAccionAdmin = confirmarAccionAdmin;
+window.openAdminDrawer = openAdminDrawer;
+window.closeAdminDrawer = closeAdminDrawer;
+
 function mostrarError403(mensaje) {
   const banner = document.getElementById('accessDeniedBanner');
   const text = document.getElementById('accessDeniedText');
   if (banner && text) {
     text.textContent = mensaje || '403 Acceso Denegado: No tenés permisos para realizar esta operación.';
-    banner.style.display = 'flex';
+    banner.hidden = false;
   } else {
-    alert(mensaje || '403 Acceso Denegado: No tenés permisos para realizar esta operación.');
+    mostrarAvisoAdmin(mensaje || '403 Acceso Denegado: No tenés permisos para realizar esta operación.', 'error');
   }
 }
 window.mostrarError403 = mostrarError403;
@@ -213,8 +537,7 @@ const titles = {
   tarifas: ['Tarifas de estampa', 'Editá los precios por dimensión para Sublimación y DTF.'],
   calculadora: ['Calculadora de costos', 'Armá presupuestos rápidos solo-diseño para DTF y Sublimación con costo, ganancia y resumen para WhatsApp.'],
   clientes: ['Clientes', 'Base de clientes registrados y su historial de compras.'],
-  pagos: ['Registro de pagos', 'Registrá los pagos que realizan los clientes en el mostrador.'],
-  reportes: ['Reportes y estadísticas', 'Ingresos, cobros por período y balance de saldos pendientes.'],
+  pagos: ['Registro de pagos', 'Registrá los pagos que realizan los clientes en el mostrador.']
 };
 
 function puedeAccederA(viewName) {
@@ -376,8 +699,8 @@ function actualizarAlertasStock() {
   const alertText = document.getElementById('stockAlertText');
 
   if (!insumosData || insumosData.length === 0) {
-    if (stockBadge) stockBadge.style.display = 'none';
-    if (alertBanner) alertBanner.style.display = 'none';
+    if (stockBadge) stockBadge.hidden = true;
+    if (alertBanner) alertBanner.hidden = true;
     return;
   }
 
@@ -387,9 +710,9 @@ function actualizarAlertasStock() {
   if (stockBadge) {
     if (count > 0) {
       stockBadge.textContent = count;
-      stockBadge.style.display = 'inline-block';
+      stockBadge.hidden = false;
     } else {
-      stockBadge.style.display = 'none';
+      stockBadge.hidden = true;
     }
   }
 
@@ -401,9 +724,9 @@ function actualizarAlertasStock() {
       if (alertText) {
         alertText.textContent = `Atención: Hay ${count} producto${count > 1 ? 's' : ''} con stock igual o menor al mínimo configurado.`;
       }
-      alertBanner.style.display = 'flex';
+      alertBanner.hidden = false;
     } else {
-      alertBanner.style.display = 'none';
+      alertBanner.hidden = true;
     }
   }
 }
@@ -422,6 +745,15 @@ function escapeHtml(value) {
     "'": '&#39;'
   })[character]);
 }
+function obtenerFechaLocalIso(fecha) {
+  const d = fecha instanceof Date ? fecha : new Date();
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+window.obtenerFechaLocalIso = obtenerFechaLocalIso;
+
 function fmtFecha(iso) {
   if (!iso) return '—';
   const [y, m, d] = iso.split('-');
@@ -485,16 +817,20 @@ function openLightbox(src) {
   const img = document.getElementById('lightboxImg');
   if (!overlay || !img) return;
   img.src = src;
-  overlay.classList.add('open');
+  openAdminDialog(overlay);
 }
 
 function closeLightbox() {
-  document.getElementById('lightboxOverlay')?.classList.remove('open');
+  const overlay = document.getElementById('lightboxOverlay');
+  if (!overlay) return;
+  closeAdminDialog(overlay);
 }
 
+const lightboxOverlayEl = document.getElementById('lightboxOverlay');
 document.getElementById('lightboxClose')?.addEventListener('click', closeLightbox);
-document.getElementById('lightboxOverlay')?.addEventListener('click', e => {
-  if (e.target.id === 'lightboxOverlay') closeLightbox();
+lightboxOverlayEl?.addEventListener('close', () => {
+  lightboxOverlayEl.returnValue = '';
+  document.getElementById('lightboxImg')?.removeAttribute('src');
 });
 
 window.fileToBase64 = fileToBase64;
@@ -535,12 +871,11 @@ async function init() {
   aplicarPermisosUI();
 
   const pagoFechaEl = document.getElementById('pagoFecha');
-  if (pagoFechaEl) pagoFechaEl.value = new Date().toISOString().slice(0, 10);
+  if (pagoFechaEl) pagoFechaEl.value = obtenerFechaLocalIso();
 
   wireFotoPreview('insFoto', 'insFotoPreviewWrap', 'insFotoPreview', 'insFotoRemove');
   wireFotoPreview('packFoto', 'packFotoPreviewWrap', 'packFotoPreview', 'packFotoRemove');
   wireFotoPreview('pagoComprobante', 'pagoComprobantePreviewWrap', 'pagoComprobantePreview', 'pagoComprobanteRemove');
-  wireFotoPreview('pedFotoDiseno', 'pedFotoDisenoPreviewWrap', 'pedFotoDisenoPreview', 'pedFotoDisenoRemove');
 
   document.getElementById('stockAlertBtn')?.addEventListener('click', () => {
     switchView('stock');
@@ -548,7 +883,7 @@ async function init() {
 
   document.getElementById('accessDeniedClose')?.addEventListener('click', () => {
     const banner = document.getElementById('accessDeniedBanner');
-    if (banner) banner.style.display = 'none';
+    if (banner) banner.hidden = true;
   });
 
   const usuario = getSesionActual();
@@ -574,7 +909,7 @@ async function init() {
     await Promise.all(tareas);
   } catch (err) {
     console.error(err);
-    alert('No se pudo conectar con el servidor. Verificá que el backend esté corriendo.');
+    mostrarAvisoAdmin('No se pudo conectar con el servidor. Verificá que el backend esté corriendo.', 'error');
   }
 
   if (typeof window.renderPedidos === 'function') window.renderPedidos();
@@ -584,9 +919,6 @@ async function init() {
   if ((rol === 'ADMIN' || rol === 'EMPLEADO') && typeof window.renderClientes === 'function') window.renderClientes();
   if ((rol === 'ADMIN' || rol === 'EMPLEADO') && typeof window.renderRecentPayments === 'function') window.renderRecentPayments();
   if ((rol === 'ADMIN' || rol === 'EMPLEADO') && typeof window.fillPagoClientes === 'function') window.fillPagoClientes();
-  if (rol === 'ADMIN' && typeof window.renderReportChart === 'function') window.renderReportChart();
-  if (rol === 'ADMIN' && typeof window.renderFinanzas === 'function') window.renderFinanzas();
-  if (rol === 'ADMIN' && typeof window.renderRanking === 'function') window.renderRanking();
 
   actualizarAlertasStock();
 }

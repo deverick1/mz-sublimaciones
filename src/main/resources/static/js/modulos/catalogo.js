@@ -194,12 +194,12 @@
       const filtros = construirFiltrosDinamicos(catalogProducts);
       if (filtros.length <= 2) {
         filterBar.hidden = true;
-        filterBar.innerHTML = '';
+        filterBar.replaceChildren();
         return;
       }
 
       filterBar.hidden = false;
-      filterBar.innerHTML = '';
+      filterBar.replaceChildren();
       filtros.forEach((f) => {
         const btn = document.createElement('button');
         btn.type = 'button';

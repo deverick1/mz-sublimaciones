@@ -8,7 +8,7 @@
         <h2 id="orderTitle">Finalizar pago</h2>
         <p class="checkout-dialog__sub">Completá tus datos y elegí cómo querés abonar.</p>
       </div>
-      <button type="button" class="checkout-dialog__close" id="orderClose" aria-label="Cerrar ventana de pago">✕</button>
+      <button type="button" class="checkout-dialog__close" id="orderClose" aria-label="Cerrar ventana de pago"><i data-lucide="x" aria-hidden="true"></i></button>
     </div>
 
     <div class="checkout-dialog__body">
@@ -75,8 +75,7 @@
             </fieldset>
             <div id="mpLoginNotice" class="checkout-login-notice" hidden>
               Para pagar online con Mercado Pago necesitás
-              <a href="/" class="checkout-login-link">iniciar sesión</a>.
-              También podés elegir <strong>Transferencia</strong> sin registrarte.
+              <button type="button" class="checkout-login-link" id="checkoutLoginBtn">iniciar sesión</button>.
             </div>
           </div>
 

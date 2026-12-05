@@ -157,7 +157,7 @@
 
       const datalist = document.getElementById('insEtiquetasSugeridas');
       if (datalist) {
-        datalist.innerHTML = '';
+        datalist.replaceChildren();
         etiquetas.forEach((et) => {
           const opt = document.createElement('option');
           opt.value = et;
@@ -168,7 +168,7 @@
       const selectFiltro = document.getElementById('stockEtiquetaFilter');
       if (selectFiltro) {
         const valorPrevio = filtroEtiquetaAdmin;
-        selectFiltro.innerHTML = '';
+        selectFiltro.replaceChildren();
 
         const optAll = document.createElement('option');
         optAll.value = 'TODAS';
@@ -213,7 +213,7 @@
         etiqueta: filtroEtiquetaAdmin
       });
 
-      grid.innerHTML = '';
+      grid.replaceChildren();
 
       if (filtrados.length === 0) {
         const emptyEl = document.createElement('div');
@@ -233,26 +233,27 @@
           const etiquetaProd = normalizarEtiqueta(i.etiqueta) || (i.taza ? 'Taza' : 'Prenda');
           const catalogosProd = obtenerCatalogosProducto(i);
 
-          const card = document.createElement('div');
+          const card = document.createElement('button');
+          card.type = 'button';
           card.className = 'stock-card clickable' + (low ? ' low' : '');
           card.innerHTML = `
-            <div class="top-row">
-              <div>
-                <div class="name">${escapeHtml(i.nombre)}</div>
-                <div class="unit">${escapeHtml(i.unidad)}</div>
-              </div>
+            <span class="top-row">
+              <span>
+                <span class="name">${escapeHtml(i.nombre)}</span>
+                <span class="unit">${escapeHtml(i.unidad)}</span>
+              </span>
               ${low ? '<span class="tag-low">Bajo</span>' : ''}
-            </div>
-            <div class="stock-card-tags">
+            </span>
+            <span class="stock-card-tags">
               <span class="stock-tag-badge stock-tag-badge--etiqueta">${escapeHtml(etiquetaProd)}</span>
               ${catalogosProd.map((cat) => `<span class="stock-tag-badge">${escapeHtml(cat)}</span>`).join('')}
-            </div>
-            <div class="qty-row">
+            </span>
+            <span class="qty-row">
               <span class="qty">${i.cantidad}</span>
               <span class="min">mínimo ${i.minimo}</span>
-            </div>
-            <div class="meter"><div class="meter-fill" style="width:${pct}%"></div></div>
-            <div class="price-row"><span>Precio</span><b>${fmtMoney(i.precio || 0)}</b></div>
+            </span>
+            <span class="meter"><span class="meter-fill" style="width:${pct}%"></span></span>
+            <span class="price-row"><span>Precio</span><b>${fmtMoney(i.precio || 0)}</b></span>
           `;
           card.addEventListener('click', () => openInsumoDrawer(i.id));
           itemsWrap.appendChild(card);
@@ -382,18 +383,26 @@
             await openInsumoDrawer(i.id);
           } catch (error) {
             toggle.checked = !toggle.checked;
-            alert('No se pudo actualizar el estado de venta del producto.');
+            window.mostrarAvisoAdmin?.('No se pudo actualizar el estado de venta del producto.', 'error');
           }
         };
       }
 
-      insumoDrawer?.classList.add('open');
-      insumoDrawerOverlay?.classList.add('open');
+      if (typeof window.openAdminDrawer === 'function') {
+        window.openAdminDrawer(insumoDrawer, insumoDrawerOverlay);
+      } else {
+        insumoDrawer?.classList.add('open');
+        insumoDrawerOverlay?.classList.add('open');
+      }
     }
 
     function closeInsumoDrawer() {
-      insumoDrawer?.classList.remove('open');
-      insumoDrawerOverlay?.classList.remove('open');
+      if (typeof window.closeAdminDrawer === 'function') {
+        window.closeAdminDrawer(insumoDrawer, insumoDrawerOverlay);
+      } else {
+        insumoDrawer?.classList.remove('open');
+        insumoDrawerOverlay?.classList.remove('open');
+      }
     }
 
     const addInsumoOverlay = document.getElementById('addInsumoOverlay');
@@ -430,13 +439,13 @@
         return;
       }
 
-      container.innerHTML = '';
+      container.replaceChildren();
       tallesDinamicos.forEach((talle, index) => {
         const pill = document.createElement('span');
         pill.className = 'talle-pill';
         pill.innerHTML = `
           <span>${escapeHtml(talle)}</span>
-          <button type="button" class="talle-pill__remove" data-index="${index}" aria-label="Quitar talle ${escapeAttr(talle)}" title="Quitar talle">✕</button>
+          <button type="button" class="talle-pill__remove" data-index="${index}" aria-label="Quitar talle ${escapeAttr(talle)}" title="Quitar talle"><i data-lucide="x" aria-hidden="true"></i></button>
         `;
         pill.querySelector('.talle-pill__remove')?.addEventListener('click', () => {
           tallesDinamicos.splice(index, 1);
@@ -444,6 +453,7 @@
         });
         container.appendChild(pill);
       });
+      if (typeof window.mzRenderIcons === 'function') window.mzRenderIcons();
     }
 
     function agregarNuevoTalle(nombre) {
@@ -482,7 +492,7 @@
         return;
       }
 
-      container.innerHTML = '';
+      container.replaceChildren();
       variantesDinamicas.forEach((v, index) => {
         const card = document.createElement('div');
         card.className = 'variante-card';
@@ -546,7 +556,7 @@
 
       const existe = variantesDinamicas.some((v) => v.nombre.toLowerCase() === normalizado.toLowerCase());
       if (existe) {
-        alert(`La variante "${normalizado}" ya está en la lista.`);
+        mostrarErrorModalInsumo(`La variante "${normalizado}" ya está en la lista.`, document.getElementById('nuevoVarianteInput'));
         return;
       }
 
@@ -670,11 +680,19 @@
         if (submitBtn) submitBtn.textContent = 'Agregar al stock';
       }
 
-      addInsumoOverlay?.classList.add('open');
+      if (typeof window.openAdminDialog === 'function') {
+        window.openAdminDialog(addInsumoOverlay);
+      } else {
+        addInsumoOverlay?.showModal?.();
+      }
     }
 
     function closeAddInsumoModal() {
-      addInsumoOverlay?.classList.remove('open');
+      if (typeof window.closeAdminDialog === 'function') {
+        window.closeAdminDialog(addInsumoOverlay);
+      } else {
+        addInsumoOverlay?.close?.();
+      }
       insumoEditId = null;
     }
 
@@ -722,7 +740,10 @@
 
     document.getElementById('openAddInsumoBtn')?.addEventListener('click', () => openAddInsumoModal());
     document.getElementById('addInsumoClose')?.addEventListener('click', closeAddInsumoModal);
-    addInsumoOverlay?.addEventListener('click', (e) => { if (e.target === addInsumoOverlay) closeAddInsumoModal(); });
+    addInsumoOverlay?.addEventListener('close', () => {
+      addInsumoOverlay.returnValue = '';
+      insumoEditId = null;
+    });
     document.getElementById('insumoDrawerClose')?.addEventListener('click', closeInsumoDrawer);
     insumoDrawerOverlay?.addEventListener('click', closeInsumoDrawer);
 
@@ -743,6 +764,7 @@
     document.getElementById('nuevoVarianteInput')?.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();
+        if (e.isComposing || e.keyCode === 229) return;
         agregarNuevaVariante(e.target.value);
       }
     });
@@ -755,6 +777,7 @@
     document.getElementById('nuevoTalleInput')?.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();
+        if (e.isComposing || e.keyCode === 229) return;
         agregarNuevoTalle(e.target.value);
       }
     });
@@ -791,7 +814,12 @@
       const i = listaActual.find((x) => x.id === insumoDrawerActualId);
       if (!i) return;
 
-      const ok = window.confirm('¿Eliminar la foto de este producto?');
+      const ok = await window.confirmarAccionAdmin({
+        titulo: 'Eliminar foto del producto',
+        mensaje: '¿Eliminar la foto de este producto?',
+        textoConfirmar: 'Eliminar foto',
+        peligro: true
+      });
       if (!ok) return;
 
       try {
@@ -815,7 +843,7 @@
         renderStock();
         openInsumoDrawer(insumoDrawerActualId);
       } catch (err) {
-        alert('No se pudo eliminar la foto. Revisá que exista el endpoint PUT /api/insumos/{id}.');
+        window.mostrarAvisoAdmin?.('No se pudo eliminar la foto. Revisá la conexión con el servidor.', 'error');
       }
     });
 
@@ -823,7 +851,12 @@
       if (!insumoDrawerActualId) return;
       const listaActual = Array.isArray(window.insumosData) ? window.insumosData : (typeof insumosData !== 'undefined' ? insumosData : []);
       const i = listaActual.find((x) => x.id === insumoDrawerActualId);
-      const ok = window.confirm(`¿Eliminar "${i ? i.nombre : ''}" del stock? Esta acción no se puede deshacer.`);
+      const ok = await window.confirmarAccionAdmin({
+        titulo: 'Eliminar producto',
+        mensaje: `¿Eliminar "${i ? i.nombre : ''}" del stock? Esta acción no se puede deshacer.`,
+        textoConfirmar: 'Eliminar producto',
+        peligro: true
+      });
       if (!ok) return;
 
       try {
@@ -832,7 +865,7 @@
         await cargarInsumos();
         renderStock();
       } catch (err) {
-        alert('No se pudo eliminar el insumo.');
+        window.mostrarAvisoAdmin?.('No se pudo eliminar el insumo.', 'error');
       }
     });
 

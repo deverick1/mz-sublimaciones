@@ -2,23 +2,9 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="color-scheme" content="light dark">
-  <script>
-    try {
-      var s = localStorage.getItem('mz_color_scheme');
-      if (s === 'light' || s === 'dark') document.querySelector('meta[name="color-scheme"]').content = s;
-    } catch (e) {}
-  </script>
-  <title>Mi perfil — MZ Sublimaciones</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" th:href="@{/css/tokens.css}">
+  <th:block th:replace="~{componentes/head-comun :: headComun('Mi perfil — MZ Sublimaciones', 'Consultá el estado de tus pedidos, descargá tus packs digitales y administrá tus datos en MZ Sublimaciones.')}"></th:block>
   <link rel="stylesheet" th:href="@{/css/tienda.css}">
   <link rel="stylesheet" th:href="@{/css/perfil.css}">
-  <link rel="icon" th:href="@{/img/logo-mz.jpg}" type="image/jpeg">
 </head>
 
 <body class="perfil-page">
@@ -26,7 +12,32 @@
 <!-- ===== CABECERA PÚBLICA ===== -->
 <header th:replace="~{componentes/cabecera :: cabecera}"></header>
 
-<main class="perfil-main wrap" id="perfilRoot"></main>
+<main class="perfil-main wrap" id="top" tabindex="-1">
+  <div id="perfilRoot">
+    <div class="perfil-skeleton" aria-busy="true" aria-label="Cargando tu perfil">
+      <div class="perfil-skeleton__hero">
+        <div class="perfil-skeleton__identity">
+          <span class="perfil-skeleton__avatar" aria-hidden="true"></span>
+          <div class="perfil-skeleton__lines" aria-hidden="true">
+            <span class="perfil-skeleton__line perfil-skeleton__line--sm"></span>
+            <span class="perfil-skeleton__line perfil-skeleton__line--lg"></span>
+            <span class="perfil-skeleton__line perfil-skeleton__line--md"></span>
+          </div>
+        </div>
+        <div class="perfil-skeleton__kpis" aria-hidden="true">
+          <span class="perfil-skeleton__kpi"></span>
+          <span class="perfil-skeleton__kpi"></span>
+          <span class="perfil-skeleton__kpi"></span>
+        </div>
+      </div>
+      <div class="perfil-skeleton__cards" aria-hidden="true">
+        <span class="perfil-skeleton__card"></span>
+        <span class="perfil-skeleton__card"></span>
+        <span class="perfil-skeleton__card"></span>
+      </div>
+    </div>
+  </div>
+</main>
 
 <!-- ===== COMPONENTES COMPARTIDOS ===== -->
 <footer th:replace="~{componentes/pie-pagina :: piePagina}"></footer>
@@ -60,16 +71,16 @@
   </div>
 </dialog>
 
-<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" integrity="sha384-hJnF5AwidE18GSWTAGHv3ByzzvfNZ1Tcx5y1UUV3WkauuMCEzBJBMSwSt/PUPXnM" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
 <script th:src="@{/js/core/iconos.js}" defer></script>
-<script th:src="@{/js/core/tema.js}"></script>
-<script th:src="@{/js/core/utilidades.js}"></script>
-<script th:src="@{/js/core/sesion.js}"></script>
-<script th:src="@{/js/core/navegacion.js}"></script>
-<script th:src="@{/js/modulos/autenticacion.js}"></script>
-<script th:src="@{/js/modulos/editor-flujo.js}"></script>
-<script th:src="@{/js/modulos/carrito-estado.js}"></script>
-<script th:src="@{/js/perfil.js}"></script>
+<script th:src="@{/js/core/tema.js}" defer></script>
+<script th:src="@{/js/core/utilidades.js}" defer></script>
+<script th:src="@{/js/core/sesion.js}" defer></script>
+<script th:src="@{/js/core/navegacion.js}" defer></script>
+<script th:src="@{/js/modulos/autenticacion.js}" defer></script>
+<script th:src="@{/js/modulos/editor-flujo.js}" defer></script>
+<script th:src="@{/js/modulos/carrito-estado.js}" defer></script>
+<script th:src="@{/js/perfil.js}" defer></script>
 
 </body>
 </html>

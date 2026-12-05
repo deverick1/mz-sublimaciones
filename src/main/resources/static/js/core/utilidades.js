@@ -66,18 +66,176 @@
   }
 
   let toastTimer = null;
+  let toastPaused = false;
+  let toastPreviousFocus = null;
+  let pendingToastMessage = null;
+  let toastDeferredBound = false;
+
+  const supportsPopoverApi =
+    typeof HTMLElement !== 'undefined' && Object.hasOwn(HTMLElement.prototype, 'popover');
+
+  function isToastVisible(toast) {
+    if (!toast) return false;
+    if (supportsPopoverApi) {
+      try {
+        return toast.matches(':popover-open');
+      } catch (e) {
+        return toast.classList.contains('is-visible');
+      }
+    }
+    return toast.classList.contains('is-visible');
+  }
+
+  function hideToast(restoreFocus) {
+    const toast = document.getElementById('toast');
+    if (!toast) return;
+    clearTimeout(toastTimer);
+    toastTimer = null;
+    const hadFocus = toast.contains(document.activeElement);
+
+    if (supportsPopoverApi) {
+      if (isToastVisible(toast)) {
+        try {
+          toast.hidePopover();
+        } catch (e) {
+          toast.classList.remove('is-visible');
+        }
+      }
+    } else {
+      toast.classList.remove('is-visible');
+    }
+
+    if ((restoreFocus || hadFocus) && toastPreviousFocus && toastPreviousFocus.isConnected) {
+      toastPreviousFocus.focus();
+    }
+  }
+
+  function scheduleToastDismiss(toast, ms) {
+    clearTimeout(toastTimer);
+    if (!toast || toastPaused) return;
+    if (toast.contains(document.activeElement) || (typeof toast.matches === 'function' && toast.matches(':hover'))) {
+      return;
+    }
+    toastTimer = setTimeout(() => {
+      hideToast(false);
+    }, ms);
+  }
+
+  function initToastListeners(toast) {
+    if (!toast || toast.dataset.toastInit === '1') return;
+    toast.dataset.toastInit = '1';
+
+    toast.addEventListener('mouseenter', () => {
+      toastPaused = true;
+      clearTimeout(toastTimer);
+    });
+
+    toast.addEventListener('mouseleave', () => {
+      toastPaused = false;
+      if (isToastVisible(toast)) {
+        scheduleToastDismiss(toast, 1800);
+      }
+    });
+
+    toast.addEventListener('focusin', (e) => {
+      toastPaused = true;
+      clearTimeout(toastTimer);
+      if (e.relatedTarget instanceof HTMLElement && !toast.contains(e.relatedTarget)) {
+        toastPreviousFocus = e.relatedTarget;
+      }
+    });
+
+    toast.addEventListener('focusout', () => {
+      setTimeout(() => {
+        if (!toast.contains(document.activeElement)) {
+          toastPaused = false;
+          if (isToastVisible(toast)) {
+            scheduleToastDismiss(toast, 1800);
+          }
+        }
+      }, 0);
+    });
+
+    if (supportsPopoverApi) {
+      toast.addEventListener('toggle', (e) => {
+        if (e.newState === 'closed') {
+          clearTimeout(toastTimer);
+          toastTimer = null;
+          toastPaused = false;
+        }
+      });
+    }
+
+    const closeBtn = document.getElementById('toastCloseBtn');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', () => {
+        const prev = toastPreviousFocus;
+        if (!supportsPopoverApi) {
+          hideToast(true);
+        } else if (prev && prev.isConnected) {
+          setTimeout(() => {
+            if (!isToastVisible(toast) && prev.isConnected) prev.focus();
+          }, 0);
+        }
+      });
+    }
+  }
 
   function showToast(message) {
     const toast = document.getElementById('toast');
-    if (!toast) return;
+    if (!toast || !message) return;
 
-    toast.textContent = message;
-    toast.classList.add('is-visible');
+    const cleanMessage = String(message);
+    const openModal = document.querySelector('dialog[open]');
+    if (openModal) {
+      pendingToastMessage = cleanMessage;
+      if (!toastDeferredBound) {
+        toastDeferredBound = true;
+        openModal.addEventListener(
+          'close',
+          () => {
+            toastDeferredBound = false;
+            const queued = pendingToastMessage;
+            pendingToastMessage = null;
+            if (queued) showToast(queued);
+          },
+          { once: true }
+        );
+      }
+      return;
+    }
 
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      toast.classList.remove('is-visible');
-    }, 2200);
+    initToastListeners(toast);
+
+    if (document.activeElement instanceof HTMLElement && !toast.contains(document.activeElement)) {
+      toastPreviousFocus = document.activeElement;
+    }
+
+    const textEl = document.getElementById('toastText');
+    if (textEl) {
+      textEl.textContent = cleanMessage;
+    } else {
+      toast.textContent = cleanMessage;
+    }
+
+    toastPaused = false;
+    if (supportsPopoverApi) {
+      try {
+        if (!isToastVisible(toast)) toast.showPopover();
+      } catch (e) {
+        toast.classList.add('is-visible');
+      }
+    } else {
+      toast.classList.add('is-visible');
+    }
+
+    if (typeof document.ariaNotify === 'function') {
+      try {
+        document.ariaNotify(cleanMessage);
+      } catch (e) {}
+    }
+
+    scheduleToastDismiss(toast, 3400);
   }
 
   const MAX_CART_IMAGE_DATA_URL_LENGTH = 32768;
@@ -142,6 +300,51 @@
     }
   }
 
+  function setupDialogClosedByFallback(dialogEl) {
+    if (!dialogEl || dialogEl.dataset.closedByFallback === '1') return;
+    if (dialogEl.getAttribute('closedby') !== 'any') return;
+    dialogEl.dataset.closedByFallback = '1';
+
+    if (typeof HTMLDialogElement !== 'undefined' && !('closedBy' in HTMLDialogElement.prototype)) {
+      const outside = (e) => {
+        const r = dialogEl.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      let pressedOutside = false;
+      dialogEl.addEventListener('pointerdown', (e) => {
+        pressedOutside = outside(e);
+      });
+      dialogEl.addEventListener('pointerup', (e) => {
+        if (pressedOutside && outside(e) && dialogEl.open) {
+          dialogEl.close();
+        }
+        pressedOutside = false;
+      });
+    }
+  }
+
+  function openNativeDialog(dialogEl) {
+    if (!dialogEl) return;
+    setupDialogClosedByFallback(dialogEl);
+    if (typeof dialogEl.showModal === 'function') {
+      if (!dialogEl.open) dialogEl.showModal();
+    } else {
+      dialogEl.setAttribute('open', '');
+    }
+  }
+
+  function closeNativeDialog(dialogEl, returnValue) {
+    if (!dialogEl) return;
+    if (typeof dialogEl.close === 'function') {
+      if (dialogEl.open) {
+        if (returnValue !== undefined) dialogEl.close(returnValue);
+        else dialogEl.close();
+      }
+    } else {
+      dialogEl.removeAttribute('open');
+    }
+  }
+
   window.CATEGORY_LABELS = CATEGORY_LABELS;
   window.CATEGORY_COLORS = CATEGORY_COLORS;
   window.ICONS = ICONS;
@@ -155,5 +358,8 @@
   window.sanitizeCartImageRef = sanitizeCartImageRef;
   window.sanitizeCartItemsForStorage = sanitizeCartItemsForStorage;
   window.saveCartToStorage = saveCartToStorage;
+  window.setupDialogClosedByFallback = setupDialogClosedByFallback;
+  window.openNativeDialog = openNativeDialog;
+  window.closeNativeDialog = closeNativeDialog;
 })();
 

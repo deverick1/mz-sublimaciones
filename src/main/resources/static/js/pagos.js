@@ -15,7 +15,7 @@
     if (!resumenBox) return;
 
     if (!pedido) {
-      resumenBox.style.display = 'none';
+      resumenBox.hidden = true;
       return;
     }
 
@@ -70,7 +70,7 @@
       montoInput.value = saldo;
     }
 
-    resumenBox.style.display = 'block';
+    resumenBox.hidden = false;
   }
 
   function fillPagoPedidos(clienteId, pedidoSeleccionadoId) {
@@ -120,10 +120,10 @@
     const hint = document.getElementById('pagoReferenciaHint');
 
     const esTransferencia = (metodo || '').toLowerCase() === 'transferencia';
-    if (req) req.style.display = esTransferencia ? 'inline' : 'none';
+    if (req) req.hidden = !esTransferencia;
     if (input) input.required = esTransferencia;
     if (hint) {
-      hint.style.color = esTransferencia ? 'var(--clay)' : 'var(--text-dim)';
+      hint.classList.toggle('is-required', esTransferencia);
       hint.textContent = esTransferencia
         ? 'Obligatorio: ingresá el N° de comprobante o referencia bancaria.'
         : 'Opcional si el pago es en efectivo o tarjeta.';
@@ -134,7 +134,7 @@
     const wrap = document.getElementById('recentPayList');
     if (!wrap) return;
 
-    wrap.innerHTML = '';
+    wrap.replaceChildren();
     if (pagosData.length === 0) {
       wrap.innerHTML = '<div style="color:var(--text-dim);font-size:13px;">Todavía no hay pagos registrados.</div>';
       return;
@@ -163,8 +163,8 @@
         </div>
         <div style="display:flex;align-items:center;gap:10px;">
           <div class="rp-monto">${fmtMoney(p.monto)}</div>
-          <button class="icon-btn" title="Eliminar pago" data-pago-id="${p.id}">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+          <button type="button" class="icon-btn" title="Eliminar pago" aria-label="Eliminar pago de ${escapeHtml(nombreCompleto(p.cliente))}" data-pago-id="${p.id}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
           </button>
         </div>
       `;
@@ -219,20 +219,30 @@
     const p = pagosData.find(x => x.id === id);
     if (!p) return;
 
-    const ok = window.confirm(`¿Eliminar el pago de ${nombreCompleto(p.cliente)} por ${fmtMoney(p.monto)}? Se recalculará el saldo del pedido.`);
+    const ok = await window.confirmarAccionAdmin({
+      titulo: 'Eliminar pago',
+      mensaje: `¿Eliminar el pago de ${nombreCompleto(p.cliente)} por ${fmtMoney(p.monto)}? Se recalculará el saldo del pedido.`,
+      textoConfirmar: 'Eliminar pago',
+      peligro: true
+    });
     if (!ok) return;
 
     try {
       await apiDelete(`/api/pagos/${id}`);
       await recargarTodo();
     } catch (err) {
-      alert('No se pudo eliminar el pago.');
+      window.mostrarAvisoAdmin?.('No se pudo eliminar el pago.', 'error');
     }
   });
 
   document.getElementById('vaciarPagosBtn')?.addEventListener('click', async () => {
     if (pagosData.length === 0) return;
-    const ok = window.confirm('¿Vaciar el historial de pagos recientes? Esta acción no se puede deshacer.');
+    const ok = await window.confirmarAccionAdmin({
+      titulo: 'Vaciar historial de pagos',
+      mensaje: '¿Vaciar el historial de pagos recientes? Esta acción no se puede deshacer.',
+      textoConfirmar: 'Vaciar pagos',
+      peligro: true
+    });
     if (!ok) return;
 
     try {
@@ -240,7 +250,7 @@
       await cargarPagos();
       renderRecentPayments();
     } catch (err) {
-      alert('No se pudo vaciar el historial de pagos.');
+      window.mostrarAvisoAdmin?.('No se pudo vaciar el historial de pagos.', 'error');
     }
   });
 
@@ -319,7 +329,11 @@
 
       e.target.reset();
       const fechaEl = document.getElementById('pagoFecha');
-      if (fechaEl) fechaEl.value = new Date().toISOString().slice(0, 10);
+      if (fechaEl) {
+        fechaEl.value = typeof window.obtenerFechaLocalIso === 'function'
+          ? window.obtenerFechaLocalIso()
+          : '';
+      }
       const previewWrap = document.getElementById('pagoComprobantePreviewWrap');
       if (previewWrap) previewWrap.style.display = 'none';
 
@@ -331,7 +345,7 @@
         errorEl.textContent = err.message || 'No se pudo registrar el pago. Verificá los datos ingresados.';
         errorEl.classList.add('show');
       } else {
-        alert(err.message || 'No se pudo registrar el pago.');
+        window.mostrarAvisoAdmin?.(err.message || 'No se pudo registrar el pago.', 'error');
       }
     }
   });

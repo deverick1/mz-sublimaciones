@@ -2,7 +2,19 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <body>
 
-  <div th:fragment="toast" class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div th:fragment="toast" class="toast-region" role="region" aria-label="Notificaciones">
+    <div class="toast" id="toast" popover="manual" role="status" aria-live="polite" aria-atomic="true">
+      <span class="toast__text" id="toastText"></span>
+      <button
+        type="button"
+        class="toast__close"
+        id="toastCloseBtn"
+        popovertarget="toast" popovertargetaction="hide"
+        aria-label="Cerrar notificación">
+        <i data-lucide="x" aria-hidden="true"></i>
+      </button>
+    </div>
+  </div>
 
 </body>
 </html>

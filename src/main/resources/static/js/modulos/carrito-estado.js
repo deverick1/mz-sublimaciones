@@ -148,6 +148,11 @@
     return cartItems.reduce((acc, i) => acc + Number(i.cantidad) * getEffectiveUnitPrice(i, cartItems), 0);
   }
 
+  function formatCartAriaLabel(totalCantidad) {
+    const count = Math.max(0, Number(totalCantidad) || 0);
+    return count === 1 ? 'Carrito, 1 artículo' : `Carrito, ${count} artículos`;
+  }
+
   function renderCart() {
     cartItems = window.mzCart.items || cartItems;
 
@@ -155,6 +160,10 @@
 
     if (cartCountEl) {
       cartCountEl.textContent = totalCantidad;
+    }
+
+    if (cartBtn) {
+      cartBtn.setAttribute('aria-label', formatCartAriaLabel(totalCantidad));
     }
 
     if (cartTotalEl && typeof window.money === 'function') {
@@ -414,8 +423,7 @@
       orderForm.querySelectorAll('[aria-invalid]').forEach((el) => el.removeAttribute('aria-invalid'));
     }
     if (orderMsg) {
-      orderMsg.textContent = '';
-      orderMsg.innerHTML = '';
+      orderMsg.replaceChildren();
     }
     if (orderSubmitBtn) {
       orderSubmitBtn.hidden = false;
@@ -466,6 +474,36 @@
 
   if (orderClose) {
     orderClose.addEventListener('click', closeOrderForm);
+  }
+
+  let reopenCheckoutAfterAuth = false;
+  const checkoutLoginBtn = document.getElementById('checkoutLoginBtn');
+  if (checkoutLoginBtn) {
+    checkoutLoginBtn.addEventListener('click', () => {
+      reopenCheckoutAfterAuth = true;
+      closeOrderForm();
+      if (typeof window.openAuthModal === 'function') {
+        window.openAuthModal('login');
+      } else if (window.location) {
+        window.location.href = '/';
+      }
+    });
+  }
+
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('mz:auth-changed', (e) => {
+      updateCheckoutPaymentUi();
+      if (reopenCheckoutAfterAuth && e && e.detail && e.detail.authenticated) {
+        reopenCheckoutAfterAuth = false;
+        openOrderForm();
+      }
+    });
+
+    window.addEventListener('mz:auth-modal-closed', (e) => {
+      if (!e || !e.detail || !e.detail.authenticated) {
+        reopenCheckoutAfterAuth = false;
+      }
+    });
   }
 
   if (btnCopiarAlias) {

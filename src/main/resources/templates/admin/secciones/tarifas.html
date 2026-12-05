@@ -6,9 +6,9 @@
   <section th:fragment="seccionTarifas" class="view" id="view-tarifas" aria-label="Tarifas y dimensiones de estampa">
     <div class="toolbar">
       <div class="filter-pills" id="tarifasFilterPills" role="group" aria-label="Filtrar dimensiones por técnica">
-        <button type="button" class="pill active" data-tecnica="TODAS">Todas</button>
-        <button type="button" class="pill" data-tecnica="SUBLIMACION">Sublimación</button>
-        <button type="button" class="pill" data-tecnica="DTF">DTF</button>
+        <button type="button" class="pill active" data-tecnica="TODAS" aria-pressed="true">Todas</button>
+        <button type="button" class="pill" data-tecnica="SUBLIMACION" aria-pressed="false">Sublimación</button>
+        <button type="button" class="pill" data-tecnica="DTF" aria-pressed="false">DTF</button>
       </div>
       <button type="button" class="btn toolbar-action-end" id="openAddTarifaBtn">+ Nueva dimensión</button>
     </div>

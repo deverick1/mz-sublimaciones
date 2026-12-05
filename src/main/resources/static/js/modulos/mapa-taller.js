@@ -93,7 +93,15 @@
         return box;
       }
 
+      function activarEstilosLeaflet() {
+        const link = document.getElementById('leafletCssLink');
+        if (link && link.media !== 'all') {
+          link.media = 'all';
+        }
+      }
+
       function inicializarMapaOsm() {
+        activarEstilosLeaflet();
         if (initialized || !config.valido) return;
         if (typeof window === 'undefined' || typeof window.L !== 'object' || !window.L) {
           return;

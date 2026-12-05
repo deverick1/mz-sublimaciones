@@ -495,3 +495,93 @@ body.editor-page {
     padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* =========================================================
+   Diálogo Nativo de Salida Sin Guardar (<dialog#editorExitDialog>)
+   ========================================================= */
+dialog.editor-native-dialog {
+  inline-size: min(calc(100% - 2rem), 430px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-lg);
+}
+
+dialog.editor-native-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.editor-native-dialog::backdrop {
+  background: var(--color-overlay);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.editor-native-dialog {
+    opacity: 0;
+    translate: 0 8px;
+    transition:
+      opacity 0.15s var(--ease-ui),
+      translate 0.15s var(--ease-ui),
+      display 0.15s,
+      overlay 0.15s;
+    transition-behavior: allow-discrete;
+  }
+
+  dialog.editor-native-dialog[open] {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  @starting-style {
+    dialog.editor-native-dialog[open] {
+      opacity: 0;
+      translate: 0 8px;
+    }
+  }
+}
+
+.editor-dialog__head {
+  padding: 18px 22px 14px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.editor-dialog__head h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--color-text);
+}
+
+.editor-dialog__body {
+  padding: 16px 22px 20px;
+}
+
+.editor-dialog__body p {
+  margin: 0 0 18px;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+.editor-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.btn-danger {
+  background: var(--color-danger);
+  border: 1px solid var(--color-danger);
+  color: #ffffff;
+}
+
+.btn-danger:hover:not(:disabled) {
+  filter: brightness(0.92);
+}

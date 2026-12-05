@@ -14,7 +14,7 @@
       return matchEstado && matchQ;
     });
 
-    tbody.innerHTML = '';
+    tbody.replaceChildren();
     if (filtrados.length === 0) {
       tbody.innerHTML = '<tr class="empty-row"><td colspan="8">No se encontraron pedidos con ese criterio.</td></tr>';
     } else {
@@ -26,7 +26,7 @@
         const tr = document.createElement('tr');
         tr.className = 'clickable';
         tr.innerHTML = `
-          <td class="id-cell">#${p.id}</td>
+          <td class="id-cell"><button type="button" class="table-row-trigger" aria-label="Ver detalle del pedido #${p.id}">#${p.id}</button></td>
           <td>${escapeHtml(nombreCompleto(p.cliente))}</td>
           <td>${escapeHtml(productoLabel(p))}</td>
           <td class="mono">${p.cantidad}</td>
@@ -62,8 +62,11 @@
     const pill = e.target.closest('.pill');
     if (!pill) return;
 
-    document.querySelectorAll('#pedidosFilters .pill').forEach(p => p.classList.remove('active'));
-    pill.classList.add('active');
+    document.querySelectorAll('#pedidosFilters .pill').forEach(p => {
+      const active = p === pill;
+      p.classList.toggle('active', active);
+      p.setAttribute('aria-pressed', String(active));
+    });
     pedidosFiltroEstado = pill.dataset.estado;
     renderPedidos();
   });
@@ -356,14 +359,22 @@
     cargarPreviewsDiseno();
     cargarEspecificacionesTaller(p.id);
 
-    pedidoDrawer?.classList.add('open');
-    pedidoDrawerOverlay?.classList.add('open');
+    if (typeof window.openAdminDrawer === 'function') {
+      window.openAdminDrawer(pedidoDrawer, pedidoDrawerOverlay, liberarPreviewsDiseno);
+    } else {
+      pedidoDrawer?.classList.add('open');
+      pedidoDrawerOverlay?.classList.add('open');
+    }
   }
 
   function closePedidoDrawer() {
-    liberarPreviewsDiseno();
-    pedidoDrawer?.classList.remove('open');
-    pedidoDrawerOverlay?.classList.remove('open');
+    if (typeof window.closeAdminDrawer === 'function') {
+      window.closeAdminDrawer(pedidoDrawer, pedidoDrawerOverlay);
+    } else {
+      liberarPreviewsDiseno();
+      pedidoDrawer?.classList.remove('open');
+      pedidoDrawerOverlay?.classList.remove('open');
+    }
   }
 
   document.getElementById('pedidoDrawerClose')?.addEventListener('click', closePedidoDrawer);
@@ -384,11 +395,14 @@
     const pedidoId = pedidoDrawerActualId;
     const pedido = pedidosData.find(p => p.id === pedidoId);
     const tieneArticulosCatalogo = pedido && Array.isArray(pedido.items) && pedido.items.length > 0;
-    const ok = window.confirm(
-      tieneArticulosCatalogo
+    const ok = await window.confirmarAccionAdmin({
+      titulo: tieneArticulosCatalogo ? `Confirmar pedido #${pedidoId}` : `Iniciar producción #${pedidoId}`,
+      mensaje: tieneArticulosCatalogo
         ? `¿Confirmar el pedido #${pedidoId}? Se validará y descontará el stock de sus productos.`
-        : `¿Iniciar la producción del pedido #${pedidoId}? Este pedido no tiene artículos vinculados al stock del catálogo.`
-    );
+        : `¿Iniciar la producción del pedido #${pedidoId}? Este pedido no tiene artículos vinculados al stock del catálogo.`,
+      textoConfirmar: tieneArticulosCatalogo ? 'Confirmar pedido' : 'Iniciar producción',
+      peligro: false
+    });
     if (!ok) return;
 
     try {
@@ -396,7 +410,7 @@
       await recargarTodo();
       openPedidoDrawer(pedidoId);
     } catch (err) {
-      alert(err.message || 'No se pudo confirmar el pedido.');
+      window.mostrarAvisoAdmin?.(err.message || 'No se pudo confirmar el pedido.', 'error');
     }
   });
 
@@ -411,14 +425,20 @@
     const confirmacion = esEntrega
       ? `¿Marcar el pedido #${pedidoId} como entregado?`
       : `¿Marcar el pedido #${pedidoId} como terminado?`;
-    if (!window.confirm(confirmacion)) return;
+    const ok = await window.confirmarAccionAdmin({
+      titulo: esEntrega ? 'Marcar como entregado' : 'Marcar como terminado',
+      mensaje: confirmacion,
+      textoConfirmar: esEntrega ? 'Marcar entregado' : 'Marcar terminado',
+      peligro: false
+    });
+    if (!ok) return;
 
     try {
       await apiPost(`/api/pedidos/${pedidoId}/${endpoint}`, {});
       await recargarTodo();
       openPedidoDrawer(pedidoId);
     } catch (err) {
-      alert(err.message || 'No se pudo avanzar el estado del pedido.');
+      window.mostrarAvisoAdmin?.(err.message || 'No se pudo avanzar el estado del pedido.', 'error');
     }
   });
 
@@ -431,20 +451,31 @@
     const mensaje = pedido.estado === 'produccion'
       ? `¿Cancelar el pedido #${pedidoId}? El stock descontado será repuesto.`
       : `¿Cancelar el pedido #${pedidoId}?`;
-    if (!window.confirm(mensaje)) return;
+    const ok = await window.confirmarAccionAdmin({
+      titulo: `Cancelar pedido #${pedidoId}`,
+      mensaje,
+      textoConfirmar: 'Cancelar pedido',
+      peligro: true
+    });
+    if (!ok) return;
 
     try {
       await apiPost(`/api/pedidos/${pedidoId}/cancelar`, {});
       await recargarTodo();
       openPedidoDrawer(pedidoId);
     } catch (err) {
-      alert(err.message || 'No se pudo cancelar el pedido.');
+      window.mostrarAvisoAdmin?.(err.message || 'No se pudo cancelar el pedido.', 'error');
     }
   });
 
   document.getElementById('pedidoDrawerEliminar')?.addEventListener('click', async () => {
     if (!pedidoDrawerActualId) return;
-    const ok = window.confirm(`¿Eliminar el pedido #${pedidoDrawerActualId}? Esta acción no se puede deshacer.`);
+    const ok = await window.confirmarAccionAdmin({
+      titulo: `Eliminar pedido #${pedidoDrawerActualId}`,
+      mensaje: `¿Eliminar el pedido #${pedidoDrawerActualId}? Esta acción no se puede deshacer.`,
+      textoConfirmar: 'Eliminar pedido',
+      peligro: true
+    });
     if (!ok) return;
 
     try {
@@ -452,7 +483,7 @@
       closePedidoDrawer();
       await recargarTodo();
     } catch (err) {
-      alert(err.message || 'No se pudo eliminar el pedido.');
+      window.mostrarAvisoAdmin?.(err.message || 'No se pudo eliminar el pedido.', 'error');
     }
   });
 
@@ -478,23 +509,41 @@
     }
   }
 
+  function mostrarErrorPedidoForm(mensaje) {
+    const errEl = document.getElementById('pedidoFormError');
+    if (errEl) {
+      errEl.textContent = mensaje || '';
+      errEl.hidden = !mensaje;
+    } else if (mensaje) {
+      window.mostrarAvisoAdmin?.(mensaje, 'error');
+    }
+  }
+
   function openAddPedidoModal() {
     fillPedidoSelects();
-    addPedidoOverlay?.classList.add('open');
+    mostrarErrorPedidoForm('');
+    if (typeof window.openAdminDialog === 'function') {
+      window.openAdminDialog(addPedidoOverlay);
+    } else {
+      addPedidoOverlay?.showModal?.();
+    }
   }
 
   function closeAddPedidoModal() {
-    addPedidoOverlay?.classList.remove('open');
+    mostrarErrorPedidoForm('');
+    if (typeof window.closeAdminDialog === 'function') {
+      window.closeAdminDialog(addPedidoOverlay);
+    } else {
+      addPedidoOverlay?.close?.();
+    }
   }
 
   document.getElementById('openAddPedidoBtn')?.addEventListener('click', openAddPedidoModal);
   document.getElementById('addPedidoClose')?.addEventListener('click', closeAddPedidoModal);
-  addPedidoOverlay?.addEventListener('click', e => {
-    if (e.target === addPedidoOverlay) closeAddPedidoModal();
-  });
 
   document.getElementById('addPedidoForm')?.addEventListener('submit', async e => {
     e.preventDefault();
+    mostrarErrorPedidoForm('');
 
     const clienteId = document.getElementById('pedCliente').value;
     const productoId = document.getElementById('pedProducto').value;
@@ -529,7 +578,7 @@
       e.target.reset();
       setTimeout(closeAddPedidoModal, 700);
     } catch (err) {
-      alert('No se pudo guardar el pedido. Revisá la conexión con el servidor.');
+      mostrarErrorPedidoForm(err?.message || 'No se pudo guardar el pedido. Revisá la conexión con el servidor.');
     }
   });
 

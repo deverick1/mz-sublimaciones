@@ -2,25 +2,10 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="color-scheme" content="light dark">
-  <script>
-    try {
-      var s = localStorage.getItem('mz_color_scheme');
-      if (s === 'light' || s === 'dark') document.querySelector('meta[name="color-scheme"]').content = s;
-    } catch (e) { }
-  </script>
-  <title>MZ Sublimaciones — Estampado DTF, Sublimación y Blancos</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap"
-    rel="stylesheet">
-  <link rel="stylesheet" th:href="@{/css/tokens.css}">
+  <th:block th:replace="~{componentes/head-comun :: headComun('MZ Sublimaciones — Estampado DTF, Sublimación y Blancos', 'Taller de estampado DTF Full Color, sublimación de prendas y tazas, básicos lisos y packs digitales en Resistencia, Chaco.')}"></th:block>
   <link rel="stylesheet" th:href="@{/css/tienda.css}">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-  <link rel="icon" th:href="@{/img/logo-mz.jpg}" type="image/jpeg">
+  <link id="leafletCssLink" rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" media="print" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous" referrerpolicy="no-referrer">
+  <noscript><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous" referrerpolicy="no-referrer"></noscript>
 </head>
 
 <body class="home-page">
@@ -28,7 +13,7 @@
   <!-- ===== CABECERA PÚBLICA ===== -->
   <header th:replace="~{componentes/cabecera :: cabecera}"></header>
 
-  <main id="top">
+  <main id="top" tabindex="-1">
 
     <!-- ===== SECCIÓN 1: HERO STUDIO ===== -->
     <section class="hero-studio" aria-labelledby="heroTitle">
@@ -73,25 +58,35 @@
 
         <div class="hero-showcase">
           <div class="hero-showcase-main">
-            <img th:src="@{/img/personalizar.jpg}" src="/img/personalizar.jpg"
-              alt="Prendas estampadas con diseño propio en MZ Sublimaciones" fetchpriority="high" width="760"
-              height="570">
-
-
+            <picture>
+              <source type="image/avif" srcset="/img/personalizar-480.avif 480w, /img/personalizar-800.avif 800w" sizes="(max-width: 980px) 100vw, 46vw">
+              <source type="image/webp" srcset="/img/personalizar-480.webp 480w, /img/personalizar-800.webp 800w" sizes="(max-width: 980px) 100vw, 46vw">
+              <img th:src="@{/img/personalizar.jpg}" src="/img/personalizar.jpg"
+                alt="Prendas estampadas con diseño propio en MZ Sublimaciones" fetchpriority="high" decoding="async"
+                width="760" height="570">
+            </picture>
           </div>
 
           <div class="hero-showcase-thumbs">
             <a href="/catalogo-basicos" class="hero-thumb-card">
-              <img th:src="@{/img/basicos.jpg}" src="/img/basicos.jpg" alt="Prendas básicas lisas" width="320"
-                height="240">
+              <picture>
+                <source type="image/avif" srcset="/img/basicos-480.avif 480w" sizes="56px">
+                <source type="image/webp" srcset="/img/basicos-480.webp 480w" sizes="56px">
+                <img th:src="@{/img/basicos.jpg}" src="/img/basicos.jpg" alt="Prendas básicas lisas" decoding="async"
+                  width="320" height="240">
+              </picture>
               <span class="hero-thumb-meta">
                 <strong>Básicos lisos</strong>
                 <small>Prendas sin estampa</small>
               </span>
             </a>
             <a href="/catalogo-tazas" class="hero-thumb-card">
-              <img th:src="@{/img/basicos-tazas.jpg}" src="/img/basicos-tazas.jpg" alt="Tazas y rígidos sublimables"
-                width="320" height="240">
+              <picture>
+                <source type="image/avif" srcset="/img/basicos-tazas-480.avif 480w" sizes="56px">
+                <source type="image/webp" srcset="/img/basicos-tazas-480.webp 480w" sizes="56px">
+                <img th:src="@{/img/basicos-tazas.jpg}" src="/img/basicos-tazas.jpg" alt="Tazas y rígidos sublimables"
+                  decoding="async" width="320" height="240">
+              </picture>
               <span class="hero-thumb-meta">
                 <strong>Tazas y rígidos</strong>
                 <small>Listos para estampar</small>
@@ -115,8 +110,12 @@
       <div class="bento-grid">
         <a href="/catalogo-personalizado" class="bento-card bento-card--wide">
           <div class="bento-card__media">
-            <img th:src="@{/img/personalizar.jpg}" src="/img/personalizar.jpg" alt="Personalizar prendas" loading="lazy"
-              width="700" height="440">
+            <picture>
+              <source type="image/avif" srcset="/img/personalizar-480.avif 480w, /img/personalizar-800.avif 800w" sizes="(max-width: 980px) 100vw, 42vw">
+              <source type="image/webp" srcset="/img/personalizar-480.webp 480w, /img/personalizar-800.webp 800w" sizes="(max-width: 980px) 100vw, 42vw">
+              <img th:src="@{/img/personalizar.jpg}" src="/img/personalizar.jpg" alt="Personalizar prendas" loading="lazy"
+                decoding="async" width="700" height="440">
+            </picture>
           </div>
           <div class="bento-card__body">
             <span class="bento-tag bento-tag--highlight"><i data-lucide="sparkles" aria-hidden="true"></i>Más
@@ -130,8 +129,12 @@
 
         <a href="/catalogo-basicos" class="bento-card">
           <div class="bento-card__media">
-            <img th:src="@{/img/basicos.jpg}" src="/img/basicos.jpg" alt="Prendas básicas sin estampa" loading="lazy"
-              width="520" height="390">
+            <picture>
+              <source type="image/avif" srcset="/img/basicos-480.avif 480w, /img/basicos-800.avif 800w" sizes="(max-width: 980px) 100vw, 33vw">
+              <source type="image/webp" srcset="/img/basicos-480.webp 480w, /img/basicos-800.webp 800w" sizes="(max-width: 980px) 100vw, 33vw">
+              <img th:src="@{/img/basicos.jpg}" src="/img/basicos.jpg" alt="Prendas básicas sin estampa" loading="lazy"
+                decoding="async" width="520" height="390">
+            </picture>
           </div>
           <div class="bento-card__body">
             <span class="bento-tag"><i data-lucide="shirt" aria-hidden="true"></i>Sin estampa</span>
@@ -143,8 +146,12 @@
 
         <a href="/catalogo-tazas" class="bento-card">
           <div class="bento-card__media">
-            <img th:src="@{/img/basicos-tazas.jpg}" src="/img/basicos-tazas.jpg" alt="Tazas y vasos sublimables"
-              loading="lazy" width="520" height="390">
+            <picture>
+              <source type="image/avif" srcset="/img/basicos-tazas-480.avif 480w, /img/basicos-tazas-800.avif 800w" sizes="(max-width: 980px) 100vw, 33vw">
+              <source type="image/webp" srcset="/img/basicos-tazas-480.webp 480w, /img/basicos-tazas-800.webp 800w" sizes="(max-width: 980px) 100vw, 33vw">
+              <img th:src="@{/img/basicos-tazas.jpg}" src="/img/basicos-tazas.jpg" alt="Tazas y vasos sublimables"
+                loading="lazy" decoding="async" width="520" height="390">
+            </picture>
           </div>
           <div class="bento-card__body">
             <span class="bento-tag"><i data-lucide="coffee" aria-hidden="true"></i>Rígidos</span>
@@ -156,13 +163,17 @@
 
         <a href="/catalogo-disenos-listos" class="bento-card bento-card--wide">
           <div class="bento-card__media">
-            <img th:src="@{/img/listos.jpg(v=2)}" src="/img/listos.jpg?v=2" alt="Diseños listos y packs digitales" loading="lazy"
-              width="700" height="440">
+            <picture>
+              <source type="image/avif" srcset="/img/listos-480.avif 480w, /img/listos-800.avif 800w" sizes="(max-width: 980px) 100vw, 42vw">
+              <source type="image/webp" srcset="/img/listos-480.webp 480w, /img/listos-800.webp 800w" sizes="(max-width: 980px) 100vw, 42vw">
+              <img th:src="@{/img/listos.jpg(v=3)}" src="/img/listos.jpg?v=3" alt="Diseños listos y packs digitales" loading="lazy"
+                decoding="async" width="700" height="440">
+            </picture>
           </div>
           <div class="bento-card__body">
             <span class="bento-tag"><i data-lucide="layers" aria-hidden="true"></i>Stock &amp; Digital</span>
             <h3 class="bento-card__title">Diseños listos</h3>
-            <p class="bento-card__desc"> Packs de diseños descargables para usar estampar en tus prendas.</p>
+            <p class="bento-card__desc">Packs de diseños descargables listos para estampar en tus prendas.</p>
             <span class="bento-card__cta">Ver diseños <i data-lucide="arrow-right" aria-hidden="true"></i></span>
           </div>
         </a>
@@ -207,12 +218,6 @@
               cada estado del proceso.</p>
           </li>
         </ol>
-
-        <div class="techniques-grid">
-
-
-
-        </div>
       </div>
     </section>
 
@@ -290,16 +295,16 @@
   <div th:replace="~{componentes/notificacion-toast :: toast}"></div>
   <div th:replace="~{componentes/modal-autenticacion :: modalAutenticacion}"></div>
 
-  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
+  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" integrity="sha384-hJnF5AwidE18GSWTAGHv3ByzzvfNZ1Tcx5y1UUV3WkauuMCEzBJBMSwSt/PUPXnM" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
   <script th:src="@{/js/core/iconos.js}" defer></script>
-  <script th:src="@{/js/core/tema.js}"></script>
-  <script th:src="@{/js/core/utilidades.js}"></script>
-  <script th:src="@{/js/core/sesion.js}"></script>
-  <script th:src="@{/js/core/navegacion.js}"></script>
-  <script th:src="@{/js/modulos/autenticacion.js}"></script>
-  <script th:src="@{/js/modulos/editor-flujo.js}"></script>
-  <script th:src="@{/js/modulos/carrito-estado.js}"></script>
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
+  <script th:src="@{/js/core/tema.js}" defer></script>
+  <script th:src="@{/js/core/utilidades.js}" defer></script>
+  <script th:src="@{/js/core/sesion.js}" defer></script>
+  <script th:src="@{/js/core/navegacion.js}" defer></script>
+  <script th:src="@{/js/modulos/autenticacion.js}" defer></script>
+  <script th:src="@{/js/modulos/editor-flujo.js}" defer></script>
+  <script th:src="@{/js/modulos/carrito-estado.js}" defer></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
   <script th:src="@{/js/modulos/mapa-taller.js}" defer></script>
 </body>
 

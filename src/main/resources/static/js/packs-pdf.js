@@ -177,9 +177,9 @@
       if (badgeEl) {
         if (activos.length > 0) {
           badgeEl.textContent = String(activos.length);
-          badgeEl.style.display = 'inline-block';
+          badgeEl.hidden = false;
         } else {
-          badgeEl.style.display = 'none';
+          badgeEl.hidden = true;
         }
       }
     }
@@ -196,7 +196,7 @@
         estado: filtroEstadoPacks
       });
 
-      grid.innerHTML = '';
+      grid.replaceChildren();
 
       if (filtrados.length === 0) {
         const emptyEl = document.createElement('div');
@@ -220,30 +220,31 @@
           ? `${p.archivoDigitalNombre || 'Pack adjunto'} (${formatearTamanoArchivo(p.archivoDigitalTamanoBytes)})`
           : 'Sin archivo adjunto';
 
-        const card = document.createElement('div');
+        const card = document.createElement('button');
+        card.type = 'button';
         card.className = 'stock-card clickable pack-card';
         card.innerHTML = `
           ${p.imagenPortadaUrl
-            ? `<div class="pack-card-cover"><img src="${escapeAttr(p.imagenPortadaUrl)}" alt="Muestra de ${escapeAttr(p.nombre)}"></div>`
-            : `<div class="pack-card-cover pack-card-cover--empty"><i data-lucide="file-archive" aria-hidden="true"></i></div>`
+            ? `<span class="pack-card-cover"><img src="${escapeAttr(p.imagenPortadaUrl)}" alt="Muestra de ${escapeAttr(p.nombre)}"></span>`
+            : `<span class="pack-card-cover pack-card-cover--empty"><i data-lucide="file-archive" aria-hidden="true"></i></span>`
           }
-          <div class="top-row">
-            <div>
-              <div class="name">${escapeHtml(p.nombre)}</div>
-              <div class="unit">${escapeHtml(badgeFormato)} · ${escapeHtml(formatearTamanoArchivo(p.archivoDigitalTamanoBytes))}</div>
-            </div>
+          <span class="top-row">
+            <span>
+              <span class="name">${escapeHtml(p.nombre)}</span>
+              <span class="unit">${escapeHtml(badgeFormato)} · ${escapeHtml(formatearTamanoArchivo(p.archivoDigitalTamanoBytes))}</span>
+            </span>
             <span class="pack-status-pill ${publicado ? 'is-published' : 'is-draft'}">${publicado ? 'Publicado' : 'Borrador'}</span>
-          </div>
-          <p class="pack-card-desc">${escapeHtml(p.descripcion || 'Sin descripción.')}</p>
-          <div class="stock-card-tags">
+          </span>
+          <span class="pack-card-desc">${escapeHtml(p.descripcion || 'Sin descripción.')}</span>
+          <span class="stock-card-tags">
             <span class="stock-tag-badge stock-tag-badge--etiqueta">Diseños listos</span>
             <span class="stock-tag-badge pack-format-badge">${escapeHtml(badgeFormato)}</span>
-          </div>
-          <div class="pack-file-chip" title="${escapeAttr(archivoResumen)}">
+          </span>
+          <span class="pack-file-chip" title="${escapeAttr(archivoResumen)}">
             <i data-lucide="paperclip" aria-hidden="true"></i>
             <span>${escapeHtml(archivoResumen)}</span>
-          </div>
-          <div class="price-row"><span>Precio</span><b>${fmtMoney(p.precioFijo || 0)}</b></div>
+          </span>
+          <span class="price-row"><span>Precio</span><b>${fmtMoney(p.precioFijo || 0)}</b></span>
         `;
         card.addEventListener('click', () => openPackPdfDrawer(p.id));
         itemsWrap.appendChild(card);
@@ -308,7 +309,7 @@
           const quierePublicar = toggleEl.checked;
           if (quierePublicar && !pack.tieneArchivoDigital) {
             toggleEl.checked = false;
-            alert('No podés publicar este pack sin subir primero un archivo PDF o comprimido válido.');
+            window.mostrarAvisoAdmin?.('No podés publicar este pack sin subir primero un archivo PDF o comprimido válido.', 'error');
             return;
           }
           try {
@@ -324,18 +325,26 @@
             openPackPdfDrawer(pack.id);
           } catch (err) {
             toggleEl.checked = !quierePublicar;
-            alert(err.message || 'No se pudo actualizar el estado de publicación del pack.');
+            window.mostrarAvisoAdmin?.(err.message || 'No se pudo actualizar el estado de publicación del pack.', 'error');
           }
         };
       }
 
-      packDrawer?.classList.add('open');
-      packDrawerOverlay?.classList.add('open');
+      if (typeof window.openAdminDrawer === 'function') {
+        window.openAdminDrawer(packDrawer, packDrawerOverlay);
+      } else {
+        packDrawer?.classList.add('open');
+        packDrawerOverlay?.classList.add('open');
+      }
     }
 
     function closePackPdfDrawer() {
-      packDrawer?.classList.remove('open');
-      packDrawerOverlay?.classList.remove('open');
+      if (typeof window.closeAdminDrawer === 'function') {
+        window.closeAdminDrawer(packDrawer, packDrawerOverlay);
+      } else {
+        packDrawer?.classList.remove('open');
+        packDrawerOverlay?.classList.remove('open');
+      }
     }
 
     const addPackOverlay = document.getElementById('addPackPdfOverlay');
@@ -438,13 +447,21 @@
         if (submitBtn) submitBtn.textContent = 'Guardar Pack PDF';
       }
 
-      addPackOverlay?.classList.add('open');
+      if (typeof window.openAdminDialog === 'function') {
+        window.openAdminDialog(addPackOverlay);
+      } else {
+        addPackOverlay?.showModal?.();
+      }
       if (typeof window.mzRenderIcons === 'function') window.mzRenderIcons();
       document.getElementById('packNombre')?.focus();
     }
 
     function closeAddPackPdfModal() {
-      addPackOverlay?.classList.remove('open');
+      if (typeof window.closeAdminDialog === 'function') {
+        window.closeAdminDialog(addPackOverlay);
+      } else {
+        addPackOverlay?.close?.();
+      }
       packEditId = null;
       packEditSnapshot = null;
     }
@@ -465,7 +482,11 @@
 
     document.getElementById('openAddPackPdfBtn')?.addEventListener('click', () => openAddPackPdfModal());
     document.getElementById('addPackPdfClose')?.addEventListener('click', closeAddPackPdfModal);
-    addPackOverlay?.addEventListener('click', (e) => { if (e.target === addPackOverlay) closeAddPackPdfModal(); });
+    addPackOverlay?.addEventListener('close', () => {
+      addPackOverlay.returnValue = '';
+      packEditId = null;
+      packEditSnapshot = null;
+    });
     document.getElementById('packPdfDrawerClose')?.addEventListener('click', closePackPdfDrawer);
     packDrawerOverlay?.addEventListener('click', closePackPdfDrawer);
 
@@ -478,7 +499,12 @@
       if (!packDrawerActualId) return;
       const lista = getListaActual();
       const pack = lista.find((x) => Number(x.id) === Number(packDrawerActualId));
-      const ok = window.confirm(`¿Eliminar "${pack ? pack.nombre : 'este pack'}" de Packs PDFs?`);
+      const ok = await window.confirmarAccionAdmin({
+        titulo: 'Eliminar Pack PDF',
+        mensaje: `¿Eliminar "${pack ? pack.nombre : 'este pack'}" de Packs PDFs?`,
+        textoConfirmar: 'Eliminar pack',
+        peligro: true
+      });
       if (!ok) return;
 
       try {
@@ -487,7 +513,7 @@
         await window.cargarPacksPdf();
         renderPacksPdf();
       } catch (err) {
-        alert(err.message || 'No se pudo eliminar el Pack PDF.');
+        window.mostrarAvisoAdmin?.(err.message || 'No se pudo eliminar el Pack PDF.', 'error');
       }
     });
 

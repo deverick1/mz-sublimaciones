@@ -45,6 +45,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 // el login/registro, almacenamiento público y la tienda son de acceso público
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/auth/me").authenticated()
                 .requestMatchers("/api/auth/**").permitAll()
                 .requestMatchers("/api/publico/checkout/**").hasAnyRole("CLIENTE", "ADMIN")
                 .requestMatchers("/api/publico/**").permitAll()
@@ -78,7 +79,16 @@ public class SecurityConfig {
                     "camera=(), geolocation=(), microphone=(), focus-without-user-activation=()"))
                 .addHeaderWriter(new StaticHeadersWriter(
                     "Content-Security-Policy",
-                    "frame-ancestors 'none'"))
+                    "default-src 'self'; "
+                        + "script-src 'self' https://unpkg.com https://cdnjs.cloudflare.com; "
+                        + "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; "
+                        + "font-src 'self' https://fonts.gstatic.com data:; "
+                        + "img-src 'self' data: blob: https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://unpkg.com https:; "
+                        + "connect-src 'self' https://tile.openstreetmap.org https://*.tile.openstreetmap.org; "
+                        + "object-src 'none'; "
+                        + "base-uri 'none'; "
+                        + "frame-ancestors 'none'; "
+                        + "form-action 'self'"))
                 .addHeaderWriter(new StaticHeadersWriter(
                     "Cross-Origin-Opener-Policy",
                     "same-origin-allow-popups"))

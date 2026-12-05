@@ -18,6 +18,98 @@ body.perfil-page {
   padding-block: clamp(1.5rem, 2.5vw, 2.25rem) clamp(2.5rem, 5vw, 4rem);
 }
 
+/* ---------- Skeleton de carga inicial (anti-CLS) ---------- */
+.perfil-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.perfil-skeleton__hero {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  padding: clamp(1.25rem, 2.5vw, 1.85rem);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+}
+
+.perfil-skeleton__identity {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+}
+
+.perfil-skeleton__avatar,
+.perfil-skeleton__line,
+.perfil-skeleton__kpi,
+.perfil-skeleton__card {
+  display: block;
+  background: var(--color-surface-3);
+}
+
+.perfil-skeleton__avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.perfil-skeleton__lines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.perfil-skeleton__line {
+  height: 14px;
+  border-radius: var(--radius-pill);
+}
+
+.perfil-skeleton__line--sm { width: 88px; height: 12px; }
+.perfil-skeleton__line--lg { width: 220px; height: 22px; }
+.perfil-skeleton__line--md { width: 170px; }
+
+.perfil-skeleton__kpis {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(3, minmax(120px, 1fr));
+}
+
+.perfil-skeleton__kpi {
+  height: 68px;
+  border-radius: var(--radius-md);
+}
+
+.perfil-skeleton__cards {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+}
+
+.perfil-skeleton__card {
+  height: 184px;
+  border-radius: var(--radius-card);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes perfilSkeletonPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.55; }
+  }
+
+  .perfil-skeleton__avatar,
+  .perfil-skeleton__line,
+  .perfil-skeleton__kpi,
+  .perfil-skeleton__card {
+    animation: perfilSkeletonPulse 1.5s ease-in-out infinite;
+  }
+}
+
 /* ---------- Hero de Cuenta & KPIs ---------- */
 .perfil-hero {
   background: var(--color-surface);
@@ -848,7 +940,8 @@ dialog.perfil-dialog::backdrop {
   .perfil-split-grid {
     grid-template-columns: 1fr;
   }
-  .perfil-kpis {
+  .perfil-kpis,
+  .perfil-skeleton__kpis {
     width: 100%;
   }
 }
@@ -864,7 +957,8 @@ dialog.perfil-dialog::backdrop {
   .danger-zone {
     padding: 20px;
   }
-  .perfil-kpis {
+  .perfil-kpis,
+  .perfil-skeleton__kpis {
     grid-template-columns: 1fr;
   }
   .perfil-form-grid {
@@ -872,5 +966,18 @@ dialog.perfil-dialog::backdrop {
   }
   .pedidos-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (pointer: coarse) {
+  .perfil-dialog__close {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .perfil-chip,
+  .btn-wa-pedido,
+  .perfil-tab {
+    min-height: 44px;
   }
 }

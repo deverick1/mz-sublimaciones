@@ -2,8 +2,8 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <body>
 
-  <div th:fragment="modalAutenticacion" class="modal-overlay" id="registerOverlay" hidden>
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="registerTitle">
+  <dialog th:fragment="modalAutenticacion" class="store-dialog" id="registerOverlay" closedby="any" aria-labelledby="registerTitle">
+    <div class="modal">
       <button type="button" class="modal-close" id="registerClose" aria-label="Cerrar"><i data-lucide="x" aria-hidden="true"></i></button>
       <h2 id="registerTitle">Creá tu cuenta</h2>
       <p class="modal-sub" id="registerSub">Guardá tus datos y accedé más rápido la próxima vez.</p>
@@ -12,29 +12,35 @@
           <div class="field-row">
             <div>
               <label for="regNombre">Nombre</label>
-              <input type="text" id="regNombre" autocomplete="given-name">
+              <input type="text" id="regNombre" name="nombre" autocomplete="given-name" enterkeyhint="next">
             </div>
             <div>
               <label for="regApellido">Apellido</label>
-              <input type="text" id="regApellido" autocomplete="family-name">
+              <input type="text" id="regApellido" name="apellido" autocomplete="family-name" enterkeyhint="next">
             </div>
           </div>
           <label for="regTelefono">Teléfono (WhatsApp)</label>
-          <input type="tel" id="regTelefono" inputmode="tel" autocomplete="tel" placeholder="Ej: 3624123456">
+          <input type="tel" id="regTelefono" name="telefono" inputmode="tel" autocomplete="tel" enterkeyhint="next" placeholder="Ej: 3624123456">
         </div>
 
         <label for="regEmail">Email</label>
-        <input type="email" id="regEmail" inputmode="email" autocomplete="email" required>
+        <input type="email" id="regEmail" name="email" inputmode="email" autocomplete="username" spellcheck="false" enterkeyhint="next" required>
 
-        <label for="regPass">Contraseña</label>
-        <input type="password" id="regPass" autocomplete="current-password" minlength="6" required>
+        <div class="password-label-row">
+          <label for="regPass">Contraseña</label>
+          <button type="button" class="password-toggle-btn" id="toggleRegPassBtn" aria-pressed="false" aria-controls="regPass">Mostrar</button>
+        </div>
+        <input type="password" id="regPass" name="password" autocomplete="new-password" minlength="6" enterkeyhint="done" required>
 
-        <p class="modal-msg" id="registerMsg" role="status"></p>
+        <p class="modal-msg" id="registerMsg" role="status" aria-live="polite"></p>
         <button type="submit" class="btn btn-primary modal-submit" id="registerSubmitBtn">Crear cuenta</button>
-        <p class="modal-switch" id="switchAuthText">¿Ya tenés cuenta? <a href="#" id="switchAuthMode">Iniciar sesión</a></p>
+        <p class="modal-switch" id="switchAuthText">
+          <span id="switchAuthPrompt">¿Ya tenés cuenta?</span>
+          <button type="button" class="link-btn" id="switchAuthMode">Iniciar sesión</button>
+        </p>
       </form>
     </div>
-  </div>
+  </dialog>
 
 </body>
 </html>

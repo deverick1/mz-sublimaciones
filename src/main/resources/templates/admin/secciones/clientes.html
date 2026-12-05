@@ -5,10 +5,10 @@
   <!-- ============ VISTA: CLIENTES ============ -->
   <section th:fragment="seccionClientes" class="view" id="view-clientes" aria-label="Gestión de clientes">
     <div class="toolbar">
-      <div class="search-box">
+      <search class="search-box">
         <i data-lucide="search" aria-hidden="true"></i>
         <input type="search" id="clientesSearch" aria-label="Buscar cliente" placeholder="Buscar cliente por nombre, email o teléfono...">
-      </div>
+      </search>
       <button type="button" class="btn toolbar-action-end" id="openAddClienteBtn">+ Nuevo cliente</button>
     </div>
     <div class="table-card table-wrapper" tabindex="0" role="region" aria-label="Listado de clientes">

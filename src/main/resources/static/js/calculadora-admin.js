@@ -275,7 +275,7 @@
 
     function ordenarEstampasDtf(lista) {
       const rank = { FRENTE: 1, ESPALDA: 2 };
-      return lista.slice().sort((a, b) => (rank[a.lado] || 9) - (rank[b.lado] || 9));
+      return lista.toSorted((a, b) => (rank[a.lado] || 9) - (rank[b.lado] || 9));
     }
 
     function elegirTarifaDefaultParaLado(lado, tarifas) {
@@ -343,7 +343,7 @@
       if (!list) return;
 
       dtfState.estampas = ordenarEstampasDtf(dtfState.estampas);
-      list.innerHTML = '';
+      list.replaceChildren();
 
       const rawPrendas = parseInt(document.getElementById('calcDtfPrendas')?.value || '1', 10);
       const qtyTxt = Number.isInteger(rawPrendas) && rawPrendas >= 1 ? String(rawPrendas) : '—';
@@ -388,7 +388,7 @@
           btnRemove.type = 'button';
           btnRemove.className = 'calc-dtf-remove-btn';
           btnRemove.setAttribute('aria-label', `Quitar estampa ${titulo}`);
-          btnRemove.textContent = '✕';
+          btnRemove.innerHTML = '<i data-lucide="x" aria-hidden="true"></i>';
           btnRemove.addEventListener('click', () => {
             dtfState.estampas = dtfState.estampas.filter((e) => e.lado !== item.lado);
             if (!dtfBajadasTouched) {
@@ -514,8 +514,8 @@
         }
       }
 
-      if (typeof window.renderLucideIcons === 'function') {
-        window.renderLucideIcons();
+      if (typeof window.mzRenderIcons === 'function') {
+        window.mzRenderIcons();
       }
     }
 
@@ -559,7 +559,7 @@
 
       const breakdown = document.getElementById('calcDtfBreakdownList');
       if (breakdown) {
-        breakdown.innerHTML = '';
+        breakdown.replaceChildren();
         const appendRow = (title, meta, valTxt) => {
           const row = document.createElement('div');
           row.className = 'calc-dtf-breakdown-row';
@@ -678,7 +678,7 @@
       if (!dimSelect) return;
 
       const opts = dimensionesActuales.filter((d) => d && d.tecnica === 'SUBLIMACION');
-      dimSelect.innerHTML = '';
+      dimSelect.replaceChildren();
       opts.forEach((d) => {
         const opt = document.createElement('option');
         opt.value = String(d.id);
@@ -705,7 +705,7 @@
 
     async function recalcularPresupuestoBackend() {
       const tbody = document.getElementById('calcPresLineasBody');
-      if (tbody) tbody.innerHTML = '';
+      if (tbody) tbody.replaceChildren();
 
       if (presLineas.length === 0) {
         limpiarResultadoPresupuesto();
@@ -740,7 +740,7 @@
             btnDel.type = 'button';
             btnDel.className = 'icon-btn';
             btnDel.setAttribute('aria-label', `Quitar ${linea.nombre}`);
-            btnDel.textContent = '✕';
+            btnDel.innerHTML = '<i data-lucide="x" aria-hidden="true"></i>';
             btnDel.addEventListener('click', () => {
               presLineas.splice(index, 1);
               recalcularPresupuestoBackend();
@@ -750,6 +750,9 @@
             tr.append(th, tdCant, tdSub, tdDel);
             tbody.appendChild(tr);
           });
+          if (typeof window.mzRenderIcons === 'function') {
+            window.mzRenderIcons();
+          }
         }
 
         document.getElementById('calcResConsumo').textContent = `${res.hojasA4Totales} A4 · ${res.bajadasPlanchaTotales} baj.`;

@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+  <th:block th:fragment="headComun(pageTitle, pageDescription)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" th:content="${pageDescription}">
+    <meta name="color-scheme" content="light dark">
+    <script th:src="@{/js/core/boot-ui.js}"></script>
+    <title th:text="${pageTitle}">MZ Sublimaciones</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/tokens.css}">
+    <link rel="icon" th:href="@{/img/logo-mz.jpg}" type="image/jpeg">
+  </th:block>
+</body>
+</html>

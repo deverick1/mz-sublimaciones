@@ -174,6 +174,15 @@
 
     /* ---------- Menú móvil + Indicador aria-current="page" ---------- */
     if (navToggle && mainNav) {
+      function closeMobileNav(restoreFocus = false) {
+        if (!mainNav.classList.contains('is-open')) return;
+        mainNav.classList.remove('is-open');
+        navToggle.setAttribute('aria-expanded', 'false');
+        if (restoreFocus) {
+          navToggle.focus();
+        }
+      }
+
       navToggle.addEventListener('click', () => {
         const isOpen = mainNav.classList.toggle('is-open');
         navToggle.setAttribute('aria-expanded', String(isOpen));
@@ -181,12 +190,24 @@
 
       mainNav.querySelectorAll('a').forEach((link) => {
         link.addEventListener('click', () => {
-          mainNav.classList.remove('is-open');
-          navToggle.setAttribute('aria-expanded', 'false');
+          closeMobileNav(false);
           if (tiendaMenu && supportsPopover && wideMq.matches && tiendaMenu.matches(':popover-open')) {
             try { tiendaMenu.hidePopover(); } catch (e) {}
           }
         });
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && mainNav.classList.contains('is-open')) {
+          e.preventDefault();
+          closeMobileNav(true);
+        }
+      });
+
+      document.addEventListener('click', (e) => {
+        if (mainNav.classList.contains('is-open') && !mainNav.contains(e.target) && !navToggle.contains(e.target)) {
+          closeMobileNav(false);
+        }
       });
 
       if (typeof window !== 'undefined' && window.location) {
@@ -454,6 +475,7 @@
       const token = typeof window.getToken === 'function' ? window.getToken() : null;
 
       if (user && (token || user.rol || user.email)) {
+        document.documentElement.dataset.mzSession = '1';
         const roleConfig = resolverRolMenu(user.rol);
         const nombreCompleto = String(user.nombre || '').trim() || 'Usuario';
         const primerNombre = nombreCompleto.split(/\s+/)[0] || 'Usuario';
@@ -482,6 +504,7 @@
         toggleItemVisible(menuItemPerfil, roleConfig.mostrarPerfil);
         toggleItemVisible(menuItemDescargas, roleConfig.mostrarPerfil);
       } else {
+        delete document.documentElement.dataset.mzSession;
         closeUserMenu(false);
         if (userChip) {
           userChip.hidden = true;

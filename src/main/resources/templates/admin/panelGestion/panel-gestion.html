@@ -2,22 +2,8 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="color-scheme" content="light dark">
-  <script>
-    try {
-      var s = localStorage.getItem('mz_color_scheme');
-      if (s === 'light' || s === 'dark') document.querySelector('meta[name="color-scheme"]').content = s;
-    } catch (e) {}
-  </script>
-  <title>MZ Sublimaciones — Panel de gestión</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" th:href="@{/css/tokens.css}">
+  <th:block th:replace="~{componentes/head-comun :: headComun('MZ Sublimaciones — Panel de gestión', 'Panel interno de gestión de pedidos, stock de productos, packs digitales, tarifas de estampa, clientes y pagos de MZ Sublimaciones.')}"></th:block>
   <link rel="stylesheet" th:href="@{/css/admin.css}">
-  <link rel="icon" th:href="@{/img/logo-mz.jpg}" type="image/jpeg">
 </head>
 
 <body>
@@ -77,18 +63,18 @@
 <!-- ============ MODALES ADMINISTRATIVOS ============ -->
 <th:block th:replace="~{admin/componentesAdmin/modales-gestion :: modalesGestion}"></th:block>
 
-<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" integrity="sha384-hJnF5AwidE18GSWTAGHv3ByzzvfNZ1Tcx5y1UUV3WkauuMCEzBJBMSwSt/PUPXnM" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
 <script th:src="@{/js/core/iconos.js}" defer></script>
-<script th:src="@{/js/core/tema.js}"></script>
-<script th:src="@{/js/dashboard.js}"></script>
-<script th:src="@{/js/pedidos.js}"></script>
-<script th:src="@{/js/stock.js}"></script>
-<script th:src="@{/js/packs-pdf.js}"></script>
-<script th:src="@{/js/tarifas.js}"></script>
-<script th:src="@{/js/calculadora-admin.js}"></script>
-<script th:src="@{/js/clientes.js}"></script>
-<script th:src="@{/js/pagos.js}"></script>
-<script th:src="@{/js/config-pago.js}"></script>
+<script th:src="@{/js/core/tema.js}" defer></script>
+<script th:src="@{/js/dashboard.js}" defer></script>
+<script th:src="@{/js/pedidos.js}" defer></script>
+<script th:src="@{/js/stock.js}" defer></script>
+<script th:src="@{/js/packs-pdf.js}" defer></script>
+<script th:src="@{/js/tarifas.js}" defer></script>
+<script th:src="@{/js/calculadora-admin.js}" defer></script>
+<script th:src="@{/js/clientes.js}" defer></script>
+<script th:src="@{/js/pagos.js}" defer></script>
+<script th:src="@{/js/config-pago.js}" defer></script>
 
 </body>
 </html>

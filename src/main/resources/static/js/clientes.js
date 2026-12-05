@@ -21,13 +21,14 @@
       return !q || nombre.includes(q) || email.includes(q) || telefono.includes(q);
     });
 
-    tbody.innerHTML = '';
+    tbody.replaceChildren();
     filtrados.forEach(c => {
       const { pedidos, saldo, ultimo } = clienteStats(c.id);
       const tr = document.createElement('tr');
       tr.className = 'clickable client-row';
+      const fullName = nombreCompleto(c);
       tr.innerHTML = `
-        <td class="client-name-cell"><span class="avatar">${escapeHtml(initials(nombreCompleto(c)))}</span>${escapeHtml(nombreCompleto(c))}</td>
+        <td class="client-name-cell"><button type="button" class="table-row-trigger table-row-trigger--client" aria-label="Ver ficha de ${escapeHtml(fullName)}"><span class="avatar" aria-hidden="true">${escapeHtml(initials(fullName))}</span><span>${escapeHtml(fullName)}</span></button></td>
         <td>${escapeHtml(c.telefono || '—')}</td>
         <td class="mono">${pedidos.length}</td>
         <td>${ultimo ? fmtFecha(ultimo.fechaEntrega) : '—'}</td>
@@ -67,7 +68,7 @@
     }
 
     if (hist) {
-      hist.innerHTML = '';
+      hist.replaceChildren();
       if (pedidos.length === 0) {
         hist.innerHTML = '<div style="color:var(--text-dim);font-size:13px;">Todavía no tiene pedidos registrados.</div>';
       } else {
@@ -80,19 +81,19 @@
             flagPago = `<span class="pay-flag senia">Señado (resta ${fmtMoney(saldoP)})</span>`;
           }
 
-          const item = document.createElement('div');
+          const item = document.createElement('button');
+          item.type = 'button';
           item.className = 'hist-item';
-          item.style.cursor = 'pointer';
           item.innerHTML = `
-            <div class="hist-top">
+            <span class="hist-top">
               <span class="id-cell">#${p.id}</span>
               <span class="status ${p.estado}">${estadoLabel[p.estado] || p.estado}</span>
-            </div>
-            <div class="hist-prod">${escapeHtml(productoLabel(p))}</div>
-            <div class="hist-meta">
+            </span>
+            <span class="hist-prod">${escapeHtml(productoLabel(p))}</span>
+            <span class="hist-meta">
               <span>${fmtFecha(p.fechaEntrega)} · ${p.cantidad} unid. · ${fmtMoney(p.monto)}</span>
               ${flagPago}
-            </div>
+            </span>
           `;
           item.addEventListener('click', () => openPedidoDrawer(p.id));
           hist.appendChild(item);
@@ -100,13 +101,21 @@
       }
     }
 
-    drawer?.classList.add('open');
-    drawerOverlay?.classList.add('open');
+    if (typeof window.openAdminDrawer === 'function') {
+      window.openAdminDrawer(drawer, drawerOverlay);
+    } else {
+      drawer?.classList.add('open');
+      drawerOverlay?.classList.add('open');
+    }
   }
 
   function closeDrawer() {
-    drawer?.classList.remove('open');
-    drawerOverlay?.classList.remove('open');
+    if (typeof window.closeAdminDrawer === 'function') {
+      window.closeAdminDrawer(drawer, drawerOverlay);
+    } else {
+      drawer?.classList.remove('open');
+      drawerOverlay?.classList.remove('open');
+    }
   }
 
   document.getElementById('clientesSearch')?.addEventListener('input', renderClientes);
@@ -121,7 +130,12 @@
       ? `¿Eliminar a ${nombreCompleto(c)}? Tiene ${pedidos.length} pedido(s) registrado(s) que quedarán sin cliente asociado. Esta acción no se puede deshacer.`
       : `¿Eliminar a ${nombreCompleto(c)}? Esta acción no se puede deshacer.`;
 
-    const ok = window.confirm(aviso);
+    const ok = await window.confirmarAccionAdmin({
+      titulo: 'Eliminar cliente',
+      mensaje: aviso,
+      textoConfirmar: 'Eliminar cliente',
+      peligro: true
+    });
     if (!ok) return;
 
     try {
@@ -129,21 +143,45 @@
       closeDrawer();
       await recargarTodo();
     } catch (err) {
-      alert('No se pudo eliminar el cliente.');
+      window.mostrarAvisoAdmin?.('No se pudo eliminar el cliente.', 'error');
     }
   });
 
   /* ============ Alta manual de cliente ============ */
   const addClienteOverlay = document.getElementById('addClienteOverlay');
-  function openAddClienteModal() { addClienteOverlay?.classList.add('open'); }
-  function closeAddClienteModal() { addClienteOverlay?.classList.remove('open'); }
+  function mostrarErrorClienteForm(mensaje) {
+    const errEl = document.getElementById('clienteFormError');
+    if (errEl) {
+      errEl.textContent = mensaje || '';
+      errEl.hidden = !mensaje;
+    } else if (mensaje) {
+      window.mostrarAvisoAdmin?.(mensaje, 'error');
+    }
+  }
+
+  function openAddClienteModal() {
+    mostrarErrorClienteForm('');
+    if (typeof window.openAdminDialog === 'function') {
+      window.openAdminDialog(addClienteOverlay);
+    } else {
+      addClienteOverlay?.showModal?.();
+    }
+  }
+  function closeAddClienteModal() {
+    mostrarErrorClienteForm('');
+    if (typeof window.closeAdminDialog === 'function') {
+      window.closeAdminDialog(addClienteOverlay);
+    } else {
+      addClienteOverlay?.close?.();
+    }
+  }
 
   document.getElementById('openAddClienteBtn')?.addEventListener('click', openAddClienteModal);
   document.getElementById('addClienteClose')?.addEventListener('click', closeAddClienteModal);
-  addClienteOverlay?.addEventListener('click', e => { if (e.target === addClienteOverlay) closeAddClienteModal(); });
 
   document.getElementById('addClienteForm')?.addEventListener('submit', async e => {
     e.preventDefault();
+    mostrarErrorClienteForm('');
     const nombre = document.getElementById('cliNombre').value.trim();
     const apellido = document.getElementById('cliApellido').value.trim();
     const telefono = document.getElementById('cliTelefono').value.trim();
@@ -166,7 +204,7 @@
       e.target.reset();
       setTimeout(closeAddClienteModal, 700);
     } catch (err) {
-      alert('No se pudo guardar el cliente. Revisá la conexión con el servidor.');
+      mostrarErrorClienteForm(err?.message || 'No se pudo guardar el cliente. Revisá la conexión con el servidor.');
     }
   });
 
