@@ -4,6 +4,7 @@ import com.analista.mzsublimaciones.Dto.MpPagoDetalle;
 import com.analista.mzsublimaciones.Dto.MpPreferenciaCreada;
 import com.analista.mzsublimaciones.Dto.MpPreferenciaRequest;
 import com.analista.mzsublimaciones.Model.TipoPago;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -30,12 +31,24 @@ public class HttpMercadoPagoCheckoutProClient implements MercadoPagoCheckoutProC
     private final String accessToken;
     private final String appBaseUrl;
     private final boolean sandbox;
+    private final MobileReturnUrlValidator mobileReturnUrlValidator;
 
+    public HttpMercadoPagoCheckoutProClient(
+            RestClient.Builder restClientBuilder,
+            String accessToken,
+            String appBaseUrl,
+            boolean sandbox
+    ) {
+        this(restClientBuilder, accessToken, appBaseUrl, sandbox, new MobileReturnUrlValidator(false));
+    }
+
+    @Autowired
     public HttpMercadoPagoCheckoutProClient(
             RestClient.Builder restClientBuilder,
             @Value("${MERCADOPAGO_ACCESS_TOKEN:}") String accessToken,
             @Value("${APP_BASE_URL:http://localhost:8080}") String appBaseUrl,
-            @Value("${MERCADOPAGO_SANDBOX:true}") boolean sandbox
+            @Value("${MERCADOPAGO_SANDBOX:true}") boolean sandbox,
+            MobileReturnUrlValidator mobileReturnUrlValidator
     ) {
         this.restClient = restClientBuilder
                 .baseUrl("https://api.mercadopago.com")
@@ -43,6 +56,9 @@ public class HttpMercadoPagoCheckoutProClient implements MercadoPagoCheckoutProC
         this.accessToken = accessToken;
         this.appBaseUrl = appBaseUrl != null ? appBaseUrl.trim() : "http://localhost:8080";
         this.sandbox = sandbox;
+        this.mobileReturnUrlValidator = mobileReturnUrlValidator != null
+                ? mobileReturnUrlValidator
+                : new MobileReturnUrlValidator(false);
     }
 
     @Override
@@ -82,11 +98,7 @@ public class HttpMercadoPagoCheckoutProClient implements MercadoPagoCheckoutProC
         }
 
         String baseUrl = normalizarBaseUrl(appBaseUrl);
-        Map<String, Object> backUrls = Map.of(
-                "success", baseUrl + "/perfil?pago=aprobado&pedidoId=" + request.pedidoId(),
-                "pending", baseUrl + "/perfil?pago=pendiente&pedidoId=" + request.pedidoId(),
-                "failure", baseUrl + "/carrito?pago=rechazado&pedidoId=" + request.pedidoId()
-        );
+        Map<String, Object> backUrls = construirBackUrls(baseUrl, request.pedidoId(), request.mobileReturnUrl());
 
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("items", List.of(item));
@@ -193,6 +205,21 @@ public class HttpMercadoPagoCheckoutProClient implements MercadoPagoCheckoutProC
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                     "Falta configurar MERCADOPAGO_ACCESS_TOKEN.");
         }
+    }
+
+    private Map<String, Object> construirBackUrls(String baseUrl, Integer pedidoId, String mobileReturnUrl) {
+        if (mobileReturnUrl != null && !mobileReturnUrl.isBlank()) {
+            return Map.of(
+                    "success", mobileReturnUrlValidator.construirUrlPuente(baseUrl, "aprobado", pedidoId, mobileReturnUrl),
+                    "pending", mobileReturnUrlValidator.construirUrlPuente(baseUrl, "pendiente", pedidoId, mobileReturnUrl),
+                    "failure", mobileReturnUrlValidator.construirUrlPuente(baseUrl, "rechazado", pedidoId, mobileReturnUrl)
+            );
+        }
+        return Map.of(
+                "success", baseUrl + "/perfil?pago=aprobado&pedidoId=" + pedidoId,
+                "pending", baseUrl + "/perfil?pago=pendiente&pedidoId=" + pedidoId,
+                "failure", baseUrl + "/carrito?pago=rechazado&pedidoId=" + pedidoId
+        );
     }
 
     private String normalizarBaseUrl(String raw) {

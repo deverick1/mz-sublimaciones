@@ -280,7 +280,7 @@ class CatalogoRutasPorCategoriaTest {
                 .andExpect(jsonPath("$.total").value(20000.0))
                 .andExpect(jsonPath("$.montoSena50").value(10000.0))
                 .andExpect(jsonPath("$.items[0].tecnicaAplicada").value("NONE"))
-                .andExpect(jsonPath("$.items[0].acumulaSublimacion").value(false));
+                .andExpect(jsonPath("$.items[0].acumulaSublimacion").value(true));
 
         badRes.andExpect(status().isBadRequest());
     }

@@ -128,6 +128,7 @@
       cartItemId: c.cartItemId || `${idBase}-${Date.now()}`,
       productId: c.productId != null ? Number(c.productId) : null,
       nombre: c.nombre || 'Prenda Personalizada',
+      precioBase: c.precioBase != null ? Number(c.precioBase) : Number(c.precio || 0),
       precio: Number(c.precio || 0),
       precioListaUnitario: Number(c.precioListaUnitario != null ? c.precioListaUnitario : (c.precio || 0)),
       precioMayorista: c.precioMayorista != null ? Number(c.precioMayorista) : null,

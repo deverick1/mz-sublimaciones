@@ -712,4 +712,55 @@ class SecurityAccessTest {
         mockMvc.perform(reqNotifs).andExpect(status().isOk());
         mockMvc.perform(reqRetry).andExpect(status().isNotFound());
     }
+
+    @Test
+    @DisplayName("Mobile Fase 0.5: GET /api/auth/me exige autenticación (401 anónimo, 200 con Bearer JWT)")
+    void shouldProtectAuthMeWithBearerJwt_whenRequestedAnonymouslyAndAuthenticated() throws Exception {
+        // ARRANGE
+        String email = "mobile-me-test@mzsublimaciones.com";
+        Usuario clienteUsuario = usuarioRepository.findByEmail(email)
+                .orElseGet(() -> {
+                    Usuario u = new Usuario("Cliente Mobile", email, passwordEncoder.encode("Secret123"), Rol.CLIENTE);
+                    u.setActivo(true);
+                    return usuarioRepository.save(u);
+                });
+        String token = jwtService.generarToken(clienteUsuario);
+
+        // ACT
+        ResultActions anonResult = mockMvc.perform(get("/api/auth/me"));
+        ResultActions authResult = mockMvc.perform(
+                get("/api/auth/me").header("Authorization", "Bearer " + token)
+        );
+
+        // ASSERT
+        anonResult.andExpect(status().isUnauthorized());
+        authResult.andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value(email))
+                .andExpect(jsonPath("$.rol").value("CLIENTE"))
+                .andExpect(content().string(not(containsString("password"))));
+    }
+
+    @Test
+    @DisplayName("Mobile Fase 0.5: GET /api/publico/taller y puente /app/pago-retorno son accesibles sin sesión")
+    void shouldExposePublicTallerAndMobileReturnBridge_whenUnauthenticated() throws Exception {
+        // ARRANGE
+        var tallerReq = get("/api/publico/taller");
+        var validBridgeReq = get("/app/pago-retorno")
+                .param("pago", "aprobado")
+                .param("pedidoId", "15")
+                .param("redirect", "mzsublimaciones://pago-retorno");
+        var maliciousBridgeReq = get("/app/pago-retorno")
+                .param("pago", "aprobado")
+                .param("pedidoId", "15")
+                .param("redirect", "https://evil.example/phish");
+
+        // ACT & ASSERT
+        mockMvc.perform(tallerReq)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.address").isNotEmpty());
+        mockMvc.perform(validBridgeReq)
+                .andExpect(status().isFound());
+        mockMvc.perform(maliciousBridgeReq)
+                .andExpect(status().isBadRequest());
+    }
 }

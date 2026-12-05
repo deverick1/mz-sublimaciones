@@ -10,6 +10,16 @@ public record CheckoutProRequest(
         FormaEntrega formaEntrega,
         String direccionEntrega,
         String notas,
-        List<CheckoutProItemRequest> items
+        List<CheckoutProItemRequest> items,
+        String mobileReturnUrl
 ) {
+    public CheckoutProRequest(
+            TipoPago tipoPago,
+            FormaEntrega formaEntrega,
+            String direccionEntrega,
+            String notas,
+            List<CheckoutProItemRequest> items
+    ) {
+        this(tipoPago, formaEntrega, direccionEntrega, notas, items, null);
+    }
 }

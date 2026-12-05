@@ -1,6 +1,7 @@
 package com.analista.mzsublimaciones.Service;
 
 import com.analista.mzsublimaciones.Dto.AuthResponse;
+import com.analista.mzsublimaciones.Dto.AuthSessionDto;
 import com.analista.mzsublimaciones.Dto.LoginRequest;
 import com.analista.mzsublimaciones.Dto.RegistroRequest;
 import com.analista.mzsublimaciones.Model.Cliente;
@@ -97,6 +98,25 @@ public class AuthService {
 
         String token = jwtService.generarToken(usuario);
         return new AuthResponse(token, usuario.getNombre(), usuario.getRol().name());
+    }
+
+    public AuthSessionDto obtenerSesionActual(String emailAutenticado) {
+        if (emailAutenticado == null || emailAutenticado.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Se requiere iniciar sesión");
+        }
+        String email = emailAutenticado.trim().toLowerCase(Locale.ROOT);
+        Usuario usuario = usuarioRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuario no encontrado"));
+        if (!usuario.isActivo()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "La cuenta se encuentra deshabilitada");
+        }
+        return new AuthSessionDto(
+                usuario.getId(),
+                usuario.getNombre(),
+                usuario.getEmail(),
+                usuario.getRol().name(),
+                usuario.isActivo()
+        );
     }
 
     private void reconciliarOVincularCliente(

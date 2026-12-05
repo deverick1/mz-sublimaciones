@@ -29,16 +29,18 @@ import java.util.Locale;
 
 /**
  * Motor oficial de precios en {@link BigDecimal} (escala 2, {@link RoundingMode#HALF_UP}).
- * Acumula {@code Q_sub} únicamente sobre prendas TEXTIL con técnica SUBLIMACION y calcula
- * cotizaciones públicas (sin costos) e internas (con costos y ganancia estimada).
+ * Modelo componible: Precio Base del Producto (minorista o mayorista si el total de unidades
+ * físicas en carrito alcanza {@value #UMBRAL_MAYORISTA_FISICO}) + Adicional fijo de estampa
+ * ({@link TarifaEstampado#getPrecioTramo1()}). Los {@link TipoProducto#DIGITAL_PACK} nunca suman
+ * al conteo físico ni reciben descuento mayorista.
  */
 @Service
 public class PricingEngineService {
 
+    public static final int UMBRAL_MAYORISTA_FISICO = 10;
+
     private static final BigDecimal HALF = new BigDecimal("0.50");
     private static final BigDecimal ZERO = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
-    private static final int UMBRAL_SEMI_MAYORISTA = 5;
-    private static final int UMBRAL_MAYORISTA = 10;
 
     private final ProductoRepository productoRepository;
     private final TarifaEstampadoRepository tarifaRepository;
@@ -65,41 +67,44 @@ public class PricingEngineService {
             throw error(HttpStatus.BAD_REQUEST, "El carrito debe contener al menos un ítem para cotizar");
         }
 
-        // Pasada 1: validar entidades y acumular Q_sub exclusivo de TEXTIL_SUBLIMACION
+        // Pasada 1: validar entidades y sumar únicamente unidades físicas (excluye DIGITAL_PACK)
         List<ItemPreparado> preparados = new ArrayList<>(request.items().size());
         int cantidadTotalUnidades = 0;
-        int cantidadSublimacionTotal = 0;
+        int cantidadFisicosTotal = 0;
 
         for (CotizacionItemRequest itemReq : request.items()) {
             ItemPreparado preparado = prepararItem(itemReq);
             preparados.add(preparado);
             cantidadTotalUnidades += preparado.cantidad();
-            if (preparado.acumulaSublimacion()) {
-                cantidadSublimacionTotal += preparado.cantidad();
+            if (preparado.esFisico()) {
+                cantidadFisicosTotal += preparado.cantidad();
             }
         }
 
-        TramoSublimacion tramo = resolverTramoSublimacion(cantidadSublimacionTotal);
-        TramoSublimacion siguienteTramo = resolverSiguienteTramo(tramo);
-        int faltan = calcularFaltanParaSiguienteTramo(cantidadSublimacionTotal, tramo);
-        String mensajeProgreso = construirMensajeProgreso(cantidadSublimacionTotal, tramo, faltan);
+        boolean aplicaMayoristaFisico = cantidadFisicosTotal >= UMBRAL_MAYORISTA_FISICO;
+        TramoSublimacion tramo = resolverTramoFisico(cantidadFisicosTotal);
+        TramoSublimacion siguienteTramo = tramo == TramoSublimacion.TRAMO_1_MINORISTA
+                ? TramoSublimacion.TRAMO_3_MAYORISTA
+                : null;
+        int faltan = tramo == TramoSublimacion.TRAMO_1_MINORISTA
+                ? UMBRAL_MAYORISTA_FISICO - cantidadFisicosTotal
+                : 0;
+        String mensajeProgreso = construirMensajeEstado(cantidadFisicosTotal, aplicaMayoristaFisico);
 
-        // Pasada 2: calcular precios, costos, ahorros y señas en BigDecimal HALF_UP
+        // Pasada 2: calcular precios (prenda base minorista/mayorista + adicional fijo de estampa)
         List<CotizacionItemPublicoDto> itemsPublicos = new ArrayList<>(preparados.size());
         List<CotizacionItemInterno> itemsInternos = new ArrayList<>(preparados.size());
         BigDecimal total = ZERO;
         BigDecimal costoTotal = ZERO;
-        BigDecimal ahorroTotalSublimacion = ZERO;
+        BigDecimal ahorroTotal = ZERO;
 
         for (ItemPreparado item : preparados) {
-            LineaCalculada linea = calcularLinea(item, tramo);
+            LineaCalculada linea = calcularLinea(item, aplicaMayoristaFisico);
             itemsPublicos.add(linea.publico());
             itemsInternos.add(linea.interno());
             total = scale(total.add(linea.publico().subtotal()));
             costoTotal = scale(costoTotal.add(linea.interno().costoSubtotal()));
-            if (item.acumulaSublimacion()) {
-                ahorroTotalSublimacion = scale(ahorroTotalSublimacion.add(linea.publico().ahorroLinea()));
-            }
+            ahorroTotal = scale(ahorroTotal.add(linea.publico().ahorroLinea()));
         }
 
         BigDecimal gananciaEstimada = scale(total.subtract(costoTotal));
@@ -109,12 +114,12 @@ public class PricingEngineService {
         CotizacionCarritoPublicaResponse resumenPublico = new CotizacionCarritoPublicaResponse(
                 itemsPublicos,
                 cantidadTotalUnidades,
-                cantidadSublimacionTotal,
+                cantidadFisicosTotal,
                 tramo,
                 faltan,
                 siguienteTramo,
                 mensajeProgreso,
-                ahorroTotalSublimacion,
+                ahorroTotal,
                 total,
                 montoSena50,
                 saldoRestanteConSena50
@@ -146,6 +151,7 @@ public class PricingEngineService {
         }
 
         InsumoBase insumo = resolverInsumoBase(req, producto);
+        boolean esFisico = producto.getTipo() != TipoProducto.DIGITAL_PACK;
         boolean esVentaLisaDeBasico = req.tecnica() == TecnicaEstampado.NONE
                 && req.tarifaEstampadoId() == null
                 && producto.isBasico();
@@ -166,15 +172,15 @@ public class PricingEngineService {
                 throw error(HttpStatus.BAD_REQUEST, "La técnica seleccionada no coincide con la tarifa de estampado elegida");
             }
 
-            boolean acumula = tarifa.getTecnica() == TecnicaEstampado.SUBLIMACION;
+            BigDecimal precioBase = resolverPrecioBaseProducto(producto);
             return new ItemPreparado(
                     req,
                     producto,
                     tarifa,
                     insumo,
                     tarifa.getTecnica(),
-                    acumula,
-                    null
+                    esFisico,
+                    precioBase != null ? precioBase : ZERO
             );
         }
 
@@ -182,7 +188,7 @@ public class PricingEngineService {
             throw error(HttpStatus.BAD_REQUEST, "Este tipo de producto no admite tarifas de estampado");
         }
 
-        BigDecimal precioFijo = resolverPrecioFijoProducto(producto);
+        BigDecimal precioFijo = resolverPrecioBaseProducto(producto);
         if (precioFijo == null || precioFijo.compareTo(BigDecimal.ZERO) <= 0) {
             throw error(HttpStatus.CONFLICT, "El producto no tiene un precio válido configurado");
         }
@@ -193,7 +199,7 @@ public class PricingEngineService {
                 null,
                 insumo,
                 TecnicaEstampado.NONE,
-                false,
+                esFisico,
                 precioFijo
         );
     }
@@ -210,35 +216,38 @@ public class PricingEngineService {
         return producto.getInsumoBase();
     }
 
-    private LineaCalculada calcularLinea(ItemPreparado item, TramoSublimacion tramo) {
-        BigDecimal precioLista;
-        BigDecimal precioAplicado;
-        BigDecimal costoUnitario;
+    private LineaCalculada calcularLinea(ItemPreparado item, boolean aplicaMayoristaFisico) {
+        BigDecimal precioBaseLista = scale(item.precioBase());
+        BigDecimal precioBaseMayorista = resolverPrecioMayoristaProducto(item.producto());
+
+        BigDecimal precioBaseAplicado = (item.esFisico()
+                && aplicaMayoristaFisico
+                && precioBaseMayorista != null
+                && precioBaseMayorista.compareTo(precioBaseLista) < 0)
+                ? precioBaseMayorista
+                : precioBaseLista;
+
+        BigDecimal adicionalEstampa = ZERO;
+        BigDecimal costoEstampa = ZERO;
         boolean requiereDosCaras = false;
 
         if (item.tarifa() != null) {
             TarifaEstampado tarifa = item.tarifa();
-            precioLista = scale(tarifa.getPrecioTramo1());
-            costoUnitario = scale(tarifa.getCostoInsumoTotal());
-            if (item.acumulaSublimacion()) {
-                precioAplicado = resolverPrecioSublimacionPorTramo(tarifa, tramo);
-                requiereDosCaras = esEstampaDobleCara(tarifa.getNombreEstampa());
-            } else {
-                precioAplicado = precioLista;
-            }
-        } else {
-            precioLista = item.precioFijo();
-            precioAplicado = precioLista;
-            costoUnitario = resolverCostoFijoProducto(item.producto(), item.insumo());
+            adicionalEstampa = scale(tarifa.getPrecioTramo1());
+            costoEstampa = scale(tarifa.getCostoInsumoTotal());
+            requiereDosCaras = esEstampaDobleCara(tarifa.getNombreEstampa());
         }
+
+        BigDecimal precioLista = scale(precioBaseLista.add(adicionalEstampa));
+        BigDecimal precioAplicado = scale(precioBaseAplicado.add(adicionalEstampa));
+        BigDecimal costoBase = resolverCostoFijoProducto(item.producto(), item.insumo());
+        BigDecimal costoUnitario = scale(costoBase.add(costoEstampa));
 
         int cantidad = item.cantidad();
         BigDecimal qty = BigDecimal.valueOf(cantidad);
         BigDecimal subtotal = scale(precioAplicado.multiply(qty));
         BigDecimal costoSubtotal = scale(costoUnitario.multiply(qty));
-        BigDecimal ahorroLinea = item.acumulaSublimacion()
-                ? scale(precioLista.subtract(precioAplicado).multiply(qty))
-                : ZERO;
+        BigDecimal ahorroLinea = scale(precioLista.subtract(precioAplicado).max(ZERO).multiply(qty));
 
         boolean disponibleBajoProduccion = item.producto().getTipo() != TipoProducto.DIGITAL_PACK
                 && obtenerStockDisponible(item.producto(), item.insumo()) < cantidad;
@@ -259,7 +268,7 @@ public class PricingEngineService {
                 talle,
                 color,
                 cantidad,
-                item.acumulaSublimacion(),
+                item.esFisico(),
                 requiereDosCaras,
                 precioLista,
                 precioAplicado,
@@ -272,62 +281,37 @@ public class PricingEngineService {
         return new LineaCalculada(publico, interno);
     }
 
-    private BigDecimal resolverPrecioSublimacionPorTramo(TarifaEstampado tarifa, TramoSublimacion tramo) {
-        return switch (tramo) {
-            case TRAMO_2_SEMI_MAYORISTA -> scale(tarifa.getPrecioTramo2() != null ? tarifa.getPrecioTramo2() : tarifa.getPrecioTramo1());
-            case TRAMO_3_MAYORISTA -> scale(tarifa.getPrecioTramo3() != null
-                    ? tarifa.getPrecioTramo3()
-                    : (tarifa.getPrecioTramo2() != null ? tarifa.getPrecioTramo2() : tarifa.getPrecioTramo1()));
-            case TRAMO_1_MINORISTA, NINGUNO -> scale(tarifa.getPrecioTramo1());
-        };
-    }
-
-    private TramoSublimacion resolverTramoSublimacion(int qSub) {
-        if (qSub <= 0) {
+    private TramoSublimacion resolverTramoFisico(int cantidadFisicos) {
+        if (cantidadFisicos <= 0) {
             return TramoSublimacion.NINGUNO;
         }
-        if (qSub < UMBRAL_SEMI_MAYORISTA) {
-            return TramoSublimacion.TRAMO_1_MINORISTA;
+        return cantidadFisicos >= UMBRAL_MAYORISTA_FISICO
+                ? TramoSublimacion.TRAMO_3_MAYORISTA
+                : TramoSublimacion.TRAMO_1_MINORISTA;
+    }
+
+    private String construirMensajeEstado(int cantidadFisicos, boolean aplicaMayoristaFisico) {
+        if (cantidadFisicos <= 0) {
+            return "";
         }
-        if (qSub < UMBRAL_MAYORISTA) {
-            return TramoSublimacion.TRAMO_2_SEMI_MAYORISTA;
-        }
-        return TramoSublimacion.TRAMO_3_MAYORISTA;
+        return aplicaMayoristaFisico
+                ? "Precio mayorista aplicado en prendas y productos físicos."
+                : "";
     }
 
-    private TramoSublimacion resolverSiguienteTramo(TramoSublimacion actual) {
-        return switch (actual) {
-            case TRAMO_1_MINORISTA -> TramoSublimacion.TRAMO_2_SEMI_MAYORISTA;
-            case TRAMO_2_SEMI_MAYORISTA -> TramoSublimacion.TRAMO_3_MAYORISTA;
-            case TRAMO_3_MAYORISTA, NINGUNO -> null;
-        };
-    }
-
-    private int calcularFaltanParaSiguienteTramo(int qSub, TramoSublimacion tramo) {
-        return switch (tramo) {
-            case TRAMO_1_MINORISTA -> UMBRAL_SEMI_MAYORISTA - qSub;
-            case TRAMO_2_SEMI_MAYORISTA -> UMBRAL_MAYORISTA - qSub;
-            case TRAMO_3_MAYORISTA, NINGUNO -> 0;
-        };
-    }
-
-    private String construirMensajeProgreso(int qSub, TramoSublimacion tramo, int faltan) {
-        return switch (tramo) {
-            case NINGUNO -> "Agregá prendas de Sublimación para sumar descuentos por cantidad (5+ y 10+ u.).";
-            case TRAMO_1_MINORISTA -> "Tenés " + qSub + " prenda(s) de Sublimación. Agregá "
-                    + faltan + " más para bajar al Precio Semi-mayorista (5-9 u.).";
-            case TRAMO_2_SEMI_MAYORISTA -> "¡Tramo Semi-mayorista activado! Agregá "
-                    + faltan + " prenda(s) de Sublimación más para acceder al Precio Mayorista (10+ u.).";
-            case TRAMO_3_MAYORISTA -> "¡Tramo Mayorista máximo activado (" + qSub + " prendas de Sublimación)!";
-        };
-    }
-
-    private BigDecimal resolverPrecioFijoProducto(Producto producto) {
-        if (producto.getPrecioFijo() != null) {
+    private BigDecimal resolverPrecioBaseProducto(Producto producto) {
+        if (producto.getPrecioFijo() != null && producto.getPrecioFijo().compareTo(BigDecimal.ZERO) > 0) {
             return scale(producto.getPrecioFijo());
         }
         if (producto.getPrecio() > 0) {
             return scale(BigDecimal.valueOf(producto.getPrecio()));
+        }
+        return null;
+    }
+
+    private BigDecimal resolverPrecioMayoristaProducto(Producto producto) {
+        if (producto.getPrecioMayorista() != null && producto.getPrecioMayorista() > 0) {
+            return scale(BigDecimal.valueOf(producto.getPrecioMayorista()));
         }
         return null;
     }
@@ -378,8 +362,8 @@ public class PricingEngineService {
             TarifaEstampado tarifa,
             InsumoBase insumo,
             TecnicaEstampado tecnicaAplicada,
-            boolean acumulaSublimacion,
-            BigDecimal precioFijo
+            boolean esFisico,
+            BigDecimal precioBase
     ) {
         int cantidad() {
             return req.cantidad();

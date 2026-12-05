@@ -25,6 +25,7 @@ import com.analista.mzsublimaciones.Repository.ClienteRepository;
 import com.analista.mzsublimaciones.Repository.DetallePedidoArchivoRepository;
 import com.analista.mzsublimaciones.Repository.PedidoRepository;
 import com.analista.mzsublimaciones.Repository.UsuarioRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -54,6 +55,7 @@ public class CheckoutProService {
     private final PedidoRepository pedidoRepository;
     private final DetallePedidoArchivoRepository archivoRepository;
     private final MercadoPagoCheckoutProClient mpClient;
+    private final MobileReturnUrlValidator mobileReturnUrlValidator;
 
     public CheckoutProService(
             PricingEngineService pricingEngineService,
@@ -63,12 +65,36 @@ public class CheckoutProService {
             DetallePedidoArchivoRepository archivoRepository,
             MercadoPagoCheckoutProClient mpClient
     ) {
+        this(
+                pricingEngineService,
+                usuarioRepository,
+                clienteRepository,
+                pedidoRepository,
+                archivoRepository,
+                mpClient,
+                new MobileReturnUrlValidator(false)
+        );
+    }
+
+    @Autowired
+    public CheckoutProService(
+            PricingEngineService pricingEngineService,
+            UsuarioRepository usuarioRepository,
+            ClienteRepository clienteRepository,
+            PedidoRepository pedidoRepository,
+            DetallePedidoArchivoRepository archivoRepository,
+            MercadoPagoCheckoutProClient mpClient,
+            MobileReturnUrlValidator mobileReturnUrlValidator
+    ) {
         this.pricingEngineService = pricingEngineService;
         this.usuarioRepository = usuarioRepository;
         this.clienteRepository = clienteRepository;
         this.pedidoRepository = pedidoRepository;
         this.archivoRepository = archivoRepository;
         this.mpClient = mpClient;
+        this.mobileReturnUrlValidator = mobileReturnUrlValidator != null
+                ? mobileReturnUrlValidator
+                : new MobileReturnUrlValidator(false);
     }
 
     @Transactional
@@ -135,6 +161,8 @@ public class CheckoutProService {
             archivoRepository.saveAll(entidadesArchivos);
         }
 
+        String validatedMobileReturnUrl = validarRetornoMovilOpcional(request.mobileReturnUrl());
+
         String tituloPreferencia = construirTituloPreferencia(pedidoGuardado, request.tipoPago());
         MpPreferenciaCreada preferencia = mpClient.crearPreferencia(new MpPreferenciaRequest(
                 pedidoGuardado.getId(),
@@ -143,7 +171,8 @@ public class CheckoutProService {
                 montoACobrar,
                 request.tipoPago(),
                 resolverNombreCompleto(usuario, cliente),
-                usuario.getEmail()
+                usuario.getEmail(),
+                validatedMobileReturnUrl
         ));
 
         pedidoGuardado.setMpPreferenceId(preferencia.preferenceId());
@@ -163,6 +192,16 @@ public class CheckoutProService {
 
     @Transactional
     public SaldoPreferenciaResponse generarPreferenciaSaldoRestante(Integer pedidoId, String usuarioEmail) {
+        return generarPreferenciaSaldoRestante(pedidoId, usuarioEmail, null);
+    }
+
+    @Transactional
+    public SaldoPreferenciaResponse generarPreferenciaSaldoRestante(
+            Integer pedidoId,
+            String usuarioEmail,
+            String mobileReturnUrl
+    ) {
+        String validatedMobileReturnUrl = validarRetornoMovilOpcional(mobileReturnUrl);
         Usuario usuario = resolverUsuarioAutenticado(usuarioEmail);
         if (pedidoId == null) {
             throw error(HttpStatus.NOT_FOUND, "Pedido no encontrado");
@@ -207,7 +246,8 @@ public class CheckoutProService {
                 saldo,
                 TipoPago.SALDO_RESTANTE,
                 resolverNombreCompleto(usuario, cliente),
-                payerEmail
+                payerEmail,
+                validatedMobileReturnUrl
         ));
 
         pedido.setMpPreferenceId(preferencia.preferenceId());
@@ -233,6 +273,7 @@ public class CheckoutProService {
                 && (request.direccionEntrega() == null || request.direccionEntrega().trim().isEmpty())) {
             throw error(HttpStatus.BAD_REQUEST, "La dirección de envío es obligatoria");
         }
+        validarRetornoMovilOpcional(request.mobileReturnUrl());
         for (CheckoutProItemRequest item : request.items()) {
             if (item == null) {
                 throw error(HttpStatus.BAD_REQUEST, "Ítem inválido en el carrito");
@@ -375,6 +416,13 @@ public class CheckoutProService {
     private String generarCodigoPedido() {
         String sufijo = UUID.randomUUID().toString().replace("-", "").substring(0, 8).toUpperCase(Locale.ROOT);
         return "MZ-" + LocalDate.now().getYear() + "-" + sufijo;
+    }
+
+    private String validarRetornoMovilOpcional(String mobileReturnUrl) {
+        if (mobileReturnUrl == null || mobileReturnUrl.isBlank()) {
+            return null;
+        }
+        return mobileReturnUrlValidator.validarYNormalizar(mobileReturnUrl);
     }
 
     private ResponseStatusException error(HttpStatus status, String message) {

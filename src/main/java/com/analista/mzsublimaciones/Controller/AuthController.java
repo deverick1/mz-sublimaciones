@@ -1,18 +1,26 @@
 package com.analista.mzsublimaciones.Controller;
 
 import com.analista.mzsublimaciones.Dto.AuthResponse;
+import com.analista.mzsublimaciones.Dto.AuthSessionDto;
 import com.analista.mzsublimaciones.Dto.LoginRequest;
 import com.analista.mzsublimaciones.Dto.RegistroRequest;
 import com.analista.mzsublimaciones.Security.JwtAuthFilter;
 import com.analista.mzsublimaciones.Service.AuthService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -44,6 +52,14 @@ public class AuthController {
         return okWithAuthCookie(response);
     }
 
+    @GetMapping("/me")
+    public ResponseEntity<AuthSessionDto> sesionActual(Authentication authentication) {
+        if (authentication == null || authentication.getName() == null || authentication.getName().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Se requiere iniciar sesión");
+        }
+        return ResponseEntity.ok(authService.obtenerSesionActual(authentication.getName()));
+    }
+
     @PostMapping("/logout")
     public ResponseEntity<Void> logout() {
         ResponseCookie expiredCookie = buildAuthCookie("", 0L);
@@ -51,6 +67,12 @@ public class AuthController {
                 .header(HttpHeaders.SET_COOKIE, expiredCookie.toString())
                 .header("Clear-Site-Data", "\"cookies\", \"storage\", \"cache\"")
                 .build();
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<Map<String, String>> manejarError(ResponseStatusException ex) {
+        return ResponseEntity.status(ex.getStatusCode())
+                .body(Map.of("error", ex.getReason() != null ? ex.getReason() : "Error de autenticación"));
     }
 
     private ResponseEntity<AuthResponse> okWithAuthCookie(AuthResponse response) {

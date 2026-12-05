@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -41,10 +42,11 @@ public class CheckoutWebController {
     @PostMapping("/api/cliente/pedidos/{pedidoId}/saldo-preferencia")
     public SaldoPreferenciaResponse generarPreferenciaSaldo(
             @PathVariable Integer pedidoId,
+            @RequestParam(name = "mobileReturnUrl", required = false) String mobileReturnUrl,
             Authentication authentication
     ) {
         String email = extraerEmailAutenticado(authentication);
-        return checkoutProService.generarPreferenciaSaldoRestante(pedidoId, email);
+        return checkoutProService.generarPreferenciaSaldoRestante(pedidoId, email, mobileReturnUrl);
     }
 
     @ExceptionHandler(ResponseStatusException.class)
