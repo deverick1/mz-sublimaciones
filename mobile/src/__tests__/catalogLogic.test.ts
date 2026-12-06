@@ -182,4 +182,20 @@ describe('Catalogo & DetalleProducto Logic (Fase 2)', () => {
     // ASSERT
     expect(formatted).toMatch(/^\$14[.,]500$/);
   });
+
+  test('shouldPreserveCustomWholesaleMinimumOrNull_whenMappingProductCardModel', () => {
+    // ARRANGE
+    const conMayorista = makeProduct({ id: 10, precioMayorista: 9500, cantidadMinimaMayorista: 6 });
+    const sinMayorista = makeProduct({ id: 11, precioMayorista: null, cantidadMinimaMayorista: null });
+
+    // ACT
+    const cardCon = toProductCardModel(conMayorista);
+    const cardSin = toProductCardModel(sinMayorista);
+
+    // ASSERT
+    expect(cardCon.precioMayorista).toBe(9500);
+    expect(cardCon.cantidadMinimaMayorista).toBe(6);
+    expect(cardSin.precioMayorista).toBeNull();
+    expect(cardSin.cantidadMinimaMayorista).toBeNull();
+  });
 });

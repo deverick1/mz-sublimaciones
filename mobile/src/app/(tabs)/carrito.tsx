@@ -205,6 +205,17 @@ export default function CarritoScreen() {
                       </Pressable>
                     ) : null}
                   </View>
+
+                  {quotedLine?.faltanParaMayorista &&
+                  quotedLine.faltanParaMayorista > 0 &&
+                  quotedLine.precioMayoristaBase != null ? (
+                    <Text style={[styles.wholesaleHint, { color: palette.success }]}>
+                      Sumá {quotedLine.faltanParaMayorista}{' '}
+                      {quotedLine.faltanParaMayorista === 1 ? 'unidad' : 'unidades'} más de este
+                      producto para mayorista ({formatArsMoney(quotedLine.precioMayoristaBase)}{' '}
+                      {estampaInfo ? 'la prenda' : 'c/u'})
+                    </Text>
+                  ) : null}
                 </View>
               </View>
 
@@ -223,7 +234,9 @@ export default function CarritoScreen() {
                         ]}>
                         <Text
                           style={[styles.appliedPillText, { color: palette.onSuccessSoft }]}>
-                          Mayorista aplicado
+                          {quotedLine?.cantidadMinimaMayorista
+                            ? `Mayorista (${quotedLine.cantidadMinimaMayorista}+ u.)`
+                            : 'Mayorista aplicado'}
                         </Text>
                       </View>
                     </View>
@@ -394,6 +407,10 @@ const styles = StyleSheet.create({
     ...Typography.labelSm,
     textDecorationLine: 'underline',
     marginLeft: 2,
+  },
+  wholesaleHint: {
+    ...Typography.labelSm,
+    marginTop: 2,
   },
   itemFooter: {
     flexDirection: 'row',

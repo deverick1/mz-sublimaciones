@@ -286,6 +286,13 @@
   color: var(--color-success);
 }
 
+.cart-item-wholesale-hint {
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-success);
+}
+
 .cart-item-edit {
   align-self: flex-start;
   margin-top: 2px;

@@ -33,6 +33,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -221,5 +222,56 @@ class CatalogoProductoServiceTest {
         assertEquals("Remera Personaliz.", dto.getNombre());
         assertEquals(Boolean.TRUE, dto.getDisponibleBajoProduccion());
         assertEquals(new BigDecimal("11000.00"), dto.getPrecioFijo());
+    }
+
+    @Test
+    @DisplayName("Mayorista Individual: Catálogo público expone mayorista válido y anula datos inválidos o de packs digitales")
+    void shouldExposeValidWholesaleAndNullOutInvalidOrDigitalWholesale_whenListingPublicCatalog() {
+        // ARRANGE
+        Producto conMayoristaValido = new Producto();
+        conMayoristaValido.setId(31);
+        conMayoristaValido.setNombre("Taza Sublimable");
+        conMayoristaValido.setTipo(TipoProducto.FISICO_LISO);
+        conMayoristaValido.setCategoriaComercial(CategoriaProducto.TAZA);
+        conMayoristaValido.setPrecioFijo(new BigDecimal("6500.00"));
+        conMayoristaValido.setPrecioMayorista(5000.0);
+        conMayoristaValido.setCantidadMinimaMayorista(6);
+        conMayoristaValido.setStock(10);
+
+        Producto sinMayorista = new Producto();
+        sinMayorista.setId(32);
+        sinMayorista.setNombre("Gorra Lisa");
+        sinMayorista.setTipo(TipoProducto.FISICO_LISO);
+        sinMayorista.setCategoriaComercial(CategoriaProducto.TEXTIL);
+        sinMayorista.setPrecioFijo(new BigDecimal("8000.00"));
+        sinMayorista.setPrecioMayorista(null);
+        sinMayorista.setCantidadMinimaMayorista(10);
+        sinMayorista.setStock(5);
+
+        Producto packDigital = new Producto();
+        packDigital.setId(33);
+        packDigital.setNombre("Pack PDF");
+        packDigital.setTipo(TipoProducto.DIGITAL_PACK);
+        packDigital.setCategoriaComercial(CategoriaProducto.DIGITAL);
+        packDigital.setPrecioFijo(new BigDecimal("4500.00"));
+        packDigital.setPrecioMayorista(3000.0);
+        packDigital.setCantidadMinimaMayorista(5);
+
+        when(productoRepository.findCatalogoPublico(null, null))
+                .thenReturn(List.of(conMayoristaValido, sinMayorista, packDigital));
+
+        // ACT
+        List<ProductoPublicDto> catalog = catalogoProductoService.listarCatalogoPublico(null, null);
+
+        // ASSERT
+        assertEquals(3, catalog.size());
+        assertEquals(5000.0, catalog.get(0).getPrecioMayorista());
+        assertEquals(6, catalog.get(0).getCantidadMinimaMayorista());
+
+        assertNull(catalog.get(1).getPrecioMayorista());
+        assertNull(catalog.get(1).getCantidadMinimaMayorista());
+
+        assertNull(catalog.get(2).getPrecioMayorista());
+        assertNull(catalog.get(2).getCantidadMinimaMayorista());
     }
 }

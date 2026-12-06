@@ -101,9 +101,13 @@ export function ProductCard({
             <Text style={[styles.metaMuted, { color: palette.textMuted }]} numberOfLines={1}>
               Descarga inmediata
             </Text>
-          ) : product.precioMayorista && product.precioMayorista > 0 ? (
+          ) : product.precioMayorista &&
+            product.precioMayorista > 0 &&
+            product.precioMayorista < product.price &&
+            product.cantidadMinimaMayorista ? (
             <Text style={[styles.wholesale, { color: palette.success }]} numberOfLines={1}>
-              {compact ? 'Mayorista' : 'May.'} {formatArsMoney(product.precioMayorista)}
+              {compact ? 'Mayorista' : 'May.'} ({product.cantidadMinimaMayorista}+){' '}
+              {formatArsMoney(product.precioMayorista)}
             </Text>
           ) : null}
         </View>

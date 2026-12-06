@@ -16,7 +16,7 @@ export interface CartItem {
   precioBase?: number;
   precio: number;
   precioMayorista: number | null;
-  cantidadMinimaMayorista: number;
+  cantidadMinimaMayorista: number | null;
   cantidad: number;
   tipo: TipoProducto;
   categoriaComercial: CategoriaProducto;

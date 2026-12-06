@@ -75,7 +75,12 @@ class PublicCarritoControllerTest {
                 new BigDecimal("9500.00"),
                 new BigDecimal("7500.00"),
                 new BigDecimal("47500.00"),
-                false
+                false,
+                true,
+                5,
+                5,
+                0,
+                new BigDecimal("8000.00")
         );
 
         CotizacionCarritoPublicaResponse responseDto = new CotizacionCarritoPublicaResponse(
@@ -124,6 +129,11 @@ class PublicCarritoControllerTest {
                 .andExpect(jsonPath("$.tramoSublimacionAplicado").value("TRAMO_2_SEMI_MAYORISTA"))
                 .andExpect(jsonPath("$.total").value(47500.0))
                 .andExpect(jsonPath("$.montoSena50").value(23750.0))
+                .andExpect(jsonPath("$.items[0].mayoristaAplicado").value(true))
+                .andExpect(jsonPath("$.items[0].cantidadMinimaMayorista").value(5))
+                .andExpect(jsonPath("$.items[0].cantidadAcumuladaProducto").value(5))
+                .andExpect(jsonPath("$.items[0].faltanParaMayorista").value(0))
+                .andExpect(jsonPath("$.items[0].precioMayoristaBase").value(8000.0))
                 .andExpect(content().string(not(containsString("costoUnitarioAplicado"))))
                 .andExpect(content().string(not(containsString("costoSubtotal"))))
                 .andExpect(content().string(not(containsString("costoTotal"))))

@@ -135,7 +135,9 @@
       precio: Number(c.precio || 0),
       precioListaUnitario: Number(c.precioListaUnitario != null ? c.precioListaUnitario : (c.precio || 0)),
       precioMayorista: c.precioMayorista != null ? Number(c.precioMayorista) : null,
-      cantidadMinimaMayorista: c.cantidadMinimaMayorista != null ? Number(c.cantidadMinimaMayorista) : 10,
+      cantidadMinimaMayorista: c.cantidadMinimaMayorista != null && Number(c.cantidadMinimaMayorista) >= 1
+        ? Number(c.cantidadMinimaMayorista)
+        : null,
       icon: c.icon || (c.taza ? 'mug' : 'shirt'),
       foto: c.foto || null,
       cat: c.cat || 'insumo',

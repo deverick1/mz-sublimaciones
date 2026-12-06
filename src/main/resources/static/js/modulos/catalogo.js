@@ -120,8 +120,10 @@
       icon: remera ? 'shirt' : (taza ? 'mug' : 'paper'),
       price: Number(product.precioFijo != null ? product.precioFijo : (product.precio || 0)),
       precioFijo: product.precioFijo != null ? Number(product.precioFijo) : null,
-      precioMayorista: product.precioMayorista ? Number(product.precioMayorista) : null,
-      cantidadMinimaMayorista: product.cantidadMinimaMayorista ? Number(product.cantidadMinimaMayorista) : 10,
+      precioMayorista: product.precioMayorista != null && Number(product.precioMayorista) > 0 ? Number(product.precioMayorista) : null,
+      cantidadMinimaMayorista: product.cantidadMinimaMayorista != null && Number(product.cantidadMinimaMayorista) >= 1
+        ? Math.round(Number(product.cantidadMinimaMayorista))
+        : null,
       desc: product.descripcion || 'Producto disponible para pedir.',
       photo: product.imagenPortadaUrl || product.foto || null,
       fotosPorColor: product.fotosPorColor || {},
@@ -235,7 +237,15 @@
 
       grid.innerHTML = list
         .map(
-          (p) => `
+          (p) => {
+            const tieneMayorista = p.tipo !== 'DIGITAL_PACK'
+              && p.precioMayorista != null
+              && p.precioMayorista > 0
+              && p.precioMayorista < p.price;
+            const mayBadge = tieneMayorista
+              ? `<span class="product-wholesale-badge">${p.cantidadMinimaMayorista ? `Mayorista (${p.cantidadMinimaMayorista}+ u.): ${money(p.precioMayorista)}` : `Mayorista ${money(p.precioMayorista)}`}</span>`
+              : '';
+            return `
       <article
         class="product-card"
         data-id="${p.id}"
@@ -248,10 +258,11 @@
         <p class="product-desc">${escapeHtml(p.desc)}</p>
         <div class="product-row">
           <span class="product-price">${money(p.price)}</span>
-          ${p.precioMayorista && p.precioMayorista > 0 ? `<span class="product-wholesale-badge">Mayorista ${money(p.precioMayorista)}</span>` : ''}
+          ${mayBadge}
         </div>
       </article>
-    `
+    `;
+          }
         )
         .join('');
     }
