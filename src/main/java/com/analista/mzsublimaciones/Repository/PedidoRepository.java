@@ -20,6 +20,8 @@ public interface PedidoRepository extends JpaRepository<Pedido, Integer> {
 
     List<Pedido> findByClienteIdAndEstadoNot(int clienteId, String estado);
 
+    List<Pedido> findByClienteIdAndEstadoNotOrderByIdDesc(int clienteId, String estado);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Pedido p where p.id = :id")
     Optional<Pedido> findByIdForUpdate(@Param("id") int id);

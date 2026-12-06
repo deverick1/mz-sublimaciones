@@ -1,5 +1,7 @@
 package com.analista.mzsublimaciones.Controller;
 
+import com.analista.mzsublimaciones.Dto.ActualizarFechaEntregaRequest;
+import com.analista.mzsublimaciones.Dto.CambiarEstadoPedidoRequest;
 import com.analista.mzsublimaciones.Model.Cliente;
 import com.analista.mzsublimaciones.Model.Producto;
 import com.analista.mzsublimaciones.Model.Pedido;
@@ -10,12 +12,15 @@ import com.analista.mzsublimaciones.Repository.PedidoRepository;
 import com.analista.mzsublimaciones.Service.PedidoService;
 import com.analista.mzsublimaciones.Service.DisenoService;
 
+import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -77,17 +82,90 @@ public class PedidoController {
         return pedidoService.marcarEntregado(id);
     }
 
+    @PutMapping("/{id}/estado")
+    public Pedido cambiarEstadoPedido(
+            @PathVariable Integer id,
+            @RequestBody(required = false) CambiarEstadoPedidoRequest request
+    ) {
+        return pedidoService.cambiarEstado(id, request != null ? request.estado() : null);
+    }
+
+    @PutMapping("/{id}/fecha-entrega")
+    public Pedido actualizarFechaEntrega(
+            @PathVariable Integer id,
+            @RequestBody(required = false) ActualizarFechaEntregaRequest request
+    ) {
+        return pedidoService.actualizarFechaEntrega(id, request != null ? request.fechaEntrega() : null);
+    }
+
     @GetMapping("/{pedidoId}/items/{itemId}/disenos/{disenoId}")
     public ResponseEntity<byte[]> obtenerDiseno(
             @PathVariable int pedidoId,
             @PathVariable int itemId,
-            @PathVariable int disenoId
+            @PathVariable int disenoId,
+            @RequestParam(name = "download", defaultValue = "false") boolean download
     ) {
         DisenoService.ArchivoAlmacenado archivo = disenoService.leerDiseno(pedidoId, itemId, disenoId);
+        return construirRespuestaArchivoDiseno(archivo, download);
+    }
+
+    @GetMapping("/{pedidoId}/items/{itemId}/disenos/{disenoId}/preview")
+    public ResponseEntity<byte[]> obtenerPreviewDiseno(
+            @PathVariable int pedidoId,
+            @PathVariable int itemId,
+            @PathVariable int disenoId,
+            @RequestParam(name = "download", defaultValue = "false") boolean download
+    ) {
+        DisenoService.ArchivoAlmacenado archivo = disenoService.leerPreviewDiseno(pedidoId, itemId, disenoId);
+        return construirRespuestaArchivoDiseno(archivo, download);
+    }
+
+    private ResponseEntity<byte[]> construirRespuestaArchivoDiseno(
+            DisenoService.ArchivoAlmacenado archivo,
+            boolean download
+    ) {
+        MediaType mediaType = archivo.tipoContenido() != null && !archivo.tipoContenido().isBlank()
+                ? MediaType.parseMediaType(archivo.tipoContenido())
+                : MediaType.APPLICATION_OCTET_STREAM;
+        String safeFilename = sanitizarNombreDescarga(archivo.nombreArchivo(), mediaType);
+        ContentDisposition disposition = (download
+                ? ContentDisposition.attachment()
+                : ContentDisposition.inline())
+                .filename(safeFilename, StandardCharsets.UTF_8)
+                .build();
         return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(archivo.tipoContenido()))
-                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + archivo.nombreArchivo() + "\"")
+                .cacheControl(CacheControl.noStore())
+                .header("X-Content-Type-Options", "nosniff")
+                .contentType(mediaType)
+                .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
                 .body(archivo.contenido());
+    }
+
+    private String sanitizarNombreDescarga(String rawFilename, MediaType mediaType) {
+        if (rawFilename != null) {
+            String normalized = rawFilename.replace('\\', '/');
+            int slash = normalized.lastIndexOf('/');
+            if (slash >= 0) {
+                normalized = normalized.substring(slash + 1);
+            }
+            normalized = normalized
+                    .replaceAll("[\\r\\n\\u0000]", "")
+                    .replaceAll("[^A-Za-z0-9._ -]", "_");
+            while (normalized.contains("..")) {
+                normalized = normalized.replace("..", "_");
+            }
+            normalized = normalized.replaceAll("^[.\\s]+|[.\\s]+$", "");
+            if (normalized.length() > 120) {
+                normalized = normalized.substring(0, 120);
+            }
+            if (!normalized.isBlank()) {
+                return normalized;
+            }
+        }
+        if (MediaType.IMAGE_PNG.isCompatibleWith(mediaType)) return "diseno.png";
+        if (MediaType.IMAGE_JPEG.isCompatibleWith(mediaType)) return "diseno.jpg";
+        if (MediaType.APPLICATION_PDF.isCompatibleWith(mediaType)) return "diseno.pdf";
+        return "diseno";
     }
 
     @ExceptionHandler(ResponseStatusException.class)

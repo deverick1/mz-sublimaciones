@@ -17,6 +17,7 @@ import com.analista.mzsublimaciones.Service.PricingEngineService;
 import com.analista.mzsublimaciones.Storage.StoredObject;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -192,5 +193,66 @@ class PublicCarritoControllerTest {
                 .andExpect(header().string("Cache-Control", containsString("no-store")))
                 .andExpect(content().contentType(MediaType.IMAGE_PNG))
                 .andExpect(content().bytes(payload));
+    }
+
+    @Test
+    @DisplayName("Pedidos BugFix: GET /api/pedidos/disenos/privado con download=true envía attachment y sanitiza el filename")
+    void shouldReturnAttachmentWithSanitizedFilename_whenDownloadParamIsTrue() throws Exception {
+        // ARRANGE
+        DisenoClienteService disenoClienteService = mock(DisenoClienteService.class);
+        byte[] payload = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
+        String storageKey = "private/disenos-clientes/arte-frente.png";
+        when(disenoClienteService.abrirStreamPrivado(storageKey))
+                .thenReturn(new StoredObject(storageKey, "image/png", payload.length, new ByteArrayInputStream(payload)));
+
+        MockMvc mockMvc = MockMvcBuilders.standaloneSetup(
+                new TallerDisenoController(disenoClienteService)
+        ).build();
+
+        // ACT
+        MvcResult asyncResult = mockMvc.perform(get("/api/pedidos/disenos/privado")
+                        .param("storageKey", storageKey)
+                        .param("download", "true")
+                        .param("filename", "../carpeta/logo\r\nfinal.png"))
+                .andExpect(request().asyncStarted())
+                .andReturn();
+        ResultActions finalResult = mockMvc.perform(asyncDispatch(asyncResult));
+
+        // ASSERT
+        finalResult.andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION, containsString("attachment")))
+                .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION, containsString("logofinal.png")))
+                .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION, not(containsString(".."))))
+                .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION, not(containsString("/"))))
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+                .andExpect(content().bytes(payload));
+    }
+
+    @Test
+    @DisplayName("Pedidos BugFix: GET /api/pedidos/disenos/privado sin parámetro download responde Content-Disposition inline")
+    void shouldReturnInlineDispositionByDefault_whenDownloadParamIsOmitted() throws Exception {
+        // ARRANGE
+        DisenoClienteService disenoClienteService = mock(DisenoClienteService.class);
+        byte[] payload = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
+        String storageKey = "private/disenos-clientes/arte-frente.png";
+        when(disenoClienteService.abrirStreamPrivado(storageKey))
+                .thenReturn(new StoredObject(storageKey, "image/png", payload.length, new ByteArrayInputStream(payload)));
+
+        MockMvc mockMvc = MockMvcBuilders.standaloneSetup(
+                new TallerDisenoController(disenoClienteService)
+        ).build();
+
+        // ACT
+        MvcResult asyncResult = mockMvc.perform(get("/api/pedidos/disenos/privado")
+                        .param("storageKey", storageKey))
+                .andExpect(request().asyncStarted())
+                .andReturn();
+        ResultActions finalResult = mockMvc.perform(asyncDispatch(asyncResult));
+
+        // ASSERT
+        finalResult.andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION, containsString("inline")))
+                .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION, containsString("arte-frente.png")))
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"));
     }
 }

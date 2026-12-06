@@ -861,18 +861,23 @@ tbody tr:hover {
 }
 
 .status.pendiente,
-.status.pendiente_pago {
+.status.pendiente_pago,
+.status.pendiente_sena {
   background: var(--warning-soft);
   color: var(--warning);
 }
 
-.status.produccion {
+.status.produccion,
+.status.en_produccion,
+.status.confirmado,
+.status.senado {
   background: var(--info-soft);
   color: var(--info);
 }
 
 .status.terminado,
-.status.entregado {
+.status.entregado,
+.status.pagado_disponible {
   background: var(--success-soft);
   color: var(--success);
 }
@@ -880,6 +885,67 @@ tbody tr:hover {
 .status.cancelado {
   background: var(--danger-soft);
   color: var(--danger);
+}
+
+.drawer-status-control {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.drawer-status-control__label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-dim);
+}
+
+.drawer-status-control__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.drawer-status-control__select {
+  flex: 1 1 180px;
+  min-width: 160px;
+  min-height: 38px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.detail-row--date {
+  align-items: center;
+}
+
+.drawer-date-control {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+
+.drawer-date-control__input {
+  min-height: 34px;
+  padding: 5px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  color-scheme: inherit;
+  font-family: inherit;
+  font-size: 0.84rem;
 }
 
 .pay-flag.si {
@@ -2204,9 +2270,54 @@ dialog.admin-lightbox-dialog img {
   border: 1px solid var(--primary);
   background: var(--primary-soft);
   color: var(--primary);
+  font-family: inherit;
   font-size: 0.8rem;
   font-weight: 700;
   text-decoration: none;
+  cursor: pointer;
+}
+
+.btn-download-diseno:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.btn-download-diseno--secondary {
+  border-color: var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.unit-download-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.unit-thumbs-pair {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.unit-thumb-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.unit-thumb-caption {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+
+.unit-design-meta {
+  flex: 1;
+  min-width: 180px;
 }
 
 .pedido-unit-design {

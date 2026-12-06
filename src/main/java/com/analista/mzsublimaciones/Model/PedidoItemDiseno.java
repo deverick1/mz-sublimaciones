@@ -48,8 +48,16 @@ public class PedidoItemDiseno {
     @Column(length = 100, unique = true)
     private String claveAlmacenamiento;
 
+    @JsonIgnore
+    @Column(name = "clave_preview", length = 512)
+    private String clavePreview;
+
     @Column(length = 500)
     private String notas;
 
     private LocalDateTime fechaExpiracion;
+
+    public boolean isPreviewDisponible() {
+        return disponible && clavePreview != null && !clavePreview.isBlank();
+    }
 }

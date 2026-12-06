@@ -410,6 +410,88 @@ body.perfil-page {
   color: var(--color-text-muted);
 }
 
+.perfil-refresh-btn {
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font-family: var(--font-theme);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 12px;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.perfil-refresh-btn:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.pedido-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+progress.pedido-progress-bar {
+  appearance: none;
+  border: 0 solid;
+  overflow: clip;
+  border-radius: 1e5px;
+  width: 100%;
+  height: 8px;
+  background: var(--color-surface-3);
+}
+
+progress.pedido-progress-bar::-webkit-progress-bar {
+  background: transparent;
+}
+
+progress.pedido-progress-bar::-webkit-progress-value {
+  background: var(--color-primary);
+  border-radius: 1e5px;
+  transition: inline-size 0.3s ease;
+}
+
+progress.pedido-progress-bar::-moz-progress-bar {
+  background: var(--color-primary);
+  border-radius: 1e5px;
+  transition: inline-size 0.3s ease;
+}
+
+.pedido-stepper {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.pedido-stepper li.is-done {
+  color: var(--color-text);
+}
+
+.pedido-stepper li.is-current {
+  color: var(--color-primary);
+  font-weight: 800;
+}
+
+.pedido-cancelado-nota {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
 .pedido-items-lista {
   background: var(--color-surface-2);
   border: 1px solid var(--color-border);

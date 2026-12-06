@@ -61,7 +61,11 @@ public record CheckoutPedidoRequest(
     public record Diseno(
             String archivoClave,
             String archivoNombre,
-            String notas
+            String notas,
+            String previewStorageKey
     ) {
+        public Diseno(String archivoClave, String archivoNombre, String notas) {
+            this(archivoClave, archivoNombre, notas, null);
+        }
     }
 }

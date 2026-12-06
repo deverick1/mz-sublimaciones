@@ -19,7 +19,9 @@ public record TallerArchivoDto(
         BigDecimal anguloGrados,
         BigDecimal anchoCm,
         BigDecimal altoCm,
-        Integer dpiCalculado
+        Integer dpiCalculado,
+        String previewStorageKey,
+        String previewDescargaUrl
 ) {
     public TallerArchivoDto(
             Long archivoId,
@@ -31,6 +33,25 @@ public record TallerArchivoDto(
             String descargaUrl
     ) {
         this(archivoId, cara, nombreOriginal, contentType, tamanoBytes, storageKey, descargaUrl,
-                null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null);
+    }
+
+    public TallerArchivoDto(
+            Long archivoId,
+            CaraDiseno cara,
+            String nombreOriginal,
+            String contentType,
+            Long tamanoBytes,
+            String storageKey,
+            String descargaUrl,
+            BigDecimal posXPct,
+            BigDecimal posYPct,
+            BigDecimal anguloGrados,
+            BigDecimal anchoCm,
+            BigDecimal altoCm,
+            Integer dpiCalculado
+    ) {
+        this(archivoId, cara, nombreOriginal, contentType, tamanoBytes, storageKey, descargaUrl,
+                posXPct, posYPct, anguloGrados, anchoCm, altoCm, dpiCalculado, null, null);
     }
 }

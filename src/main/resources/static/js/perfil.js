@@ -21,6 +21,29 @@
     return TABS_VALIDOS.has(clean) ? clean : 'pedidos';
   }
 
+  function normalizarEstadoPerfil(pedidoOrEstado) {
+    let raw = '';
+    if (pedidoOrEstado && typeof pedidoOrEstado === 'object') {
+      raw = pedidoOrEstado.estado || pedidoOrEstado.estadoV3 || '';
+    } else {
+      raw = pedidoOrEstado || '';
+    }
+    const clean = String(raw).trim().toLowerCase();
+    if (!clean) return 'pendiente';
+    if (clean === 'en_produccion') return 'produccion';
+    return clean;
+  }
+
+  function obtenerPasoProgresoPedido(estadoRaw) {
+    const est = normalizarEstadoPerfil(estadoRaw);
+    if (est === 'cancelado' || est === 'pendiente_pago') return 0;
+    if (est === 'entregado' || est === 'pagado_disponible') return 4;
+    if (est === 'terminado') return 3;
+    if (est === 'produccion') return 2;
+    if (est === 'pendiente' || est === 'pendiente_sena' || est === 'senado' || est === 'confirmado') return 1;
+    return 1;
+  }
+
   function calcularResumenPerfil(pedidos, descargas) {
     const listPedidos = Array.isArray(pedidos) ? pedidos : [];
     const listDescargas = Array.isArray(descargas) ? descargas : [];
@@ -30,7 +53,7 @@
 
     listPedidos.forEach((p) => {
       if (!p || typeof p !== 'object') return;
-      const estado = String(p.estado || 'pendiente').trim().toLowerCase();
+      const estado = normalizarEstadoPerfil(p);
       if (estado !== 'entregado' && estado !== 'cancelado') {
         pedidosActivos += 1;
       }
@@ -56,12 +79,12 @@
     const list = Array.isArray(pedidos) ? pedidos : [];
     if (filtro === 'activos') {
       return list.filter((p) => {
-        const est = String(p?.estado || '').toLowerCase();
+        const est = normalizarEstadoPerfil(p);
         return est !== 'entregado' && est !== 'cancelado';
       });
     }
     if (filtro === 'entregados') {
-      return list.filter((p) => String(p?.estado || '').toLowerCase() === 'entregado');
+      return list.filter((p) => normalizarEstadoPerfil(p) === 'entregado');
     }
     return list;
   }
@@ -132,10 +155,12 @@
     const ESTADO_CLASS = {
       pendiente: 'is-pending',
       pendiente_pago: 'is-muted',
+      pendiente_sena: 'is-pending',
       senado: 'is-info',
       pagado_disponible: 'is-success',
       confirmado: 'is-success',
       produccion: 'is-info',
+      en_produccion: 'is-info',
       terminado: 'is-ready',
       entregado: 'is-success',
       cancelado: 'is-danger'
@@ -144,10 +169,12 @@
     const ESTADO_LABEL = {
       pendiente: 'Pendiente',
       pendiente_pago: 'Esperando pago',
+      pendiente_sena: 'Pendiente de seña',
       senado: 'Señado 50%',
       pagado_disponible: 'Pagado / Disponible',
       confirmado: 'Confirmado',
       produccion: 'En producción',
+      en_produccion: 'En producción',
       terminado: 'Listo para retirar',
       entregado: 'Entregado',
       cancelado: 'Cancelado'
@@ -156,7 +183,15 @@
     const rootEl = document.getElementById('perfilRoot');
     const user = getUser();
 
-    if (!rootEl) return { normalizarTabInicial, calcularResumenPerfil, filtrarPedidosPerfil };
+    if (!rootEl) {
+      return {
+        normalizarTabInicial,
+        normalizarEstadoPerfil,
+        obtenerPasoProgresoPedido,
+        calcularResumenPerfil,
+        filtrarPedidosPerfil
+      };
+    }
 
     if (!user || !getToken()) {
       rootEl.innerHTML = `
@@ -178,17 +213,35 @@
       document.getElementById('perfilLoginBtn')?.addEventListener('click', () => {
         if (typeof window.openAuthModal === 'function') window.openAuthModal('login');
       });
-      return { normalizarTabInicial, calcularResumenPerfil, filtrarPedidosPerfil };
+      return {
+        normalizarTabInicial,
+        normalizarEstadoPerfil,
+        obtenerPasoProgresoPedido,
+        calcularResumenPerfil,
+        filtrarPedidosPerfil
+      };
     }
 
     if (user.rol === 'ADMIN' || user.rol === 'EMPLEADO') {
       window.location.replace('/admin');
-      return { normalizarTabInicial, calcularResumenPerfil, filtrarPedidosPerfil };
+      return {
+        normalizarTabInicial,
+        normalizarEstadoPerfil,
+        obtenerPasoProgresoPedido,
+        calcularResumenPerfil,
+        filtrarPedidosPerfil
+      };
     }
 
     if (user.rol !== 'CLIENTE') {
       window.location.replace('/');
-      return { normalizarTabInicial, calcularResumenPerfil, filtrarPedidosPerfil };
+      return {
+        normalizarTabInicial,
+        normalizarEstadoPerfil,
+        obtenerPasoProgresoPedido,
+        calcularResumenPerfil,
+        filtrarPedidosPerfil
+      };
     }
 
     let pedidosCache = [];
@@ -248,6 +301,7 @@
             <button type="button" class="perfil-chip is-active" data-filtro-pedido="todos">Todos</button>
             <button type="button" class="perfil-chip" data-filtro-pedido="activos">Activos</button>
             <button type="button" class="perfil-chip" data-filtro-pedido="entregados">Entregados</button>
+            <button type="button" class="perfil-refresh-btn" id="perfilRefreshPedidosBtn" title="Actualizar estado de pedidos">Actualizar</button>
           </div>
         </div>
         <div class="pedidos-grid" id="pedidosGrid">
@@ -440,9 +494,29 @@
       }
 
       pedidosGrid.innerHTML = lista.map((p) => {
-        const estado = String(p.estado || 'pendiente').toLowerCase();
+        const estado = normalizarEstadoPerfil(p);
         const estadoClass = ESTADO_CLASS[estado] || 'is-muted';
-        const label = ESTADO_LABEL[estado] || estado;
+        const label = estado === 'terminado' && String(p.formaEntrega || '').toLowerCase() === 'envio'
+          ? 'Listo para envío'
+          : (ESTADO_LABEL[estado] || estado);
+        const paso = obtenerPasoProgresoPedido(estado);
+
+        let progresoHtml = '';
+        if (estado === 'cancelado') {
+          progresoHtml = '<p class="pedido-cancelado-nota">Este pedido fue cancelado.</p>';
+        } else if (estado !== 'pagado_disponible' && estado !== 'pendiente_pago') {
+          progresoHtml = `
+            <div class="pedido-progress">
+              <progress class="pedido-progress-bar" value="${paso}" max="4" aria-label="Progreso del pedido #${esc(String(p.id))}: ${esc(label)} (paso ${paso} de 4)"></progress>
+              <ol class="pedido-stepper" aria-hidden="true">
+                <li class="${paso >= 1 ? 'is-done' : ''}${paso === 1 ? ' is-current' : ''}">Confirmado</li>
+                <li class="${paso >= 2 ? 'is-done' : ''}${paso === 2 ? ' is-current' : ''}">Producción</li>
+                <li class="${paso >= 3 ? 'is-done' : ''}${paso === 3 ? ' is-current' : ''}">Terminado</li>
+                <li class="${paso >= 4 ? 'is-done' : ''}${paso === 4 ? ' is-current' : ''}">Entregado</li>
+              </ol>
+            </div>
+          `;
+        }
 
         const estadoFinanciero = String(p.estadoFinanciero || '').toUpperCase();
         const saldo = p.saldoRestante != null ? Number(p.saldoRestante) : (p.pagado ? 0 : Number(p.monto));
@@ -504,6 +578,8 @@
               </div>
             </div>
 
+            ${progresoHtml}
+
             ${itemsHtml}
 
             <p class="pedido-meta">
@@ -546,9 +622,19 @@
       renderPedidos();
     });
 
+    document.getElementById('perfilRefreshPedidosBtn')?.addEventListener('click', () => {
+      cargarPedidos();
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        cargarPedidos();
+      }
+    });
+
     async function cargarPedidos() {
       try {
-        const res = await authFetch(`${API_BASE}/api/cliente/pedidos`);
+        const res = await authFetch(`${API_BASE}/api/cliente/pedidos`, { cache: 'no-store' });
         if (res.status === 401 || res.status === 403) {
           clearSession();
           window.location.href = '/';
@@ -935,6 +1021,8 @@
 
   return {
     normalizarTabInicial,
+    normalizarEstadoPerfil,
+    obtenerPasoProgresoPedido,
     calcularResumenPerfil,
     filtrarPedidosPerfil
   };

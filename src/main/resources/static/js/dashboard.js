@@ -774,7 +774,19 @@ function nombreCompleto(c) {
 function initials(name) {
   return (name || '—').split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 }
-const estadoLabel = { pendiente: 'Pendiente', pendiente_pago: 'Pago pendiente', produccion: 'Producción', terminado: 'Terminado', entregado: 'Entregado', cancelado: 'Cancelado' };
+const estadoLabel = {
+  pendiente: 'Pendiente',
+  pendiente_pago: 'Pendiente',
+  pendiente_sena: 'Pendiente',
+  senado: 'Señado 50%',
+  confirmado: 'Confirmado',
+  produccion: 'Producción',
+  en_produccion: 'Producción',
+  terminado: 'Terminado',
+  entregado: 'Entregado',
+  pagado_disponible: 'Pagado / Disponible',
+  cancelado: 'Cancelado'
+};
 
 function detailRow(label, value, extraClass = '') {
   const cls = extraClass ? `detail-row ${extraClass}` : 'detail-row';
