@@ -29,6 +29,7 @@ public class InsumoRequest {
     private Double precio;
     private Double precioMayorista;
     private Integer cantidadMinimaMayorista;
+    private Boolean limpiarPrecioMayorista;
     private String proveedor;
     private String foto;
     private Boolean publicarEnTienda;

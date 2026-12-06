@@ -3,9 +3,11 @@ package com.analista.mzsublimaciones.Controller;
 import com.analista.mzsublimaciones.Model.Producto;
 import com.analista.mzsublimaciones.Service.InsumoRequest;
 import com.analista.mzsublimaciones.Service.InsumoService;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/insumos")
@@ -41,5 +43,10 @@ public class InsumoController {
     @DeleteMapping("/{id}")
     public String eliminarInsumo(@PathVariable Integer id) {
         return insumoService.eliminarInsumo(id);
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<Map<String, String>> handleIllegalArgument(IllegalArgumentException ex) {
+        return ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
     }
 }

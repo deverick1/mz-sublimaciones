@@ -57,6 +57,72 @@
     return catalogos;
   }
 
+  function validarDescuentoMayorista(precioMinorista, precioMayoristaRaw, cantidadMinimaRaw) {
+    const rawPrecioMay = precioMayoristaRaw == null ? '' : String(precioMayoristaRaw).trim();
+    const rawCantMin = cantidadMinimaRaw == null ? '' : String(cantidadMinimaRaw).trim();
+    const precioRetail = Number(precioMinorista);
+
+    if (rawPrecioMay === '' && rawCantMin === '') {
+      return {
+        ok: true,
+        error: '',
+        precioMayorista: null,
+        cantidadMinimaMayorista: null,
+        limpiarPrecioMayorista: true
+      };
+    }
+
+    if (rawPrecioMay === '' && rawCantMin !== '') {
+      return {
+        ok: false,
+        field: 'precioMayorista',
+        error: 'Ingresá un precio mayorista o dejá ambos campos vacíos para desactivar el descuento.'
+      };
+    }
+
+    const precioMay = Number(rawPrecioMay);
+    if (!Number.isFinite(precioMay) || precioMay <= 0) {
+      return {
+        ok: false,
+        field: 'precioMayorista',
+        error: 'El precio mayorista debe ser un número mayor a 0.'
+      };
+    }
+
+    if (Number.isFinite(precioRetail) && precioRetail > 0 && precioMay >= precioRetail) {
+      return {
+        ok: false,
+        field: 'precioMayorista',
+        error: 'El precio mayorista debe ser menor al precio minorista.'
+      };
+    }
+
+    if (rawCantMin === '') {
+      return {
+        ok: false,
+        field: 'cantidadMinimaMayorista',
+        error: 'Indicá la cantidad mínima de unidades para activar el precio mayorista.'
+      };
+    }
+
+    const cantMin = Number(rawCantMin);
+    if (!Number.isInteger(cantMin) || cantMin < 1) {
+      return {
+        ok: false,
+        field: 'cantidadMinimaMayorista',
+        error: 'La cantidad mínima mayorista debe ser un entero mayor o igual a 1.'
+      };
+    }
+
+    return {
+      ok: true,
+      error: '',
+      precioMayorista: precioMay,
+      cantidadMinimaMayorista: cantMin,
+      limpiarPrecioMayorista: false
+    };
+  }
+
   function filtrarProductosAdmin(productos, filtros) {
     const lista = Array.isArray(productos) ? productos : [];
     const opts = filtros || {};
@@ -313,9 +379,9 @@
 
       if (detalle) {
         const isBajo = (i.cantidad ?? i.stock ?? 0) <= (i.minimo ?? 0);
-        const mayoristaText = i.precioMayorista && i.precioMayorista > 0
-          ? `${fmtMoney(i.precioMayorista)} <small>(desde ${i.cantidadMinimaMayorista || 10} un.)</small>`
-          : 'No configurado';
+        const mayoristaText = i.precioMayorista && i.precioMayorista > 0 && i.cantidadMinimaMayorista >= 1
+          ? `${fmtMoney(i.precioMayorista)} <small>(desde ${i.cantidadMinimaMayorista} un.)</small>`
+          : 'Sin descuento mayorista';
         const etiquetaText = normalizarEtiqueta(i.etiqueta) || 'Sin etiqueta';
         const catalogos = obtenerCatalogosProducto(i);
         const tallesProd = normalizarListaTalles(i.tallesDisponibles || i.talles);
@@ -578,10 +644,15 @@
       document.getElementById('insPrecio').value = i.precio ?? '';
 
       const precioMayEl = document.getElementById('insPrecioMayorista');
-      if (precioMayEl) precioMayEl.value = i.precioMayorista ?? '';
+      const tieneMay = i.precioMayorista != null && Number(i.precioMayorista) > 0;
+      if (precioMayEl) precioMayEl.value = tieneMay ? i.precioMayorista : '';
 
       const cantMinEl = document.getElementById('insCantidadMinimaMayorista');
-      if (cantMinEl) cantMinEl.value = i.cantidadMinimaMayorista ?? 10;
+      if (cantMinEl) {
+        cantMinEl.value = (tieneMay && i.cantidadMinimaMayorista != null && Number(i.cantidadMinimaMayorista) >= 1)
+          ? i.cantidadMinimaMayorista
+          : '';
+      }
 
       document.getElementById('insProveedor').value = i.proveedor || '';
 
@@ -656,7 +727,7 @@
       const precioMayEl = document.getElementById('insPrecioMayorista');
       if (precioMayEl) precioMayEl.value = '';
       const cantMinEl = document.getElementById('insCantidadMinimaMayorista');
-      if (cantMinEl) cantMinEl.value = 10;
+      if (cantMinEl) cantMinEl.value = '';
     }
 
     function openAddInsumoModal(idToEdit) {
@@ -880,10 +951,18 @@
       const precio = Number(document.getElementById('insPrecio').value);
 
       const precioMayoristaVal = document.getElementById('insPrecioMayorista')?.value;
-      const precioMayorista = precioMayoristaVal !== '' && !isNaN(Number(precioMayoristaVal)) && Number(precioMayoristaVal) > 0 ? Number(precioMayoristaVal) : null;
-
       const cantMinVal = document.getElementById('insCantidadMinimaMayorista')?.value;
-      const cantidadMinimaMayorista = cantMinVal !== '' && !isNaN(Number(cantMinVal)) && Number(cantMinVal) > 0 ? Number(cantMinVal) : 10;
+      const checkMay = validarDescuentoMayorista(precio, precioMayoristaVal, cantMinVal);
+      if (!checkMay.ok) {
+        const targetId = checkMay.field === 'cantidadMinimaMayorista'
+          ? 'insCantidadMinimaMayorista'
+          : 'insPrecioMayorista';
+        mostrarErrorModalInsumo(checkMay.error, document.getElementById(targetId));
+        return;
+      }
+      const precioMayorista = checkMay.precioMayorista;
+      const cantidadMinimaMayorista = checkMay.cantidadMinimaMayorista;
+      const limpiarPrecioMayorista = checkMay.limpiarPrecioMayorista;
 
       const proveedor = document.getElementById('insProveedor').value.trim();
       const publicarEnTienda = document.getElementById('insPublicar')?.checked === true;
@@ -937,6 +1016,7 @@
           precio,
           precioMayorista,
           cantidadMinimaMayorista,
+          limpiarPrecioMayorista,
           proveedor,
           foto,
           fotosPorColor,
@@ -975,9 +1055,9 @@
         setTimeout(closeAddInsumoModal, 700);
       } catch (err) {
         mostrarErrorModalInsumo(
-          insumoEditId
+          (err && err.message) || (insumoEditId
             ? 'No se pudo actualizar el producto.'
-            : 'No se pudo guardar el producto. Revisá la conexión con el servidor.',
+            : 'No se pudo guardar el producto. Revisá la conexión con el servidor.'),
           null
         );
       }
@@ -997,6 +1077,7 @@
     normalizarEtiqueta: normalizarEtiqueta,
     normalizarListaTalles: normalizarListaTalles,
     obtenerCatalogosProducto: obtenerCatalogosProducto,
+    validarDescuentoMayorista: validarDescuentoMayorista,
     filtrarProductosAdmin: filtrarProductosAdmin
   };
 });

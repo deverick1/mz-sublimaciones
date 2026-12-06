@@ -171,24 +171,35 @@
       const money = window.money || ((n) => '$' + n);
       const comp = comportamiento || resolverComportamientoModal(product, permitePersonalizarEnCatalogoActual());
       const precioBase = Number(product.price || 0);
-      const mayLabel = product.precioMayorista && Number(product.precioMayorista) > 0
-        ? ` · Mayorista (10+ físicos): ${money(product.precioMayorista)} la prenda`
+      const minMay = product.cantidadMinimaMayorista != null && Number(product.cantidadMinimaMayorista) >= 1
+        ? Math.round(Number(product.cantidadMinimaMayorista))
+        : null;
+      const tieneMayorista = product.tipo !== 'DIGITAL_PACK'
+        && product.precioMayorista != null
+        && Number(product.precioMayorista) > 0
+        && Number(product.precioMayorista) < precioBase
+        && minMay != null;
+      const mayTexto = tieneMayorista
+        ? `Mayorista (desde ${minMay} ${minMay === 1 ? 'unidad' : 'unidades'} de este producto): ${money(product.precioMayorista)} ${comp.mostrarTecnica ? 'la prenda' : 'c/u'}`
         : '';
 
       if (!comp.mostrarTecnica) {
-        productDetailPrice.innerHTML = mayLabel
-          ? `${money(precioBase)} <small style="display:block; font-size:0.82rem; color:#059669; font-weight:600; margin-top:2px;">Mayorista (10+ físicos): ${money(product.precioMayorista)} c/u</small>`
+        productDetailPrice.innerHTML = mayTexto
+          ? `${money(precioBase)} <small style="display:block; font-size:0.82rem; color:#059669; font-weight:600; margin-top:2px;">${mayTexto}</small>`
           : money(precioBase);
         return;
       }
 
       const tarifaInicial = obtenerTarifaInicialPorTecnica(tecnica);
       if (!tarifaInicial) {
-        productDetailPrice.textContent = money(precioBase);
+        productDetailPrice.innerHTML = mayTexto
+          ? `${money(precioBase)} <small style="display:block; font-size:0.82rem; color:#059669; font-weight:600; margin-top:2px;">${mayTexto}</small>`
+          : money(precioBase);
         return;
       }
 
       const adicionalEstampa = Number(tarifaInicial.precioTramo1 || 0);
+      const mayLabel = mayTexto ? ` · ${mayTexto}` : '';
       productDetailPrice.innerHTML = `${money(precioBase)} <small style="display:block; font-size:0.82rem; color:#059669; font-weight:600; margin-top:2px;">+ adicional estampa desde ${money(adicionalEstampa)} (según tamaño en editor)${mayLabel}</small>`;
     }
 
@@ -477,7 +488,9 @@
             precio: precioInicial,
             precioListaUnitario: precioInicial,
             precioMayorista: currentProduct.precioMayorista || null,
-            cantidadMinimaMayorista: currentProduct.cantidadMinimaMayorista || 10,
+            cantidadMinimaMayorista: currentProduct.cantidadMinimaMayorista != null && Number(currentProduct.cantidadMinimaMayorista) >= 1
+              ? Number(currentProduct.cantidadMinimaMayorista)
+              : null,
             icon: currentProduct.icon,
             foto: fotoVariante,
             cat: currentProduct.cat,

@@ -128,16 +128,36 @@
   }
 
   function getEffectiveUnitPrice(item, allItems) {
-    const minMayorista = Number(item.cantidadMinimaMayorista || 10);
-    const mayoristaPrice = item.precioMayorista != null && Number(item.precioMayorista) > 0 ? Number(item.precioMayorista) : null;
-    if (!mayoristaPrice) return Number(item.precio || 0);
+    if (!item || typeof item !== 'object') return 0;
+    const unitTotalLista = Number(
+      item.precioListaUnitario != null ? item.precioListaUnitario : (item.precio || 0)
+    );
+    if (item.tipo === 'DIGITAL_PACK') {
+      return unitTotalLista;
+    }
+
+    const precioBase = Number(item.precioBase != null ? item.precioBase : unitTotalLista);
+    const adicionalEstampa = Math.max(0, unitTotalLista - precioBase);
+    const mayoristaPrice =
+      item.precioMayorista != null && Number(item.precioMayorista) > 0
+        ? Number(item.precioMayorista)
+        : null;
+    const minMayorista =
+      item.cantidadMinimaMayorista != null && Number(item.cantidadMinimaMayorista) >= 1
+        ? Number(item.cantidadMinimaMayorista)
+        : null;
+
+    if (!mayoristaPrice || !minMayorista || !(mayoristaPrice < precioBase)) {
+      return unitTotalLista;
+    }
 
     const itemsList = allItems || cartItems;
+    const targetId = String(item.productId || item.id);
     const totalQty = itemsList
-      .filter((ci) => String(ci.productId || ci.id) === String(item.productId || item.id))
+      .filter((ci) => ci && String(ci.productId || ci.id) === targetId)
       .reduce((sum, ci) => sum + Number(ci.cantidad || 0), 0);
 
-    return totalQty >= minMayorista ? mayoristaPrice : Number(item.precio || 0);
+    return totalQty >= minMayorista ? (mayoristaPrice + adicionalEstampa) : unitTotalLista;
   }
 
   function cartTotal() {
@@ -190,8 +210,9 @@
     cartItemsList.innerHTML = cartItems
       .map(
         (i) => {
+          const listPrice = Number(i.precioListaUnitario != null ? i.precioListaUnitario : (i.precio || 0));
           const effPrice = getEffectiveUnitPrice(i, cartItems);
-          const isMay = i.precioMayorista && effPrice === Number(i.precioMayorista);
+          const isMay = effPrice < listPrice;
           return `
         <div class="cart-item">
           <div class="cart-item-thumb">
@@ -895,6 +916,7 @@
 
   window.mzCart.saveCart = saveCart;
   window.mzCart.syncSharedDesignUnits = syncSharedDesignUnits;
+  window.mzCart.getEffectiveUnitPrice = getEffectiveUnitPrice;
   window.mzCart.addToCart = addToCart;
   window.mzCart.removeFromCart = removeFromCart;
   window.mzCart.renderCart = renderCart;

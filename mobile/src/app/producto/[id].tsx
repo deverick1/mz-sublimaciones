@@ -209,7 +209,13 @@ export default function ProductoDetalleScreen() {
   const totalEstimated = unitEstimated * cantidad;
   const showWholesaleBanner =
     product.tipo !== 'DIGITAL_PACK' &&
-    Boolean(product.precioMayorista && product.precioMayorista > 0);
+    Boolean(
+      product.precioMayorista &&
+        product.precioMayorista > 0 &&
+        product.precioMayorista < product.price &&
+        product.cantidadMinimaMayorista != null &&
+        product.cantidadMinimaMayorista >= 1
+    );
 
   const handleGalleryMomentumEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const idx = Math.round(e.nativeEvent.contentOffset.x / Math.max(1, screenWidth));
@@ -456,9 +462,8 @@ export default function ProductoDetalleScreen() {
                 style={[styles.wholesaleBanner, { backgroundColor: palette.successSoft }]}>
                 <Text
                   style={[styles.wholesaleBannerCopy, { color: palette.onSuccessSoft }]}>
-                  {product.taza
-                    ? 'Descuento mayorista llevando 10 o más unidades'
-                    : 'Descuento mayorista llevando 10 o más prendas'}
+                  Descuento mayorista llevando {product.cantidadMinimaMayorista} o más{' '}
+                  {product.taza ? 'unidades' : 'prendas'} de este producto
                 </Text>
                 <Text
                   style={[styles.wholesaleBannerPrice, { color: palette.onSuccessSoft }]}>

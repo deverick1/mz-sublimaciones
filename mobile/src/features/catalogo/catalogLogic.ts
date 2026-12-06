@@ -18,7 +18,7 @@ export interface ProductCardModel {
   price: number;
   precioFijo: number | null;
   precioMayorista: number | null;
-  cantidadMinimaMayorista: number;
+  cantidadMinimaMayorista: number | null;
   desc: string;
   photo: string | null;
   fotosPorColor: Record<string, string>;
@@ -163,10 +163,14 @@ export function toProductCardModel(product: ProductoPublicDto): ProductCardModel
     icon: remera ? 'shirt' : taza ? 'mug' : 'paper',
     price: Number(product.precioFijo != null ? product.precioFijo : product.precio ?? 0),
     precioFijo: product.precioFijo != null ? Number(product.precioFijo) : null,
-    precioMayorista: product.precioMayorista ? Number(product.precioMayorista) : null,
-    cantidadMinimaMayorista: product.cantidadMinimaMayorista
-      ? Number(product.cantidadMinimaMayorista)
-      : 10,
+    precioMayorista:
+      product.precioMayorista != null && Number(product.precioMayorista) > 0
+        ? Number(product.precioMayorista)
+        : null,
+    cantidadMinimaMayorista:
+      product.cantidadMinimaMayorista != null && Number(product.cantidadMinimaMayorista) >= 1
+        ? Math.round(Number(product.cantidadMinimaMayorista))
+        : null,
     desc: product.descripcion || 'Producto disponible para pedir.',
     photo: product.imagenPortadaUrl || product.foto || null,
     fotosPorColor: product.fotosPorColor ?? {},

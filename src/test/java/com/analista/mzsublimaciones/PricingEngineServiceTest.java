@@ -41,8 +41,9 @@ import static org.mockito.Mockito.when;
 
 /**
  * Unit test suite for {@link PricingEngineService} following ATDD and AAA pattern.
- * Business model: Prenda Base (minorista o mayorista si Q_fisico >= 10) + Adicional de Estampa fijo.
- * Los packs digitales (DIGITAL_PACK) nunca suman al conteo físico ni activan descuento mayorista.
+ * Business model: Prenda Base (minorista o mayorista si Q_producto >= cantidadMinimaMayorista del producto)
+ * + Adicional de Estampa fijo. Productos distintos NO suman entre sí y los packs digitales (DIGITAL_PACK)
+ * nunca activan descuento mayorista.
  */
 class PricingEngineServiceTest {
 
@@ -100,18 +101,18 @@ class PricingEngineServiceTest {
     }
 
     @Test
-    @DisplayName("Regla Componible: Con 10+ físicos combinados (básicos + personalizadas + tazas) baja SOLO la prenda base y la estampa queda fija")
-    void shouldApplyWholesaleToBaseGarmentsAndKeepStampAddonFixed_whenCombinedPhysicalUnitsReachTen() {
+    @DisplayName("Regla Individual: Productos distintos que suman 10 físicos NO activan mayorista si ninguno alcanza su mínimo")
+    void shouldNotApplyWholesale_whenCombinedDistinctProductsReachTenWithoutMeetingIndividualMinimums() {
         // ARRANGE
         Producto remeraLisa = crearProductoFijo(
                 1, "Remera Básica Lisa", TipoProducto.FISICO_LISO, CategoriaProducto.TEXTIL,
-                new BigDecimal("10000.00"), new BigDecimal("8000.00"), new BigDecimal("5000.00"));
+                new BigDecimal("10000.00"), new BigDecimal("8000.00"), 10, new BigDecimal("5000.00"));
         Producto remeraPers = crearProductoPersonalizado(
                 2, "Remera Modal Personalizable", TecnicaEstampado.SUBLIMACION,
-                new BigDecimal("10000.00"), new BigDecimal("8000.00"), new BigDecimal("5000.00"));
+                new BigDecimal("10000.00"), new BigDecimal("8000.00"), 10, new BigDecimal("5000.00"));
         Producto taza = crearProductoFijo(
                 3, "Taza Cerámica", TipoProducto.FISICO_LISO, CategoriaProducto.TAZA,
-                new BigDecimal("6500.00"), new BigDecimal("5000.00"), new BigDecimal("2900.00"));
+                new BigDecimal("6500.00"), new BigDecimal("5000.00"), 10, new BigDecimal("2900.00"));
 
         TarifaEstampado frenteEspalda = crearTarifaSublimacion(
                 5L, "Frente + espalda", new BigDecimal("2000.00"),
@@ -122,7 +123,7 @@ class PricingEngineServiceTest {
         when(productoRepository.findById(3)).thenReturn(Optional.of(taza));
         when(tarifaRepository.findById(5L)).thenReturn(Optional.of(frenteEspalda));
 
-        // 5 lisas + 2 personalizadas + 3 tazas = 10 unidades físicas
+        // 5 lisas + 2 personalizadas + 3 tazas = 10 unidades físicas combinadas, pero ninguna llega a 10
         CotizacionCarritoRequest request = new CotizacionCarritoRequest(List.of(
                 new CotizacionItemRequest(1, null, null, TecnicaEstampado.NONE, 5, "M", "Blanco"),
                 new CotizacionItemRequest(2, 5L, null, TecnicaEstampado.SUBLIMACION, 2, "L", "Blanco"),
@@ -136,53 +137,206 @@ class PricingEngineServiceTest {
         CotizacionCarritoPublicaResponse response = resultado.resumenPublico();
         assertEquals(10, response.cantidadTotalUnidades());
         assertEquals(10, response.cantidadSublimacionTotal());
-        assertEquals(TramoSublimacion.TRAMO_3_MAYORISTA, response.tramoSublimacionAplicado());
+        assertEquals(TramoSublimacion.TRAMO_1_MINORISTA, response.tramoSublimacionAplicado());
+        assertEquals(new BigDecimal("0.00"), response.ahorroTotalSublimacion());
 
-        // 5 lisas: $8.000 c/u = $40.000 (ahorro $10.000)
         CotizacionItemPublicoDto lineaLisa = response.items().get(0);
-        assertEquals(new BigDecimal("10000.00"), lineaLisa.precioListaUnitario());
-        assertEquals(new BigDecimal("8000.00"), lineaLisa.precioUnitarioAplicado());
-        assertEquals(new BigDecimal("10000.00"), lineaLisa.ahorroLinea());
-        assertEquals(new BigDecimal("40000.00"), lineaLisa.subtotal());
+        assertEquals(new BigDecimal("10000.00"), lineaLisa.precioUnitarioAplicado());
+        assertFalse(lineaLisa.mayoristaAplicado());
+        assertEquals(10, lineaLisa.cantidadMinimaMayorista());
+        assertEquals(5, lineaLisa.faltanParaMayorista());
+        assertEquals(new BigDecimal("8000.00"), lineaLisa.precioMayoristaBase());
 
-        // 2 personalizadas: base $8.000 + estampa fija $6.000 = $14.000 c/u (lista $16.000, ahorro $4.000)
         CotizacionItemPublicoDto lineaPers = response.items().get(1);
-        assertEquals(new BigDecimal("16000.00"), lineaPers.precioListaUnitario());
-        assertEquals(new BigDecimal("14000.00"), lineaPers.precioUnitarioAplicado());
-        assertEquals(new BigDecimal("4000.00"), lineaPers.ahorroLinea());
-        assertEquals(new BigDecimal("28000.00"), lineaPers.subtotal());
+        assertEquals(new BigDecimal("16000.00"), lineaPers.precioUnitarioAplicado());
+        assertFalse(lineaPers.mayoristaAplicado());
+        assertEquals(10, lineaPers.cantidadMinimaMayorista());
+        assertEquals(8, lineaPers.faltanParaMayorista());
+        assertEquals(new BigDecimal("8000.00"), lineaPers.precioMayoristaBase());
         assertTrue(lineaPers.requiereDosCaras());
 
-        // 3 tazas: $5.000 c/u = $15.000 (ahorro $4.500)
         CotizacionItemPublicoDto lineaTaza = response.items().get(2);
-        assertEquals(new BigDecimal("6500.00"), lineaTaza.precioListaUnitario());
-        assertEquals(new BigDecimal("5000.00"), lineaTaza.precioUnitarioAplicado());
-        assertEquals(new BigDecimal("4500.00"), lineaTaza.ahorroLinea());
-        assertEquals(new BigDecimal("15000.00"), lineaTaza.subtotal());
+        assertEquals(new BigDecimal("6500.00"), lineaTaza.precioUnitarioAplicado());
+        assertFalse(lineaTaza.mayoristaAplicado());
+        assertEquals(10, lineaTaza.cantidadMinimaMayorista());
+        assertEquals(7, lineaTaza.faltanParaMayorista());
+        assertEquals(new BigDecimal("5000.00"), lineaTaza.precioMayoristaBase());
 
-        // Total: 40.000 + 28.000 + 15.000 = 83.000 | Ahorro total: 18.500
-        assertEquals(new BigDecimal("83000.00"), response.total());
-        assertEquals(new BigDecimal("18500.00"), response.ahorroTotalSublimacion());
-        assertEquals(new BigDecimal("41500.00"), response.montoSena50());
-        assertEquals(new BigDecimal("41500.00"), response.saldoRestanteConSena50());
+        // Total: 5*10.000 + 2*16.000 + 3*6.500 = 50.000 + 32.000 + 19.500 = 101.500
+        assertEquals(new BigDecimal("101500.00"), response.total());
     }
 
     @Test
-    @DisplayName("Regla Anti-Abuso: 9 Packs PDF + 1 Remera suman solo 1 físico y NO activan descuento mayorista")
-    void shouldNeverCountDigitalPacksTowardPhysicalWholesaleThreshold_whenCartHasNinePacksAndOneShirt() {
+    @DisplayName("Regla Individual: Un producto con mínimo 6 aplica mayorista desde 6 mientras otro con mínimo 10 sigue minorista")
+    void shouldApplyWholesaleIndependentlyPerProduct_whenOneProductMeetsCustomMinimumBelowTenAndAnotherDoesNot() {
+        // ARRANGE
+        Producto taza = crearProductoFijo(
+                3, "Taza Cerámica", TipoProducto.FISICO_LISO, CategoriaProducto.TAZA,
+                new BigDecimal("6500.00"), new BigDecimal("5000.00"), 6, new BigDecimal("2900.00"));
+        Producto remera = crearProductoFijo(
+                1, "Remera Básica Lisa", TipoProducto.FISICO_LISO, CategoriaProducto.TEXTIL,
+                new BigDecimal("10000.00"), new BigDecimal("8000.00"), 10, new BigDecimal("5000.00"));
+
+        when(productoRepository.findById(3)).thenReturn(Optional.of(taza));
+        when(productoRepository.findById(1)).thenReturn(Optional.of(remera));
+
+        CotizacionCarritoRequest request = new CotizacionCarritoRequest(List.of(
+                new CotizacionItemRequest(3, null, null, null, 6, null, null),
+                new CotizacionItemRequest(1, null, null, TecnicaEstampado.NONE, 4, "M", "Blanco")
+        ));
+
+        // ACT
+        CotizacionCarritoInterna resultado = pricingEngineService.cotizarInterno(request);
+
+        // ASSERT
+        CotizacionCarritoPublicaResponse response = resultado.resumenPublico();
+        assertEquals(TramoSublimacion.TRAMO_3_MAYORISTA, response.tramoSublimacionAplicado());
+
+        CotizacionItemPublicoDto lineaTaza = response.items().get(0);
+        assertEquals(new BigDecimal("5000.00"), lineaTaza.precioUnitarioAplicado());
+        assertTrue(lineaTaza.mayoristaAplicado());
+        assertEquals(0, lineaTaza.faltanParaMayorista());
+        assertEquals(new BigDecimal("9000.00"), lineaTaza.ahorroLinea());
+        assertEquals(new BigDecimal("30000.00"), lineaTaza.subtotal());
+
+        CotizacionItemPublicoDto lineaRemera = response.items().get(1);
+        assertEquals(new BigDecimal("10000.00"), lineaRemera.precioUnitarioAplicado());
+        assertFalse(lineaRemera.mayoristaAplicado());
+        assertEquals(6, lineaRemera.faltanParaMayorista());
+        assertEquals(new BigDecimal("0.00"), lineaRemera.ahorroLinea());
+        assertEquals(new BigDecimal("40000.00"), lineaRemera.subtotal());
+
+        assertEquals(new BigDecimal("70000.00"), response.total());
+        assertEquals(new BigDecimal("9000.00"), response.ahorroTotalSublimacion());
+    }
+
+    @Test
+    @DisplayName("Regla Individual: Acumula unidades del mismo producto aunque varíen talle, color o estampa")
+    void shouldAccumulateSameProductAcrossDifferentSizesColorsAndStamps_whenCombinedUnitsMeetProductMinimum() {
+        // ARRANGE
+        Producto remeraPers = crearProductoPersonalizado(
+                1, "Remera Spun Sublimable", TecnicaEstampado.SUBLIMACION,
+                new BigDecimal("10000.00"), new BigDecimal("8000.00"), 5, new BigDecimal("5000.00"));
+        TarifaEstampado tarifaA4 = crearTarifaSublimacion(
+                10L, "Hoja A4 completa", new BigDecimal("1200.00"),
+                new BigDecimal("5000.00"), new BigDecimal("4000.00"), new BigDecimal("3500.00"));
+        TarifaEstampado frenteEspalda = crearTarifaSublimacion(
+                11L, "Frente + espalda", new BigDecimal("2000.00"),
+                new BigDecimal("6000.00"), new BigDecimal("4500.00"), new BigDecimal("3500.00"));
+
+        when(productoRepository.findById(1)).thenReturn(Optional.of(remeraPers));
+        when(tarifaRepository.findById(10L)).thenReturn(Optional.of(tarifaA4));
+        when(tarifaRepository.findById(11L)).thenReturn(Optional.of(frenteEspalda));
+
+        // 3 (M, Blanco, A4) + 2 (L, Negro, Frente+Espalda) del MISMO producto id=1 -> total producto = 5 >= 5
+        CotizacionCarritoRequest request = new CotizacionCarritoRequest(List.of(
+                new CotizacionItemRequest(1, 10L, null, TecnicaEstampado.SUBLIMACION, 3, "M", "Blanco"),
+                new CotizacionItemRequest(1, 11L, null, TecnicaEstampado.SUBLIMACION, 2, "L", "Negro")
+        ));
+
+        // ACT
+        CotizacionCarritoInterna resultado = pricingEngineService.cotizarInterno(request);
+
+        // ASSERT
+        CotizacionCarritoPublicaResponse response = resultado.resumenPublico();
+        CotizacionItemPublicoDto linea1 = response.items().get(0);
+        CotizacionItemPublicoDto linea2 = response.items().get(1);
+
+        assertEquals(5, linea1.cantidadAcumuladaProducto());
+        assertTrue(linea1.mayoristaAplicado());
+        assertEquals(new BigDecimal("13000.00"), linea1.precioUnitarioAplicado());
+        assertEquals(new BigDecimal("39000.00"), linea1.subtotal());
+
+        assertEquals(5, linea2.cantidadAcumuladaProducto());
+        assertTrue(linea2.mayoristaAplicado());
+        assertEquals(new BigDecimal("14000.00"), linea2.precioUnitarioAplicado());
+        assertEquals(new BigDecimal("28000.00"), linea2.subtotal());
+
+        assertEquals(new BigDecimal("10000.00"), response.ahorroTotalSublimacion());
+        assertEquals(new BigDecimal("67000.00"), response.total());
+    }
+
+    @Test
+    @DisplayName("Regla Individual: Con mínimo personalizado > 10 (ej: 15), 10 unidades siguen a precio minorista")
+    void shouldStayRetail_whenProductHasCustomMinimumAboveTenAndCartHasTenUnits() {
+        // ARRANGE
+        Producto buzo = crearProductoFijo(
+                7, "Buzo Friza Premium", TipoProducto.FISICO_LISO, CategoriaProducto.TEXTIL,
+                new BigDecimal("20000.00"), new BigDecimal("16000.00"), 15, new BigDecimal("10000.00"));
+        when(productoRepository.findById(7)).thenReturn(Optional.of(buzo));
+
+        CotizacionCarritoRequest request = new CotizacionCarritoRequest(List.of(
+                new CotizacionItemRequest(7, null, null, TecnicaEstampado.NONE, 10, "L", "Negro")
+        ));
+
+        // ACT
+        CotizacionCarritoPublicaResponse response = pricingEngineService.cotizarPublico(request);
+
+        // ASSERT
+        CotizacionItemPublicoDto item = response.items().get(0);
+        assertFalse(item.mayoristaAplicado());
+        assertEquals(5, item.faltanParaMayorista());
+        assertEquals(new BigDecimal("20000.00"), item.precioUnitarioAplicado());
+        assertEquals(new BigDecimal("0.00"), response.ahorroTotalSublimacion());
+        assertEquals(new BigDecimal("200000.00"), response.total());
+    }
+
+    @Test
+    @DisplayName("Regla Individual: Productos sin precio mayorista o con mayorista >= lista mantienen precio minorista y metadata nula")
+    void shouldNotApplyWholesaleAndExposeNullMetadata_whenProductHasNoWholesaleOrWholesaleIsNotLowerThanRetail() {
+        // ARRANGE
+        Producto sinMayorista = crearProductoFijo(
+                8, "Gorra Lisa", TipoProducto.FISICO_LISO, CategoriaProducto.TEXTIL,
+                new BigDecimal("8000.00"), null, null, new BigDecimal("3500.00"));
+        Producto mayoristaInvalido = crearProductoFijo(
+                9, "Chomba Lisa", TipoProducto.FISICO_LISO, CategoriaProducto.TEXTIL,
+                new BigDecimal("10000.00"), new BigDecimal("12000.00"), 5, new BigDecimal("5000.00"));
+
+        when(productoRepository.findById(8)).thenReturn(Optional.of(sinMayorista));
+        when(productoRepository.findById(9)).thenReturn(Optional.of(mayoristaInvalido));
+
+        CotizacionCarritoRequest request = new CotizacionCarritoRequest(List.of(
+                new CotizacionItemRequest(8, null, null, TecnicaEstampado.NONE, 20, null, "Negro"),
+                new CotizacionItemRequest(9, null, null, TecnicaEstampado.NONE, 20, "M", "Blanco")
+        ));
+
+        // ACT
+        CotizacionCarritoPublicaResponse response = pricingEngineService.cotizarPublico(request);
+
+        // ASSERT
+        CotizacionItemPublicoDto itemSin = response.items().get(0);
+        assertFalse(itemSin.mayoristaAplicado());
+        assertEquals(null, itemSin.cantidadMinimaMayorista());
+        assertEquals(0, itemSin.faltanParaMayorista());
+        assertEquals(null, itemSin.precioMayoristaBase());
+        assertEquals(new BigDecimal("8000.00"), itemSin.precioUnitarioAplicado());
+
+        CotizacionItemPublicoDto itemInv = response.items().get(1);
+        assertFalse(itemInv.mayoristaAplicado());
+        assertEquals(null, itemInv.cantidadMinimaMayorista());
+        assertEquals(0, itemInv.faltanParaMayorista());
+        assertEquals(null, itemInv.precioMayoristaBase());
+        assertEquals(new BigDecimal("10000.00"), itemInv.precioUnitarioAplicado());
+
+        assertEquals(new BigDecimal("0.00"), response.ahorroTotalSublimacion());
+    }
+
+    @Test
+    @DisplayName("Regla Anti-Abuso: 10 Packs PDF + 1 Remera mantienen ambos minorista aunque el pack tenga mayorista configurado")
+    void shouldNeverApplyWholesaleToDigitalPacks_evenWhenPackHasWholesaleConfiguredAndMeetsMinimum() {
         // ARRANGE
         Producto pack = crearProductoFijo(
                 4, "Pack Vectores PDF", TipoProducto.DIGITAL_PACK, CategoriaProducto.DIGITAL,
-                new BigDecimal("4500.00"), new BigDecimal("3000.00"), BigDecimal.ZERO.setScale(2));
+                new BigDecimal("4500.00"), new BigDecimal("3000.00"), 5, BigDecimal.ZERO.setScale(2));
         Producto remera = crearProductoFijo(
                 1, "Remera Básica Lisa", TipoProducto.FISICO_LISO, CategoriaProducto.TEXTIL,
-                new BigDecimal("10000.00"), new BigDecimal("8000.00"), new BigDecimal("5000.00"));
+                new BigDecimal("10000.00"), new BigDecimal("8000.00"), 5, new BigDecimal("5000.00"));
 
         when(productoRepository.findById(4)).thenReturn(Optional.of(pack));
         when(productoRepository.findById(1)).thenReturn(Optional.of(remera));
 
         CotizacionCarritoRequest request = new CotizacionCarritoRequest(List.of(
-                new CotizacionItemRequest(4, null, null, null, 9, null, null),
+                new CotizacionItemRequest(4, null, null, null, 10, null, null),
                 new CotizacionItemRequest(1, null, null, TecnicaEstampado.NONE, 1, "M", "Blanco")
         ));
 
@@ -190,25 +344,27 @@ class PricingEngineServiceTest {
         CotizacionCarritoPublicaResponse response = pricingEngineService.cotizarPublico(request);
 
         // ASSERT
-        assertEquals(10, response.cantidadTotalUnidades());
+        assertEquals(11, response.cantidadTotalUnidades());
         assertEquals(1, response.cantidadSublimacionTotal());
         assertEquals(TramoSublimacion.TRAMO_1_MINORISTA, response.tramoSublimacionAplicado());
         assertFalse(response.items().get(0).acumulaSublimacion());
+        assertFalse(response.items().get(0).mayoristaAplicado());
+        assertEquals(null, response.items().get(0).cantidadMinimaMayorista());
         assertTrue(response.items().get(1).acumulaSublimacion());
-        // Pack sigue a $4.500 y la única remera sigue a $10.000 (NO $8.000)
+        assertFalse(response.items().get(1).mayoristaAplicado());
         assertEquals(new BigDecimal("4500.00"), response.items().get(0).precioUnitarioAplicado());
         assertEquals(new BigDecimal("10000.00"), response.items().get(1).precioUnitarioAplicado());
         assertEquals(new BigDecimal("0.00"), response.ahorroTotalSublimacion());
-        assertEquals(new BigDecimal("50500.00"), response.total());
+        assertEquals(new BigDecimal("55000.00"), response.total());
     }
 
     @Test
-    @DisplayName("DTF: En 10+ físicos baja la prenda base y el adicional DTF permanece fijo")
-    void shouldLowerBasePriceAndKeepDtfServiceFixed_whenDtfGarmentsReachTenPhysicalUnits() {
+    @DisplayName("DTF: Al alcanzar el mínimo individual del producto baja SOLO la prenda base y el adicional DTF queda fijo")
+    void shouldLowerBasePriceAndKeepDtfServiceFixed_whenDtfProductReachesItsOwnMinimum() {
         // ARRANGE
         Producto remeraDtf = crearProductoPersonalizado(
                 2, "Remera Algodón DTF", TecnicaEstampado.DTF,
-                new BigDecimal("12000.00"), new BigDecimal("9500.00"), new BigDecimal("6000.00"));
+                new BigDecimal("12000.00"), new BigDecimal("9500.00"), 6, new BigDecimal("6000.00"));
         TarifaEstampado tarifaDtf = crearTarifaDtf(
                 20L, "Pecho / A4", 6, new BigDecimal("3500.00"), new BigDecimal("7000.00"));
 
@@ -216,7 +372,7 @@ class PricingEngineServiceTest {
         when(tarifaRepository.findById(20L)).thenReturn(Optional.of(tarifaDtf));
 
         CotizacionCarritoRequest request = new CotizacionCarritoRequest(List.of(
-                new CotizacionItemRequest(2, 20L, null, TecnicaEstampado.DTF, 10, "M", "Negro")
+                new CotizacionItemRequest(2, 20L, null, TecnicaEstampado.DTF, 6, "M", "Negro")
         ));
 
         // ACT
@@ -224,13 +380,15 @@ class PricingEngineServiceTest {
 
         // ASSERT
         CotizacionItemPublicoDto item = resultado.resumenPublico().items().get(0);
-        // Base mayorista $9.500 + adicional DTF fijo $7.000 = $16.500 (lista $19.000, ahorro $25.000)
+        // Base mayorista $9.500 + adicional DTF fijo $7.000 = $16.500 (lista $19.000, ahorro $15.000)
         assertEquals(new BigDecimal("19000.00"), item.precioListaUnitario());
         assertEquals(new BigDecimal("16500.00"), item.precioUnitarioAplicado());
-        assertEquals(new BigDecimal("25000.00"), item.ahorroLinea());
-        assertEquals(new BigDecimal("165000.00"), item.subtotal());
+        assertEquals(new BigDecimal("15000.00"), item.ahorroLinea());
+        assertEquals(new BigDecimal("99000.00"), item.subtotal());
         assertEquals(new BigDecimal("9500.00"), resultado.items().get(0).costoUnitarioAplicado());
         assertTrue(item.acumulaSublimacion());
+        assertTrue(item.mayoristaAplicado());
+        assertEquals(6, item.cantidadMinimaMayorista());
     }
 
     @Test
@@ -408,6 +566,18 @@ class PricingEngineServiceTest {
             BigDecimal precioMayorista,
             BigDecimal costoBase
     ) {
+        return crearProductoPersonalizado(id, nombre, tecnicaDefault, precioBase, precioMayorista, 10, costoBase);
+    }
+
+    private Producto crearProductoPersonalizado(
+            int id,
+            String nombre,
+            TecnicaEstampado tecnicaDefault,
+            BigDecimal precioBase,
+            BigDecimal precioMayorista,
+            Integer cantidadMinimaMayorista,
+            BigDecimal costoBase
+    ) {
         Producto p = new Producto();
         p.setId(id);
         p.setNombre(nombre);
@@ -417,6 +587,7 @@ class PricingEngineServiceTest {
         p.setPrecioFijo(precioBase);
         p.setPrecio(precioBase != null ? precioBase.doubleValue() : 0.0);
         p.setPrecioMayorista(precioMayorista != null ? precioMayorista.doubleValue() : null);
+        p.setCantidadMinimaMayorista(cantidadMinimaMayorista);
         p.setCostoFijo(costoBase);
         p.setActivo(true);
         p.setPublicado(true);
@@ -432,6 +603,19 @@ class PricingEngineServiceTest {
             BigDecimal precioMayorista,
             BigDecimal costoFijo
     ) {
+        return crearProductoFijo(id, nombre, tipo, categoria, precioFijo, precioMayorista, 10, costoFijo);
+    }
+
+    private Producto crearProductoFijo(
+            int id,
+            String nombre,
+            TipoProducto tipo,
+            CategoriaProducto categoria,
+            BigDecimal precioFijo,
+            BigDecimal precioMayorista,
+            Integer cantidadMinimaMayorista,
+            BigDecimal costoFijo
+    ) {
         Producto p = new Producto();
         p.setId(id);
         p.setNombre(nombre);
@@ -441,6 +625,7 @@ class PricingEngineServiceTest {
         p.setPrecioFijo(precioFijo);
         p.setPrecio(precioFijo != null ? precioFijo.doubleValue() : 0.0);
         p.setPrecioMayorista(precioMayorista != null ? precioMayorista.doubleValue() : null);
+        p.setCantidadMinimaMayorista(cantidadMinimaMayorista);
         p.setCostoFijo(costoFijo);
         p.setActivo(true);
         p.setPublicado(true);

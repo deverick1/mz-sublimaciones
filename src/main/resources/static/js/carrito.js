@@ -62,6 +62,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let totalQ = 0;
     let totalP = 0;
+    let totalAhorroFallback = 0;
 
     const html = cartItems
       .map((item, idx) => {
@@ -78,19 +79,30 @@ document.addEventListener('DOMContentLoaded', () => {
             : item.unidades[0].preview || previewImg;
         }
 
-        const unitPrice = quotedLine ? Number(quotedLine.precioUnitarioAplicado) : Number(item.precio || 0);
-        const listPrice = quotedLine ? Number(quotedLine.precioListaUnitario) : unitPrice;
-        const ahorroLinea = quotedLine ? Number(quotedLine.ahorroLinea || 0) : 0;
+        const listFallback = Number(item.precioListaUnitario != null ? item.precioListaUnitario : (item.precio || 0));
+        const unitFallback = window.mzCart && typeof window.mzCart.getEffectiveUnitPrice === 'function'
+          ? window.mzCart.getEffectiveUnitPrice(item, cartItems)
+          : listFallback;
+        const unitPrice = quotedLine ? Number(quotedLine.precioUnitarioAplicado) : unitFallback;
+        const listPrice = quotedLine ? Number(quotedLine.precioListaUnitario) : listFallback;
+        const ahorroLinea = quotedLine
+          ? Number(quotedLine.ahorroLinea || 0)
+          : Math.max(0, listPrice - unitPrice) * Number(item.cantidad || 0);
         const lineSubtotal = quotedLine ? Number(quotedLine.subtotal) : Number(item.cantidad) * unitPrice;
+        const minMay = quotedLine && quotedLine.cantidadMinimaMayorista != null
+          ? Number(quotedLine.cantidadMinimaMayorista)
+          : (item.cantidadMinimaMayorista != null ? Number(item.cantidadMinimaMayorista) : null);
 
         totalQ += Number(item.cantidad);
         totalP += lineSubtotal;
+        totalAhorroFallback += ahorroLinea;
 
         let priceLabel = '';
         if (ahorroLinea > 0 && listPrice > unitPrice) {
+          const badgeText = minMay ? `Mayorista (${minMay}+ u.)` : 'Mayorista aplicado';
           priceLabel = `
             <p class="cart-item-price cart-item-price--discount">${formatMoney(unitPrice)}
-              <span class="badge-mayorista">Mayorista aplicado</span>
+              <span class="badge-mayorista">${escapeHtmlFn(badgeText)}</span>
             </p>
             <small class="cart-item-list-price">${formatMoney(listPrice)} c/u</small>
           `;
@@ -127,6 +139,13 @@ document.addEventListener('DOMContentLoaded', () => {
           item.tipo !== 'FISICO_LISO' &&
           (item.tipo === 'FISICO_PERSONALIZADO' || item.personalizable === true || item.cat === 'insumo');
 
+        const faltanMay = quotedLine && Number(quotedLine.faltanParaMayorista) > 0 && quotedLine.precioMayoristaBase != null
+          ? Number(quotedLine.faltanParaMayorista)
+          : 0;
+        const wholesaleHintHtml = faltanMay > 0
+          ? `<p class="cart-item-wholesale-hint">Sumá ${faltanMay} ${faltanMay === 1 ? 'unidad' : 'unidades'} más de este producto para mayorista (${formatMoney(quotedLine.precioMayoristaBase)} ${estampaInfo ? 'la prenda' : 'c/u'})</p>`
+          : '';
+
         return `
           <div class="cart-item-card">
             <div class="cart-item-img-wrapper">
@@ -140,6 +159,7 @@ document.addEventListener('DOMContentLoaded', () => {
               <h3 class="cart-item-title">${escapeHtmlFn(item.nombre || 'Producto sin nombre')}</h3>
               <p class="cart-item-subtitle">${subParts.join(' &bull; ')}</p>
               <div class="cart-item-badges">${badges.join('')}</div>
+              ${wholesaleHintHtml}
               ${esItemEditableEnEditor
                 ? `<a href="/editor?item=${encodeURIComponent(item.cartItemId)}&cara=FRENTE" class="cart-item-edit">Editar diseño</a>`
                 : ''}
@@ -182,7 +202,9 @@ document.addEventListener('DOMContentLoaded', () => {
     listContainer.innerHTML = html;
 
     const finalTotal = serverQuote && serverQuote.total != null ? Number(serverQuote.total) : totalP;
-    const ahorroTotal = serverQuote && serverQuote.ahorroTotalSublimacion ? Number(serverQuote.ahorroTotalSublimacion) : 0;
+    const ahorroTotal = serverQuote && serverQuote.ahorroTotalSublimacion != null
+      ? Number(serverQuote.ahorroTotalSublimacion)
+      : totalAhorroFallback;
     const sena50 = serverQuote && serverQuote.montoSena50 != null ? Number(serverQuote.montoSena50) : Math.round(finalTotal * 50) / 100;
     const saldo50 = serverQuote && serverQuote.saldoRestanteConSena50 != null ? Number(serverQuote.saldoRestanteConSena50) : finalTotal - sena50;
 
@@ -194,7 +216,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function updateSummary(q, total, ahorroTotal, senaInfo) {
     if (sumUnits) sumUnits.textContent = `Subtotal (${q} unidad${q !== 1 ? 'es' : ''})`;
-    if (sumSubtotal) sumSubtotal.textContent = formatMoney(total);
+    if (sumSubtotal) sumSubtotal.textContent = formatMoney(total + ahorroTotal);
     if (sumTotal) sumTotal.textContent = formatMoney(total);
 
     if (sumSavingsRow && sumSavings) {

@@ -10,12 +10,14 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -210,6 +212,58 @@ class PublicacionInsumoTest {
         assertEquals(1, resultado.size());
         assertEquals(7, resultado.get(0).getId());
         verify(productoRepository).findByActivoTrueOrderByNombreAsc();
+    }
+
+    @Test
+    @DisplayName("Mayorista Individual: Limpiar precio mayorista al editar deja precioMayorista y cantidadMinimaMayorista en null")
+    void shouldClearWholesaleConfig_whenLimpiarPrecioMayoristaIsTrueOrZeroOnUpdate() {
+        // ARRANGE
+        Producto existente = productoExistente();
+        existente.setPrecio(10000.0);
+        existente.setPrecioFijo(new BigDecimal("10000.00"));
+        existente.setPrecioMayorista(8000.0);
+        existente.setCantidadMinimaMayorista(6);
+        when(productoRepository.findById(7)).thenReturn(Optional.of(existente));
+
+        InsumoRequest reqLimpiar = crearRequest(true);
+        reqLimpiar.setPrecio(10000.0);
+        reqLimpiar.setPrecioMayorista(null);
+        reqLimpiar.setCantidadMinimaMayorista(null);
+        reqLimpiar.setLimpiarPrecioMayorista(true);
+
+        // ACT
+        Producto actualizado = insumoService.actualizarInsumo(7, reqLimpiar);
+
+        // ASSERT
+        assertNull(actualizado.getPrecioMayorista());
+        assertNull(actualizado.getCantidadMinimaMayorista());
+    }
+
+    @Test
+    @DisplayName("Mayorista Individual: Actualización parcial conserva mayorista y editar precio sincroniza precioFijo")
+    void shouldPreserveWholesaleOnPartialUpdateAndSyncPrecioFijo_whenPriceUpdated() {
+        // ARRANGE
+        Producto existente = productoExistente();
+        existente.setPrecio(10000.0);
+        existente.setPrecioFijo(new BigDecimal("10000.00"));
+        existente.setPrecioMayorista(8000.0);
+        existente.setCantidadMinimaMayorista(6);
+        when(productoRepository.findById(7)).thenReturn(Optional.of(existente));
+
+        InsumoRequest partial = crearRequest(null);
+        partial.setPrecio(12000.0);
+        partial.setPrecioMayorista(null);
+        partial.setCantidadMinimaMayorista(null);
+        partial.setLimpiarPrecioMayorista(null);
+
+        // ACT
+        Producto actualizado = insumoService.actualizarInsumo(7, partial);
+
+        // ASSERT
+        assertEquals(12000.0, actualizado.getPrecio());
+        assertEquals(new BigDecimal("12000.00"), actualizado.getPrecioFijo());
+        assertEquals(8000.0, actualizado.getPrecioMayorista());
+        assertEquals(6, actualizado.getCantidadMinimaMayorista());
     }
 
     private Producto productoExistente() {

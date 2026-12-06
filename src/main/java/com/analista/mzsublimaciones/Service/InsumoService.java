@@ -8,6 +8,8 @@ import com.analista.mzsublimaciones.Repository.ProductoRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -67,6 +69,7 @@ public class InsumoService {
         }
 
         Producto producto = productoRepository.findByNombreIgnoreCase(nombre).orElseGet(Producto::new);
+        boolean esCreacion = producto.getId() == 0;
         producto.setNombre(nombre);
         producto.setStock(valorEntero(request.getCantidad(), producto.getStock()));
         producto.setMinimo(valorEntero(request.getMinimo(), producto.getMinimo()));
@@ -74,14 +77,10 @@ public class InsumoService {
         producto.setCategoria(normalizarTexto(request.getCategoria(), producto.getCategoria() != null ? producto.getCategoria() : "Sublimación"));
         producto.setEtiqueta(etiqueta);
         producto.setPrecio(valorDecimal(request.getPrecio(), producto.getPrecio()));
-        if (request.getPrecioMayorista() != null) {
-            producto.setPrecioMayorista(request.getPrecioMayorista() > 0 ? request.getPrecioMayorista() : null);
+        if (producto.getPrecioFijo() != null && request.getPrecio() != null) {
+            producto.setPrecioFijo(BigDecimal.valueOf(producto.getPrecio()).setScale(2, RoundingMode.HALF_UP));
         }
-        if (request.getCantidadMinimaMayorista() != null) {
-            producto.setCantidadMinimaMayorista(Math.max(request.getCantidadMinimaMayorista(), 1));
-        } else if (producto.getCantidadMinimaMayorista() == null) {
-            producto.setCantidadMinimaMayorista(10);
-        }
+        aplicarDescuentoMayorista(producto, request, esCreacion);
         producto.setProveedor(normalizarTexto(request.getProveedor(), producto.getProveedor()));
         producto.setPersonalizable(personalizable);
         producto.setBasico(basico);
@@ -155,14 +154,10 @@ public class InsumoService {
         }
 
         producto.setPrecio(valorDecimal(request.getPrecio(), producto.getPrecio()));
-        if (request.getPrecioMayorista() != null) {
-            producto.setPrecioMayorista(request.getPrecioMayorista() > 0 ? request.getPrecioMayorista() : null);
+        if (producto.getPrecioFijo() != null && request.getPrecio() != null) {
+            producto.setPrecioFijo(BigDecimal.valueOf(producto.getPrecio()).setScale(2, RoundingMode.HALF_UP));
         }
-        if (request.getCantidadMinimaMayorista() != null) {
-            producto.setCantidadMinimaMayorista(Math.max(request.getCantidadMinimaMayorista(), 1));
-        } else if (producto.getCantidadMinimaMayorista() == null) {
-            producto.setCantidadMinimaMayorista(10);
-        }
+        aplicarDescuentoMayorista(producto, request, false);
         producto.setProveedor(normalizarTexto(request.getProveedor(), producto.getProveedor()));
         if (request.getFoto() != null) {
             producto.setFoto(normalizarTexto(request.getFoto(), producto.getFoto()));
@@ -276,6 +271,48 @@ public class InsumoService {
                     variante.setFoto(entry.getValue());
                 }
             }
+        }
+    }
+
+    private void aplicarDescuentoMayorista(Producto producto, InsumoRequest request, boolean esCreacion) {
+        if (Boolean.TRUE.equals(request.getLimpiarPrecioMayorista())
+                || (request.getPrecioMayorista() != null && request.getPrecioMayorista() <= 0)) {
+            producto.setPrecioMayorista(null);
+            producto.setCantidadMinimaMayorista(null);
+            return;
+        }
+
+        if (request.getPrecioMayorista() != null && request.getPrecioMayorista() > 0) {
+            if (producto.getPrecio() > 0 && request.getPrecioMayorista() >= producto.getPrecio()) {
+                throw new IllegalArgumentException("El precio mayorista debe ser menor al precio minorista");
+            }
+            if (request.getCantidadMinimaMayorista() != null && request.getCantidadMinimaMayorista() < 1) {
+                throw new IllegalArgumentException("La cantidad mínima mayorista debe ser mayor o igual a 1");
+            }
+            producto.setPrecioMayorista(request.getPrecioMayorista());
+            Integer minReq = request.getCantidadMinimaMayorista();
+            if (minReq != null) {
+                producto.setCantidadMinimaMayorista(minReq);
+            } else if (producto.getCantidadMinimaMayorista() == null || producto.getCantidadMinimaMayorista() < 1) {
+                producto.setCantidadMinimaMayorista(PricingEngineService.DEFAULT_MINIMO_MAYORISTA);
+            }
+            return;
+        }
+
+        if (esCreacion) {
+            producto.setCantidadMinimaMayorista(null);
+            return;
+        }
+
+        if (request.getCantidadMinimaMayorista() != null) {
+            if (request.getCantidadMinimaMayorista() < 1) {
+                throw new IllegalArgumentException("La cantidad mínima mayorista debe ser mayor o igual a 1");
+            }
+            producto.setCantidadMinimaMayorista(request.getCantidadMinimaMayorista());
+        }
+        if (producto.getPrecioMayorista() != null && producto.getPrecio() > 0
+                && producto.getPrecioMayorista() >= producto.getPrecio()) {
+            throw new IllegalArgumentException("El precio mayorista debe ser menor al precio minorista");
         }
     }
 

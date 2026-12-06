@@ -51,7 +51,7 @@ public class Producto {
     private Double precioMayorista;
 
     @Column(name = "cantidad_minima_mayorista")
-    private Integer cantidadMinimaMayorista = 10;
+    private Integer cantidadMinimaMayorista;
 
     @Column(nullable = false, columnDefinition = "int default 0")
     private int stock;
@@ -187,11 +187,17 @@ public class Producto {
     }
 
     public double getPrecioEfectivo(int cantidad) {
-        if (precioMayorista != null && precioMayorista > 0
-                && cantidadMinimaMayorista != null && cantidad >= cantidadMinimaMayorista) {
+        double precioLista = (precioFijo != null && precioFijo.compareTo(BigDecimal.ZERO) > 0)
+                ? precioFijo.doubleValue()
+                : precio;
+        if (tipo != TipoProducto.DIGITAL_PACK
+                && precioMayorista != null && precioMayorista > 0
+                && precioMayorista < precioLista
+                && cantidadMinimaMayorista != null && cantidadMinimaMayorista >= 1
+                && cantidad >= cantidadMinimaMayorista) {
             return precioMayorista;
         }
-        return precio;
+        return precioLista;
     }
 
     public void removerVariante(ProductoVariante variante) {

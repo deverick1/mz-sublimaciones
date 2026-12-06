@@ -147,6 +147,11 @@ export interface CotizacionItemPublicoDto {
   ahorroLinea: number;
   subtotal: number;
   disponibleBajoProduccion: boolean;
+  mayoristaAplicado?: boolean;
+  cantidadMinimaMayorista?: number | null;
+  cantidadAcumuladaProducto?: number;
+  faltanParaMayorista?: number;
+  precioMayoristaBase?: number | null;
 }
 
 export interface CotizacionCarritoPublicaResponse {

@@ -315,4 +315,87 @@ class InsumoCategoryTest {
         assertNull(trasLimpiar.getTalles());
         assertTrue(trasLimpiar.getTallesDisponibles().isEmpty());
     }
+
+    @Test
+    @DisplayName("Mayorista Individual: Guarda precio mayorista y mínimo personalizado al crear producto")
+    void shouldSaveCustomWholesalePriceAndMinimum_whenCreatingProduct() {
+        // ARRANGE
+        InsumoRequest request = new InsumoRequest();
+        request.setNombre("Taza Sublimable");
+        request.setCantidad(30);
+        request.setMinimo(5);
+        request.setUnidad("unid");
+        request.setPrecio(6500.0);
+        request.setPrecioMayorista(5000.0);
+        request.setCantidadMinimaMayorista(6);
+        request.setTaza(true);
+        request.setEtiqueta("Taza");
+        request.setPublicarEnTienda(true);
+
+        when(productoRepository.findByNombreIgnoreCase("Taza Sublimable")).thenReturn(Optional.empty());
+        when(productoRepository.save(any(Producto.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        // ACT
+        Producto guardado = insumoService.guardarInsumo(request);
+
+        // ASSERT
+        assertEquals(5000.0, guardado.getPrecioMayorista());
+        assertEquals(6, guardado.getCantidadMinimaMayorista());
+    }
+
+    @Test
+    @DisplayName("Mayorista Individual: Crear producto sin precio mayorista deja cantidadMinimaMayorista en null")
+    void shouldLeaveWholesaleMinimumNull_whenCreatingProductWithoutWholesalePrice() {
+        // ARRANGE
+        InsumoRequest request = new InsumoRequest();
+        request.setNombre("Gorra Trucker");
+        request.setCantidad(15);
+        request.setMinimo(3);
+        request.setUnidad("unid");
+        request.setPrecio(8000.0);
+        request.setBasico(true);
+        request.setEtiqueta("Gorra");
+        request.setPublicarEnTienda(true);
+
+        when(productoRepository.findByNombreIgnoreCase("Gorra Trucker")).thenReturn(Optional.empty());
+        when(productoRepository.save(any(Producto.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        // ACT
+        Producto guardado = insumoService.guardarInsumo(request);
+
+        // ASSERT
+        assertNull(guardado.getPrecioMayorista());
+        assertNull(guardado.getCantidadMinimaMayorista());
+    }
+
+    @Test
+    @DisplayName("Mayorista Individual: Rechaza precio mayorista >= precio minorista o mínimo < 1")
+    void shouldRejectInvalidWholesalePriceOrMinimum_whenSavingProduct() {
+        // ARRANGE
+        InsumoRequest reqPrecioInvalido = new InsumoRequest();
+        reqPrecioInvalido.setNombre("Buzo Test");
+        reqPrecioInvalido.setPrecio(10000.0);
+        reqPrecioInvalido.setPrecioMayorista(10000.0);
+        reqPrecioInvalido.setCantidadMinimaMayorista(5);
+        reqPrecioInvalido.setBasico(true);
+        reqPrecioInvalido.setEtiqueta("Buzo");
+
+        InsumoRequest reqMinimoInvalido = new InsumoRequest();
+        reqMinimoInvalido.setNombre("Buzo Test 2");
+        reqMinimoInvalido.setPrecio(10000.0);
+        reqMinimoInvalido.setPrecioMayorista(8000.0);
+        reqMinimoInvalido.setCantidadMinimaMayorista(0);
+        reqMinimoInvalido.setBasico(true);
+        reqMinimoInvalido.setEtiqueta("Buzo");
+
+        // ACT & ASSERT
+        IllegalArgumentException exPrecio = assertThrows(IllegalArgumentException.class,
+                () -> insumoService.guardarInsumo(reqPrecioInvalido));
+        assertEquals("El precio mayorista debe ser menor al precio minorista", exPrecio.getMessage());
+
+        IllegalArgumentException exMin = assertThrows(IllegalArgumentException.class,
+                () -> insumoService.guardarInsumo(reqMinimoInvalido));
+        assertEquals("La cantidad mínima mayorista debe ser mayor o igual a 1", exMin.getMessage());
+        verify(productoRepository, never()).save(any(Producto.class));
+    }
 }

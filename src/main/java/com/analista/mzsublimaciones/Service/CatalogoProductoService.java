@@ -262,9 +262,17 @@ public class CatalogoProductoService {
         ProductoPublicDto dto = new ProductoPublicDto();
         dto.setId(p.getId());
         dto.setNombre(p.getNombre());
-        dto.setPrecio(p.getPrecioFijo() != null ? p.getPrecioFijo().doubleValue() : p.getPrecio());
-        dto.setPrecioMayorista(p.getPrecioMayorista());
-        dto.setCantidadMinimaMayorista(p.getCantidadMinimaMayorista() != null ? p.getCantidadMinimaMayorista() : 10);
+        double precioMinorista = p.getPrecioFijo() != null ? p.getPrecioFijo().doubleValue() : p.getPrecio();
+        dto.setPrecio(precioMinorista);
+        boolean tieneMayorista = p.getTipo() != TipoProducto.DIGITAL_PACK
+                && p.getPrecioMayorista() != null && p.getPrecioMayorista() > 0
+                && (precioMinorista <= 0 || p.getPrecioMayorista() < precioMinorista);
+        dto.setPrecioMayorista(tieneMayorista ? p.getPrecioMayorista() : null);
+        dto.setCantidadMinimaMayorista(tieneMayorista
+                ? ((p.getCantidadMinimaMayorista() != null && p.getCantidadMinimaMayorista() >= 1)
+                ? p.getCantidadMinimaMayorista()
+                : PricingEngineService.DEFAULT_MINIMO_MAYORISTA)
+                : null);
         dto.setCategoria(p.getCategoria());
         dto.setEtiqueta(p.getEtiqueta());
         dto.setTalles(p.getTallesDisponibles());
