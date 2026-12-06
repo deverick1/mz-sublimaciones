@@ -15,7 +15,8 @@ public record CheckoutArchivoRequest(
         BigDecimal anguloGrados,
         BigDecimal anchoCm,
         BigDecimal altoCm,
-        Integer dpiCalculado
+        Integer dpiCalculado,
+        String previewStorageKey
 ) {
     public CheckoutArchivoRequest(
             CaraDiseno cara,
@@ -24,6 +25,23 @@ public record CheckoutArchivoRequest(
             String contentType,
             Long tamanoBytes
     ) {
-        this(cara, storageKey, nombreOriginal, contentType, tamanoBytes, null, null, null, null, null, null);
+        this(cara, storageKey, nombreOriginal, contentType, tamanoBytes, null, null, null, null, null, null, null);
+    }
+
+    public CheckoutArchivoRequest(
+            CaraDiseno cara,
+            String storageKey,
+            String nombreOriginal,
+            String contentType,
+            Long tamanoBytes,
+            BigDecimal posXPct,
+            BigDecimal posYPct,
+            BigDecimal anguloGrados,
+            BigDecimal anchoCm,
+            BigDecimal altoCm,
+            Integer dpiCalculado
+    ) {
+        this(cara, storageKey, nombreOriginal, contentType, tamanoBytes,
+                posXPct, posYPct, anguloGrados, anchoCm, altoCm, dpiCalculado, null);
     }
 }

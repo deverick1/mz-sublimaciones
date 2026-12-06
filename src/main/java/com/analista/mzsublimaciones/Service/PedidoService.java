@@ -1,25 +1,31 @@
 
 package com.analista.mzsublimaciones.Service;
 
+import com.analista.mzsublimaciones.Model.EstadoPedidoV3;
 import com.analista.mzsublimaciones.Model.Pedido;
 import com.analista.mzsublimaciones.Model.PedidoItem;
 import com.analista.mzsublimaciones.Model.Cliente;
 import com.analista.mzsublimaciones.Model.Producto;
 import com.analista.mzsublimaciones.Model.Pago;
+import com.analista.mzsublimaciones.Model.TipoNotificacionEmail;
 import com.analista.mzsublimaciones.Repository.PagoRepository;
 import com.analista.mzsublimaciones.Repository.PedidoRepository;
 import com.analista.mzsublimaciones.Repository.ProductoRepository;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
 
 @Service
 public class PedidoService {
@@ -28,6 +34,7 @@ public class PedidoService {
     private final ProductoRepository productoRepository;
     private final PagoRepository pagoRepository;
     private final DisenoService disenoService;
+    private final ApplicationEventPublisher eventPublisher;
 
     public PedidoService(
             PedidoRepository pedidoRepository,
@@ -35,10 +42,22 @@ public class PedidoService {
             PagoRepository pagoRepository,
             DisenoService disenoService
     ) {
+        this(pedidoRepository, productoRepository, pagoRepository, disenoService, null);
+    }
+
+    @Autowired
+    public PedidoService(
+            PedidoRepository pedidoRepository,
+            ProductoRepository productoRepository,
+            PagoRepository pagoRepository,
+            DisenoService disenoService,
+            @Autowired(required = false) ApplicationEventPublisher eventPublisher
+    ) {
         this.pedidoRepository = pedidoRepository;
         this.productoRepository = productoRepository;
         this.pagoRepository = pagoRepository;
         this.disenoService = disenoService;
+        this.eventPublisher = eventPublisher;
     }
     
 @Transactional
@@ -163,6 +182,11 @@ public Pedido confirmarPagoMercadoPago(
     public Pedido confirmar(int pedidoId) {
         Pedido pedido = obtenerPedidoBloqueado(pedidoId);
 
+        if ("confirmado".equals(pedido.getEstado())) {
+            iniciarProduccion(pedido);
+            return pedidoRepository.save(pedido);
+        }
+
         if (!"pendiente".equals(pedido.getEstado())) {
             throw error(
                     HttpStatus.CONFLICT,
@@ -224,13 +248,24 @@ public Pedido confirmarPagoMercadoPago(
         Pedido pedido = obtenerPedidoBloqueado(pedidoId);
         String estado = pedido.getEstado();
 
-        if ("pendiente".equals(estado) || "pendiente_pago".equals(estado)) {
+        if ("pendiente".equals(estado) || "pendiente_pago".equals(estado) || "pendiente_sena".equals(estado)) {
             disenoService.eliminarDisenosDelPedido(pedidoId);
             pedido.setEstado("cancelado");
+            if (pedido.getEstadoV3() != null) {
+                pedido.setEstadoV3(EstadoPedidoV3.CANCELADO);
+            }
             return pedidoRepository.save(pedido);
         }
 
-        if (!"produccion".equals(estado)) {
+        if ("confirmado".equals(estado) || "senado".equals(estado)) {
+            pedido.setEstado("cancelado");
+            if (pedido.getEstadoV3() != null) {
+                pedido.setEstadoV3(EstadoPedidoV3.CANCELADO);
+            }
+            return pedidoRepository.save(pedido);
+        }
+
+        if (!"produccion".equals(estado) && !"en_produccion".equals(estado)) {
             throw error(
                     HttpStatus.CONFLICT,
                     "Solo se pueden cancelar pedidos pendientes o en producción."
@@ -258,6 +293,9 @@ public Pedido confirmarPagoMercadoPago(
         }
 
         pedido.setEstado("cancelado");
+        if (pedido.getEstadoV3() != null) {
+            pedido.setEstadoV3(EstadoPedidoV3.CANCELADO);
+        }
 
         return pedidoRepository.save(pedido);
     }
@@ -266,7 +304,7 @@ public Pedido confirmarPagoMercadoPago(
     public Pedido marcarTerminado(int pedidoId) {
         Pedido pedido = obtenerPedidoBloqueado(pedidoId);
 
-        if (!"produccion".equals(pedido.getEstado())) {
+        if (!"produccion".equals(pedido.getEstado()) && !"en_produccion".equals(pedido.getEstado())) {
             throw error(
                     HttpStatus.CONFLICT,
                     "Solo se pueden terminar pedidos en producción."
@@ -274,8 +312,17 @@ public Pedido confirmarPagoMercadoPago(
         }
 
         pedido.setEstado("terminado");
+        if (pedido.getEstadoV3() != null) {
+            pedido.setEstadoV3(EstadoPedidoV3.TERMINADO);
+        }
 
-        return pedidoRepository.save(pedido);
+        Pedido guardado = pedidoRepository.save(pedido);
+        PedidoAcreditacionSupport.publicarNotificacionSiAplica(
+                eventPublisher,
+                guardado,
+                TipoNotificacionEmail.PEDIDO_TERMINADO
+        );
+        return guardado;
     }
 
     @Transactional
@@ -290,8 +337,100 @@ public Pedido confirmarPagoMercadoPago(
         }
 
         pedido.setEstado("entregado");
+        if (pedido.getEstadoV3() != null) {
+            pedido.setEstadoV3(EstadoPedidoV3.ENTREGADO);
+        }
 
         return pedidoRepository.save(pedido);
+    }
+
+    @Transactional
+    public Pedido cambiarEstado(int pedidoId, String nuevoEstadoRaw) {
+        String raw = nuevoEstadoRaw == null ? "" : nuevoEstadoRaw.trim().toLowerCase(Locale.ROOT);
+        String estadoNormalizado;
+        EstadoPedidoV3 estadoV3Destino;
+        switch (raw) {
+            case "pendiente" -> {
+                estadoNormalizado = "pendiente";
+                estadoV3Destino = EstadoPedidoV3.PENDIENTE_SENA;
+            }
+            case "confirmado" -> {
+                estadoNormalizado = "confirmado";
+                estadoV3Destino = EstadoPedidoV3.CONFIRMADO;
+            }
+            case "produccion", "en_produccion" -> {
+                estadoNormalizado = "produccion";
+                estadoV3Destino = EstadoPedidoV3.EN_PRODUCCION;
+            }
+            case "terminado" -> {
+                estadoNormalizado = "terminado";
+                estadoV3Destino = EstadoPedidoV3.TERMINADO;
+            }
+            case "entregado" -> {
+                estadoNormalizado = "entregado";
+                estadoV3Destino = EstadoPedidoV3.ENTREGADO;
+            }
+            case "cancelado" -> {
+                estadoNormalizado = "cancelado";
+                estadoV3Destino = EstadoPedidoV3.CANCELADO;
+            }
+            default -> throw error(
+                    HttpStatus.BAD_REQUEST,
+                    "Estado de pedido inválido. Estados permitidos: pendiente, confirmado, produccion, terminado, entregado, cancelado."
+            );
+        }
+
+        Pedido pedido = obtenerPedidoBloqueado(pedidoId);
+        String estadoAnterior = pedido.getEstado() == null
+                ? ""
+                : pedido.getEstado().trim().toLowerCase(Locale.ROOT);
+
+        pedido.setEstado(estadoNormalizado);
+        if (pedido.getEstadoV3() != null || estadoV3Destino != EstadoPedidoV3.PENDIENTE_SENA) {
+            pedido.setEstadoV3(estadoV3Destino);
+        }
+
+        if ("produccion".equals(estadoNormalizado) && pedido.getFechaInicioProduccion() == null) {
+            LocalDateTime inicio = LocalDateTime.now();
+            pedido.setFechaInicioProduccion(inicio);
+            pedido.getItems().forEach(item ->
+                    item.getDisenos().forEach(diseno -> {
+                        if (diseno.getFechaExpiracion() == null) {
+                            diseno.setFechaExpiracion(inicio.plusDays(7));
+                        }
+                    })
+            );
+        }
+
+        Pedido guardado = pedidoRepository.save(pedido);
+        if ("terminado".equals(estadoNormalizado) && !"terminado".equals(estadoAnterior)) {
+            PedidoAcreditacionSupport.publicarNotificacionSiAplica(
+                    eventPublisher,
+                    guardado,
+                    TipoNotificacionEmail.PEDIDO_TERMINADO
+            );
+        }
+        return guardado;
+    }
+
+    @Transactional
+    public Pedido actualizarFechaEntrega(int pedidoId, String fechaEntregaRaw) {
+        Pedido pedido = obtenerPedidoBloqueado(pedidoId);
+        if (fechaEntregaRaw == null || fechaEntregaRaw.isBlank()) {
+            pedido.setFechaEntrega(null);
+            return pedidoRepository.save(pedido);
+        }
+
+        try {
+            LocalDate fecha = LocalDate.parse(fechaEntregaRaw.trim());
+            pedido.setFechaEntrega(fecha);
+            return pedidoRepository.save(pedido);
+        } catch (DateTimeParseException exception) {
+            throw error(
+                    HttpStatus.BAD_REQUEST,
+                    "La fecha de entrega debe tener el formato AAAA-MM-DD."
+            );
+        }
     }
 
     @Transactional
@@ -441,9 +580,14 @@ public Pedido confirmarPagoMercadoPago(
     }
 
     private void iniciarProduccion(Pedido pedido) {
-        LocalDateTime inicio = LocalDateTime.now();
+        LocalDateTime inicio = pedido.getFechaInicioProduccion() != null
+                ? pedido.getFechaInicioProduccion()
+                : LocalDateTime.now();
 
         pedido.setEstado("produccion");
+        if (pedido.getEstadoV3() != null) {
+            pedido.setEstadoV3(EstadoPedidoV3.EN_PRODUCCION);
+        }
         pedido.setFechaInicioProduccion(inicio);
 
         pedido.getItems().forEach(item ->

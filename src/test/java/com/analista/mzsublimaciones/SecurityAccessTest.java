@@ -1,10 +1,18 @@
 package com.analista.mzsublimaciones;
 
+import com.analista.mzsublimaciones.Model.Cliente;
+import com.analista.mzsublimaciones.Model.EstadoPedidoV3;
+import com.analista.mzsublimaciones.Model.Pedido;
 import com.analista.mzsublimaciones.Model.Rol;
 import com.analista.mzsublimaciones.Model.Usuario;
+import com.analista.mzsublimaciones.Repository.ClienteRepository;
+import com.analista.mzsublimaciones.Repository.PedidoRepository;
 import com.analista.mzsublimaciones.Repository.UsuarioRepository;
 import com.analista.mzsublimaciones.Security.JwtAuthFilter;
 import com.analista.mzsublimaciones.Service.JwtService;
+import com.analista.mzsublimaciones.Storage.ObjectStorageService;
+import com.analista.mzsublimaciones.Storage.ObjectUploadResult;
+import com.analista.mzsublimaciones.Storage.StorageVisibility;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -14,20 +22,28 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
+
+import java.io.ByteArrayInputStream;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -49,6 +65,15 @@ class SecurityAccessTest {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private ObjectStorageService objectStorageService;
+
+    @Autowired
+    private ClienteRepository clienteRepository;
+
+    @Autowired
+    private PedidoRepository pedidoRepository;
 
     @ParameterizedTest(name = "CA-02: Usuario anónimo recibe 401 en {0}")
     @ValueSource(strings = {
@@ -762,5 +787,195 @@ class SecurityAccessTest {
                 .andExpect(status().isFound());
         mockMvc.perform(maliciousBridgeReq)
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("Pedidos BugFix: GET /api/pedidos/disenos/privado completa el despacho ASYNC con JWT real sin Access Denied")
+    void shouldStreamPrivateWorkshopDesignAsAttachment_whenAdminAuthenticatesWithJwtAndAsyncDispatches()
+            throws Exception {
+        // ARRANGE
+        String email = "admin-async-test@mz.com";
+        Usuario admin = usuarioRepository.findByEmail(email)
+                .orElseGet(() -> {
+                    Usuario u = new Usuario("Admin Async", email, passwordEncoder.encode("Secret123"), Rol.ADMIN);
+                    u.setActivo(true);
+                    return usuarioRepository.save(u);
+                });
+        String token = jwtService.generarToken(admin);
+        byte[] png = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
+        ObjectUploadResult uploaded = objectStorageService.upload(
+                StorageVisibility.PRIVATE,
+                "disenos-clientes",
+                "logo-prueba.png",
+                "image/png",
+                new ByteArrayInputStream(png),
+                png.length
+        );
+
+        try {
+            // ACT
+            MvcResult asyncResult = mockMvc.perform(get("/api/pedidos/disenos/privado")
+                            .param("storageKey", uploaded.key())
+                            .param("download", "true")
+                            .param("filename", "logo-prueba.png")
+                            .header("Authorization", "Bearer " + token))
+                    .andExpect(request().asyncStarted())
+                    .andReturn();
+            ResultActions finalResult = mockMvc.perform(asyncDispatch(asyncResult));
+
+            // ASSERT
+            finalResult.andExpect(status().isOk())
+                    .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION, containsString("attachment")))
+                    .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION, containsString("logo-prueba.png")))
+                    .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+                    .andExpect(content().contentType(MediaType.IMAGE_PNG))
+                    .andExpect(content().bytes(png));
+        } finally {
+            objectStorageService.deleteIfExists(uploaded.key());
+        }
+    }
+
+    @Test
+    @DisplayName("Estado Admin E2E: ADMIN cambia estado vía PUT /api/pedidos/{id}/estado y CLIENTE lo ve en /api/cliente/pedidos")
+    void shouldAllowAdminToChangeOrderStatusAndReflectUpdatedStatusInClientePerfil_whenUsingRealJwt()
+            throws Exception {
+        // ARRANGE
+        Usuario admin = usuarioRepository.findByEmail("admin-estado-e2e@mz.com")
+                .orElseGet(() -> {
+                    Usuario u = new Usuario("Admin Estado", "admin-estado-e2e@mz.com",
+                            passwordEncoder.encode("Secret123"), Rol.ADMIN);
+                    u.setActivo(true);
+                    return usuarioRepository.save(u);
+                });
+        Usuario clienteUser = usuarioRepository.findByEmail("cliente-estado-e2e@mz.com")
+                .orElseGet(() -> {
+                    Usuario u = new Usuario("Cliente Estado", "cliente-estado-e2e@mz.com",
+                            passwordEncoder.encode("Secret123"), Rol.CLIENTE);
+                    u.setActivo(true);
+                    return usuarioRepository.save(u);
+                });
+        Cliente cliente = clienteRepository.findByUsuarioId(clienteUser.getId())
+                .orElseGet(() -> {
+                    Cliente c = new Cliente();
+                    c.setUsuario(clienteUser);
+                    c.setNombre("Cliente Estado");
+                    c.setEmail(clienteUser.getEmail());
+                    return clienteRepository.save(c);
+                });
+
+        Pedido pedido = new Pedido();
+        pedido.setCliente(cliente);
+        pedido.setDetalle("Remera Test E2E");
+        pedido.setCantidad(1);
+        pedido.setMonto(12000.0);
+        pedido.setSaldoRestante(0.0);
+        pedido.setPagado(true);
+        pedido.setEstado("confirmado");
+        pedido.setEstadoV3(EstadoPedidoV3.CONFIRMADO);
+        Pedido saved = pedidoRepository.save(pedido);
+
+        String adminToken = jwtService.generarToken(admin);
+        String clienteToken = jwtService.generarToken(clienteUser);
+
+        try {
+            // ACT & ASSERT
+            mockMvc.perform(put("/api/pedidos/" + saved.getId() + "/estado")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"estado\":\"en_produccion\"}"))
+                    .andExpect(status().isUnauthorized());
+
+            mockMvc.perform(put("/api/pedidos/" + saved.getId() + "/estado")
+                            .header("Authorization", "Bearer " + clienteToken)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"estado\":\"en_produccion\"}"))
+                    .andExpect(status().isForbidden());
+
+            mockMvc.perform(put("/api/pedidos/" + saved.getId() + "/estado")
+                            .header("Authorization", "Bearer " + adminToken)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"estado\":\"en_produccion\"}"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.estado").value("produccion"))
+                    .andExpect(jsonPath("$.estadoV3").value("EN_PRODUCCION"));
+
+            mockMvc.perform(get("/api/cliente/pedidos")
+                            .header("Authorization", "Bearer " + clienteToken))
+                    .andExpect(status().isOk())
+                    .andExpect(header().string(HttpHeaders.CACHE_CONTROL, containsString("no-store")))
+                    .andExpect(jsonPath("$[?(@.id==" + saved.getId() + ")].estado").value("produccion"))
+                    .andExpect(jsonPath("$[?(@.id==" + saved.getId() + ")].estadoV3").value("EN_PRODUCCION"));
+        } finally {
+            pedidoRepository.deleteById(saved.getId());
+        }
+    }
+
+    @Test
+    @DisplayName("Fecha Entrega E2E: ADMIN actualiza fechaEntrega vía PUT /api/pedidos/{id}/fecha-entrega y CLIENTE la ve en /api/cliente/pedidos")
+    void shouldAllowAdminToSetFechaEntregaAndReflectInClientePerfil_whenUsingRealJwt() throws Exception {
+        // ARRANGE
+        Usuario admin = usuarioRepository.findByEmail("admin-estado-e2e@mz.com")
+                .orElseGet(() -> {
+                    Usuario u = new Usuario("Admin Estado", "admin-estado-e2e@mz.com",
+                            passwordEncoder.encode("Secret123"), Rol.ADMIN);
+                    u.setActivo(true);
+                    return usuarioRepository.save(u);
+                });
+        Usuario clienteUser = usuarioRepository.findByEmail("cliente-estado-e2e@mz.com")
+                .orElseGet(() -> {
+                    Usuario u = new Usuario("Cliente Estado", "cliente-estado-e2e@mz.com",
+                            passwordEncoder.encode("Secret123"), Rol.CLIENTE);
+                    u.setActivo(true);
+                    return usuarioRepository.save(u);
+                });
+        Cliente cliente = clienteRepository.findByUsuarioId(clienteUser.getId())
+                .orElseGet(() -> {
+                    Cliente c = new Cliente();
+                    c.setUsuario(clienteUser);
+                    c.setNombre("Cliente Estado");
+                    c.setEmail(clienteUser.getEmail());
+                    return clienteRepository.save(c);
+                });
+
+        Pedido pedido = new Pedido();
+        pedido.setCliente(cliente);
+        pedido.setDetalle("Remera Fecha E2E");
+        pedido.setCantidad(1);
+        pedido.setMonto(12000.0);
+        pedido.setSaldoRestante(0.0);
+        pedido.setPagado(true);
+        pedido.setEstado("confirmado");
+        pedido.setEstadoV3(EstadoPedidoV3.CONFIRMADO);
+        Pedido saved = pedidoRepository.save(pedido);
+
+        String adminToken = jwtService.generarToken(admin);
+        String clienteToken = jwtService.generarToken(clienteUser);
+
+        try {
+            // ACT & ASSERT
+            mockMvc.perform(put("/api/pedidos/" + saved.getId() + "/fecha-entrega")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"fechaEntrega\":\"2026-12-25\"}"))
+                    .andExpect(status().isUnauthorized());
+
+            mockMvc.perform(put("/api/pedidos/" + saved.getId() + "/fecha-entrega")
+                            .header("Authorization", "Bearer " + clienteToken)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"fechaEntrega\":\"2026-12-25\"}"))
+                    .andExpect(status().isForbidden());
+
+            mockMvc.perform(put("/api/pedidos/" + saved.getId() + "/fecha-entrega")
+                            .header("Authorization", "Bearer " + adminToken)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"fechaEntrega\":\"2026-12-25\"}"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.fechaEntrega").value("2026-12-25"));
+
+            mockMvc.perform(get("/api/cliente/pedidos")
+                            .header("Authorization", "Bearer " + clienteToken))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$[?(@.id==" + saved.getId() + ")].fechaEntrega").value("2026-12-25"));
+        } finally {
+            pedidoRepository.deleteById(saved.getId());
+        }
     }
 }

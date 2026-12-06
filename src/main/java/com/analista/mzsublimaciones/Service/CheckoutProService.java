@@ -284,6 +284,10 @@ public class CheckoutProService {
                             archivo != null ? archivo.storageKey() : null,
                             "Clave de archivo de diseño inválida para checkout"
                     );
+                    PedidoAcreditacionSupport.validarClavePreviewOpcional(
+                            archivo != null ? archivo.previewStorageKey() : null,
+                            "Clave de previsualización de mockup inválida para checkout"
+                    );
                     PedidoAcreditacionSupport.validarGeometriaArchivo(archivo);
                 }
             }

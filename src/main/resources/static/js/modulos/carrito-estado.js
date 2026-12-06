@@ -577,7 +577,8 @@
         altoCm: toFiniteNum(geom.altoCm),
         dpiCalculado: geom.dpiCalculado != null && Number.isFinite(Number(geom.dpiCalculado))
           ? Math.round(Number(geom.dpiCalculado))
-          : (dpiFallback != null ? Math.round(dpiFallback) : null)
+          : (dpiFallback != null ? Math.round(dpiFallback) : null),
+        previewStorageKey: meta.previewStorageKey || null
       });
     };
 
@@ -588,7 +589,8 @@
           contentType: unit.contentTypeFrente,
           tamanoBytes: unit.tamanoBytesFrente,
           geometria: unit.geometriaFrente,
-          dpi: unit.dpiFrente
+          dpi: unit.dpiFrente,
+          previewStorageKey: unit.previewStorageKeyFrente
         });
       }
       if (unit.archivoClaveEspalda) {
@@ -596,7 +598,8 @@
           contentType: unit.contentTypeEspalda,
           tamanoBytes: unit.tamanoBytesEspalda,
           geometria: unit.geometriaEspalda,
-          dpi: unit.dpiEspalda
+          dpi: unit.dpiEspalda,
+          previewStorageKey: unit.previewStorageKeyEspalda
         });
       }
       const claveSimple = unit.archivoClave || (unit.archivo && unit.archivo.clave) || null;
@@ -605,7 +608,8 @@
           contentType: unit.contentType,
           tamanoBytes: unit.tamanoBytes,
           geometria: unit.geometria,
-          dpi: unit.dpi
+          dpi: unit.dpi,
+          previewStorageKey: unit.previewStorageKey
         });
       }
     });
@@ -765,14 +769,16 @@
                 disenos.push({
                   archivoClave: unit.archivoClaveFrente,
                   archivoNombre: unit.archivoNombreFrente || '',
-                  notas: ''
+                  notas: '',
+                  previewStorageKey: unit.previewStorageKeyFrente || null
                 });
               }
               if (unit.archivoClaveEspalda) {
                 disenos.push({
                   archivoClave: unit.archivoClaveEspalda,
                   archivoNombre: unit.archivoNombreEspalda || '',
-                  notas: ''
+                  notas: '',
+                  previewStorageKey: unit.previewStorageKeyEspalda || null
                 });
               }
             } else {
@@ -782,7 +788,8 @@
                 disenos.push({
                   archivoClave: clave,
                   archivoNombre,
-                  notas: ''
+                  notas: '',
+                  previewStorageKey: unit.previewStorageKey || null
                 });
               }
             }

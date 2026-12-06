@@ -1,4 +1,63 @@
-(() => {
+(function (root, factory) {
+  'use strict';
+  const api = factory();
+  if (typeof module === 'object' && module && module.exports) {
+    module.exports = api;
+  }
+  if (root) {
+    root.PedidosHelpers = api;
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  const ESTADOS_PENDIENTE_ADMIN = ['pendiente', 'pendiente_pago', 'pendiente_sena', 'confirmado', 'senado'];
+
+  function normalizarEstadoAdmin(estado) {
+    const raw = String(estado || 'pendiente').trim().toLowerCase();
+    if (raw === 'en_produccion') return 'produccion';
+    if (raw === 'pendiente_sena' || raw === 'pendiente_pago') return 'pendiente';
+    if (raw === 'senado' || raw === 'pagado_disponible') return 'confirmado';
+    return raw;
+  }
+
+  function coincideFiltroEstadoPedido(estadoRaw, filtro) {
+    const raw = String(estadoRaw || 'pendiente').trim().toLowerCase();
+    if (filtro === 'todos') return true;
+    if (filtro === 'pendiente') return ESTADOS_PENDIENTE_ADMIN.includes(raw);
+    if (filtro === 'produccion') return ['produccion', 'en_produccion'].includes(raw);
+    return raw === filtro;
+  }
+
+  function formatearNumeroAr(valor) {
+    const num = Number(valor || 0);
+    if (!Number.isFinite(num)) return '0';
+    const redondeado = Math.round(num * 100) / 100;
+    const [entero, decimal] = String(redondeado).split('.');
+    const enteroConMiles = entero.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return decimal ? `${enteroConMiles},${decimal}` : enteroConMiles;
+  }
+
+  function formatearSaldoPendienteTabla(saldo, monto) {
+    const s = Number(saldo || 0);
+    if (!Number.isFinite(s) || s <= 0) return '';
+    const total = Number(monto || 0);
+    const pct = total > 0
+      ? Math.min(100, Math.max(1, Math.round((s / total) * 100)))
+      : 100;
+    return `${pct}%/${formatearNumeroAr(s)}`;
+  }
+
+  const exportedApi = {
+    ESTADOS_PENDIENTE_ADMIN,
+    normalizarEstadoAdmin,
+    coincideFiltroEstadoPedido,
+    formatearSaldoPendienteTabla
+  };
+
+  if (typeof document === 'undefined') {
+    return exportedApi;
+  }
+
   let pedidosFiltroEstado = 'todos';
   let pedidosBusqueda = '';
 
@@ -9,7 +68,7 @@
     const q = pedidosBusqueda.trim().toLowerCase();
     const filtrados = pedidosData.filter(p => {
       const nombreCliente = nombreCompleto(p.cliente).toLowerCase();
-      const matchEstado = pedidosFiltroEstado === 'todos' ? p.estado !== 'pendiente_pago' : p.estado === pedidosFiltroEstado;
+      const matchEstado = coincideFiltroEstadoPedido(p.estado, pedidosFiltroEstado);
       const matchQ = !q || String(p.id).includes(q) || productoLabel(p).toLowerCase().includes(q) || nombreCliente.includes(q);
       return matchEstado && matchQ;
     });
@@ -20,8 +79,9 @@
     } else {
       filtrados.forEach(p => {
         const saldo = p.saldoRestante != null ? p.saldoRestante : (p.pagado ? 0 : p.monto);
-        const saldoHtml = saldo > 0
-          ? `<span class="debt-tag">${fmtMoney(saldo)}</span>`
+        const saldoTexto = formatearSaldoPendienteTabla(saldo, p.monto);
+        const saldoHtml = saldoTexto
+          ? `<span class="debt-tag">${saldoTexto}</span>`
           : '<span class="pay-flag si">Saldado</span>';
         const tr = document.createElement('tr');
         tr.className = 'clickable';
@@ -46,11 +106,11 @@
     const delivered = document.getElementById('kpiEntregado');
     const badge = document.getElementById('navBadgePedidos');
 
-    if (pending) pending.textContent = pedidosData.filter(p => p.estado === 'pendiente').length;
-    if (production) production.textContent = pedidosData.filter(p => p.estado === 'produccion').length;
+    if (pending) pending.textContent = pedidosData.filter(p => coincideFiltroEstadoPedido(p.estado, 'pendiente')).length;
+    if (production) production.textContent = pedidosData.filter(p => coincideFiltroEstadoPedido(p.estado, 'produccion')).length;
     if (finished) finished.textContent = pedidosData.filter(p => p.estado === 'terminado').length;
     if (delivered) delivered.textContent = pedidosData.filter(p => p.estado === 'entregado').length;
-    if (badge) badge.textContent = pedidosData.filter(p => !['entregado', 'cancelado', 'pendiente_pago'].includes(p.estado)).length;
+    if (badge) badge.textContent = pedidosData.filter(p => !['entregado', 'cancelado'].includes(String(p.estado || '').toLowerCase())).length;
   }
 
   document.getElementById('pedidosSearch')?.addEventListener('input', e => {
@@ -81,9 +141,99 @@
     pedidoDisenoObjectUrls = [];
   }
 
+  function construirNombreArchivoMockup(nombreOriginal, cara) {
+    const raw = (nombreOriginal || 'diseno').replace(/\\/g, '/').split('/').pop() || 'diseno';
+    const dot = raw.lastIndexOf('.');
+    const base = (dot > 0 ? raw.slice(0, dot) : raw).trim() || 'diseno';
+    const caraSlug = String(cara || 'unica').toLowerCase().replace(/[^a-z0-9_-]/g, '');
+    return `mockup-${caraSlug || 'unica'}-${base}.jpg`;
+  }
+
+  function crearThumbCard(disenoUrl, altText, captionText) {
+    const card = document.createElement('div');
+    card.className = 'unit-thumb-card';
+    const wrap = document.createElement('div');
+    wrap.className = 'unit-thumb-wrap';
+    const img = document.createElement('img');
+    img.dataset.disenoUrl = disenoUrl;
+    img.alt = altText;
+    wrap.appendChild(img);
+    card.appendChild(wrap);
+
+    const caption = document.createElement('span');
+    caption.className = 'unit-thumb-caption';
+    caption.textContent = captionText;
+    card.appendChild(caption);
+    return card;
+  }
+
+  function construirUrlDescarga(baseUrl, nombreArchivo) {
+    const url = new URL(baseUrl, window.location.origin);
+    url.searchParams.set('download', 'true');
+    if (nombreArchivo && url.pathname === '/api/pedidos/disenos/privado') {
+      url.searchParams.set('filename', nombreArchivo);
+    }
+    return url.pathname + url.search;
+  }
+
+  function extraerNombreDesdeContentDisposition(headerValue, fallback) {
+    if (headerValue) {
+      const utf8Match = headerValue.match(/filename\*=UTF-8''([^;]+)/i);
+      if (utf8Match && utf8Match[1]) {
+        try {
+          return decodeURIComponent(utf8Match[1].trim());
+        } catch (ignored) {
+          return utf8Match[1].trim();
+        }
+      }
+      const basicMatch = headerValue.match(/filename="([^"]+)"|filename=([^;]+)/i);
+      const matched = (basicMatch?.[1] || basicMatch?.[2] || '').trim();
+      if (matched) return matched;
+    }
+    return fallback || 'diseno';
+  }
+
+  async function descargarArchivoDiseno(baseUrl, nombreArchivo, triggerEl) {
+    if (!baseUrl || triggerEl?.dataset.downloading === '1') return;
+
+    if (triggerEl) {
+      triggerEl.dataset.downloading = '1';
+      triggerEl.disabled = true;
+      triggerEl.setAttribute('aria-busy', 'true');
+    }
+
+    try {
+      const urlDescarga = construirUrlDescarga(baseUrl, nombreArchivo);
+      const response = await apiRequest(urlDescarga, {}, 'Error al descargar el diseño');
+      const blob = await response.blob();
+      const resolvedName = extraerNombreDesdeContentDisposition(
+        response.headers.get('content-disposition'),
+        nombreArchivo
+      );
+      const objectUrl = URL.createObjectURL(blob);
+      const tempLink = document.createElement('a');
+      tempLink.href = objectUrl;
+      tempLink.download = resolvedName;
+      tempLink.style.display = 'none';
+      document.body.appendChild(tempLink);
+      tempLink.click();
+      tempLink.remove();
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+    } catch (err) {
+      window.mostrarAvisoAdmin?.(err?.message || 'No se pudo descargar el archivo de diseño.', 'error');
+    } finally {
+      if (triggerEl) {
+        delete triggerEl.dataset.downloading;
+        triggerEl.disabled = false;
+        triggerEl.removeAttribute('aria-busy');
+      }
+    }
+  }
+
   async function cargarPreviewsDiseno() {
-    const images = pedidoDrawer?.querySelectorAll('[data-diseno-url]') || [];
+    const images = pedidoDrawer?.querySelectorAll('[data-diseno-url]:not([data-preview-loaded="1"])') || [];
     await Promise.all([...images].map(async image => {
+      image.dataset.previewLoaded = '1';
       try {
         const response = await apiRequest(image.dataset.disenoUrl, {}, 'Error al cargar el diseño');
         const previewUrl = URL.createObjectURL(await response.blob());
@@ -95,6 +245,7 @@
         image.src = previewUrl;
         image.onclick = () => openLightbox(previewUrl);
       } catch (error) {
+        delete image.dataset.previewLoaded;
         if (image.isConnected) {
           image.alt = 'No se pudo cargar el archivo de diseño';
           image.closest('.pedido-unit-design')?.classList.add('is-unavailable');
@@ -155,10 +306,34 @@
           row.className = 'pedido-unit-design';
           row.style.marginTop = '6px';
 
+          const tieneDescargaPrivada = typeof arch.descargaUrl === 'string'
+            && arch.descargaUrl.startsWith('/api/pedidos/disenos/privado');
+          const tienePreviewPrivada = typeof arch.previewDescargaUrl === 'string'
+            && arch.previewDescargaUrl.startsWith('/api/pedidos/disenos/privado');
+          const esImagen = !arch.contentType || arch.contentType.toLowerCase().startsWith('image/');
+          if (tienePreviewPrivada || (tieneDescargaPrivada && esImagen)) {
+            const thumbsPair = document.createElement('div');
+            thumbsPair.className = 'unit-thumbs-pair';
+            if (tienePreviewPrivada) {
+              thumbsPair.appendChild(
+                crearThumbCard(arch.previewDescargaUrl, `Mockup ${arch.cara || 'UNICA'}`, 'Mockup')
+              );
+            }
+            if (tieneDescargaPrivada && esImagen) {
+              thumbsPair.appendChild(
+                crearThumbCard(arch.descargaUrl, `Diseño ${arch.cara || 'UNICA'}`, 'Original')
+              );
+            }
+            row.appendChild(thumbsPair);
+          }
+
+          const meta = document.createElement('div');
+          meta.className = 'unit-design-meta';
+
           const archTitle = document.createElement('div');
           archTitle.className = 'unit-label';
           archTitle.textContent = `${arch.cara || 'UNICA'} — ${arch.nombreOriginal || 'Archivo'}`;
-          row.appendChild(archTitle);
+          meta.appendChild(archTitle);
 
           const specs = document.createElement('div');
           specs.style.marginTop = '4px';
@@ -181,20 +356,36 @@
             note.textContent = 'Subida directa sin coordenadas del editor.';
             specs.appendChild(note);
           }
-          row.appendChild(specs);
+          meta.appendChild(specs);
 
-          if (typeof arch.descargaUrl === 'string' && arch.descargaUrl.startsWith('/api/pedidos/disenos/privado')) {
-            const link = document.createElement('a');
-            link.href = arch.descargaUrl;
-            link.target = '_blank';
-            link.rel = 'noopener noreferrer';
-            link.className = 'btn-download-diseno';
-            link.style.display = 'inline-block';
-            link.style.marginTop = '4px';
-            link.textContent = 'Descargar original para producción';
-            row.appendChild(link);
+          if (tieneDescargaPrivada || tienePreviewPrivada) {
+            const actions = document.createElement('div');
+            actions.className = 'unit-download-actions';
+
+            if (tieneDescargaPrivada) {
+              const downloadBtn = document.createElement('button');
+              downloadBtn.type = 'button';
+              downloadBtn.className = 'btn-download-diseno';
+              downloadBtn.dataset.downloadUrl = arch.descargaUrl;
+              downloadBtn.dataset.downloadFilename = arch.nombreOriginal || 'diseno';
+              downloadBtn.textContent = 'Descargar original';
+              actions.appendChild(downloadBtn);
+            }
+
+            if (tienePreviewPrivada) {
+              const previewBtn = document.createElement('button');
+              previewBtn.type = 'button';
+              previewBtn.className = 'btn-download-diseno btn-download-diseno--secondary';
+              previewBtn.dataset.downloadUrl = arch.previewDescargaUrl;
+              previewBtn.dataset.downloadFilename = construirNombreArchivoMockup(arch.nombreOriginal, arch.cara);
+              previewBtn.textContent = 'Descargar mockup';
+              actions.appendChild(previewBtn);
+            }
+
+            meta.appendChild(actions);
           }
 
+          row.appendChild(meta);
           card.appendChild(row);
         });
 
@@ -202,6 +393,7 @@
       });
 
       detalleEl.appendChild(wrapper);
+      cargarPreviewsDiseno();
     } catch (ignored) {
       // Pedidos legados sin detalle v3 omiten guía geométrica
     }
@@ -276,10 +468,28 @@
               <div class="pedido-unit-design">
                 <span class="unit-label">Unidad ${unidad.numeroUnidad}${unidad.notas ? ` — ${escapeHtml(unidad.notas)}` : ''}</span>
                 ${unidad.disponible
-                  ? `<div class="unit-thumb-wrap"><img data-diseno-url="/api/pedidos/${p.id}/items/${item.id}/disenos/${unidad.id}" alt="Diseño unidad ${unidad.numeroUnidad}"></div>
-                     <a href="/api/pedidos/${p.id}/items/${item.id}/disenos/${unidad.id}" download="${escapeHtml(unidad.nombreArchivo || 'diseno')}" target="_blank" class="btn-download-diseno" title="Descargar archivo original para producción">
-                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:4px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Descargar original
-                     </a>`
+                  ? `<div class="unit-thumbs-pair">
+                       ${unidad.previewDisponible
+                         ? `<div class="unit-thumb-card">
+                              <div class="unit-thumb-wrap"><img data-diseno-url="/api/pedidos/${p.id}/items/${item.id}/disenos/${unidad.id}/preview" alt="Mockup unidad ${unidad.numeroUnidad}"></div>
+                              <span class="unit-thumb-caption">Mockup</span>
+                            </div>`
+                         : ''}
+                       <div class="unit-thumb-card">
+                         <div class="unit-thumb-wrap"><img data-diseno-url="/api/pedidos/${p.id}/items/${item.id}/disenos/${unidad.id}" alt="Diseño unidad ${unidad.numeroUnidad}"></div>
+                         <span class="unit-thumb-caption">Original</span>
+                       </div>
+                     </div>
+                     <div class="unit-download-actions">
+                       <button type="button" class="btn-download-diseno" data-download-url="/api/pedidos/${p.id}/items/${item.id}/disenos/${unidad.id}" data-download-filename="${escapeHtml(unidad.nombreArchivo || 'diseno')}" title="Descargar archivo original para producción">
+                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Descargar original
+                       </button>
+                       ${unidad.previewDisponible
+                         ? `<button type="button" class="btn-download-diseno btn-download-diseno--secondary" data-download-url="/api/pedidos/${p.id}/items/${item.id}/disenos/${unidad.id}/preview" data-download-filename="${escapeHtml(construirNombreArchivoMockup(unidad.nombreArchivo, 'diseno'))}" title="Descargar previsualización del mockup">
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Descargar mockup
+                            </button>`
+                         : ''}
+                     </div>`
                   : `<small class="unit-msg">${unidad.nombreArchivo ? 'Diseño eliminado por vencimiento' : 'Sin archivo adjunto'}</small>`}
                 ${unidad.fechaExpiracion
                   ? `<small class="unit-exp">Retención hasta ${escapeHtml(new Date(unidad.fechaExpiracion).toLocaleString('es-AR'))}</small>`
@@ -317,8 +527,16 @@
         detailRow('Precio unitario', fmtMoney(precioUnitario)) +
         detailRow('Monto total', fmtMoney(p.monto)) +
         detailRow('Total abonado', fmtMoney(totalPagado)) +
-        detailRow('Saldo pendiente', fmtMoney(saldo)) +
-        detailRow('Fecha de entrega', fmtFecha(p.fechaEntrega)) +
+        detailRow('Saldo pendiente', saldo > 0 ? formatearSaldoPendienteTabla(saldo, p.monto) : 'Saldado') +
+        `<div class="detail-row detail-row--date">
+           <label class="dl" for="pedidoFechaEntregaInput">Fecha de entrega</label>
+           <div class="dv">
+             <form class="drawer-date-control" id="pedidoFechaEntregaForm">
+               <input type="date" id="pedidoFechaEntregaInput" class="drawer-date-control__input" value="${escapeHtml(p.fechaEntrega || '')}">
+               <button type="submit" class="btn btn-sm primary" id="pedidoFechaEntregaGuardarBtn">Guardar</button>
+             </form>
+           </div>
+         </div>` +
         (p.formaEntrega ? detailRow(
           'Forma de entrega',
           p.formaEntrega === 'envio' ? 'Envío a domicilio' : 'Retiro en Resistencia'
@@ -331,18 +549,26 @@
         detailRow('Estado de pago', flagPago);
     }
 
+    const estadoSelect = document.getElementById('pedidoEstadoSelect');
+    if (estadoSelect) {
+      estadoSelect.value = normalizarEstadoAdmin(p.estado);
+    }
+
     const confirmar = document.getElementById('pedidoConfirmar');
     const avanzar = document.getElementById('pedidoAvanzar');
     const cancelar = document.getElementById('pedidoCancelar');
     const registrarPago = document.getElementById('pedidoRegistrarPago');
     if (confirmar) {
-      confirmar.style.display = p.estado === 'pendiente' ? 'inline-flex' : 'none';
+      const puedeIniciar = ['pendiente', 'confirmado', 'senado'].includes(p.estado);
+      confirmar.textContent = p.estado === 'confirmado' ? 'Iniciar producción' : 'Confirmar pedido';
+      confirmar.style.display = puedeIniciar ? 'inline-flex' : 'none';
     }
     if (avanzar) {
+      const estadoNorm = p.estado === 'en_produccion' ? 'produccion' : p.estado;
       const siguiente = {
         produccion: { label: 'Marcar como terminado', endpoint: 'terminar' },
         terminado: { label: 'Marcar como entregado', endpoint: 'entregar' }
-      }[p.estado];
+      }[estadoNorm];
       avanzar.textContent = siguiente?.label || '';
       avanzar.dataset.endpoint = siguiente?.endpoint || '';
       avanzar.style.display = siguiente ? 'inline-flex' : 'none';
@@ -352,7 +578,7 @@
       registrarPago.style.display = (saldo > 0 && p.estado !== 'cancelado') ? 'inline-flex' : 'none';
     }
     if (cancelar) {
-      cancelar.style.display = ['pendiente', 'produccion', 'pendiente_pago'].includes(p.estado) ? 'inline-flex' : 'none';
+      cancelar.style.display = ['pendiente', 'produccion', 'en_produccion', 'confirmado', 'senado', 'pendiente_sena', 'pendiente_pago'].includes(p.estado) ? 'inline-flex' : 'none';
     }
 
     actualizarFotoPedidoUI(p);
@@ -380,6 +606,65 @@
   document.getElementById('pedidoDrawerClose')?.addEventListener('click', closePedidoDrawer);
   pedidoDrawerOverlay?.addEventListener('click', closePedidoDrawer);
 
+  pedidoDrawer?.addEventListener('click', e => {
+    const btn = e.target.closest('.btn-download-diseno[data-download-url]');
+    if (!btn) return;
+    e.preventDefault();
+    descargarArchivoDiseno(btn.dataset.downloadUrl, btn.dataset.downloadFilename || 'diseno', btn);
+  });
+
+  pedidoDrawer?.addEventListener('submit', async e => {
+    const form = e.target.closest('#pedidoFechaEntregaForm');
+    if (!form || !pedidoDrawerActualId) return;
+    e.preventDefault();
+
+    const pedidoId = pedidoDrawerActualId;
+    const inputEl = document.getElementById('pedidoFechaEntregaInput');
+    const saveBtn = document.getElementById('pedidoFechaEntregaGuardarBtn');
+    const valor = inputEl ? inputEl.value.trim() : '';
+
+    if (saveBtn) saveBtn.disabled = true;
+    try {
+      await apiPut(`/api/pedidos/${pedidoId}/fecha-entrega`, { fechaEntrega: valor || null });
+      await recargarTodo();
+      openPedidoDrawer(pedidoId);
+      window.mostrarAvisoAdmin?.(
+        valor
+          ? `Fecha de entrega del pedido #${pedidoId} guardada (${fmtFecha(valor)}).`
+          : `Fecha de entrega del pedido #${pedidoId} fijada como "A coordinar".`,
+        'success'
+      );
+    } catch (err) {
+      window.mostrarAvisoAdmin?.(err?.message || 'No se pudo guardar la fecha de entrega.', 'error');
+    } finally {
+      if (saveBtn && saveBtn.isConnected) saveBtn.disabled = false;
+    }
+  });
+
+  document.getElementById('pedidoEstadoGuardarBtn')?.addEventListener('click', async e => {
+    if (!pedidoDrawerActualId) return;
+    const pedidoId = pedidoDrawerActualId;
+    const selectEl = document.getElementById('pedidoEstadoSelect');
+    const nuevoEstado = selectEl ? selectEl.value : '';
+    if (!nuevoEstado) return;
+
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    try {
+      await apiPut(`/api/pedidos/${pedidoId}/estado`, { estado: nuevoEstado });
+      await recargarTodo();
+      openPedidoDrawer(pedidoId);
+      window.mostrarAvisoAdmin?.(
+        `Estado del pedido #${pedidoId} actualizado a ${estadoLabel[nuevoEstado] || nuevoEstado}.`,
+        'success'
+      );
+    } catch (err) {
+      window.mostrarAvisoAdmin?.(err?.message || 'No se pudo actualizar el estado del pedido.', 'error');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
   document.getElementById('pedidoRegistrarPago')?.addEventListener('click', () => {
     if (!pedidoDrawerActualId) return;
     const pedido = pedidosData.find(p => p.id === pedidoDrawerActualId);
@@ -394,12 +679,13 @@
     if (!pedidoDrawerActualId) return;
     const pedidoId = pedidoDrawerActualId;
     const pedido = pedidosData.find(p => p.id === pedidoId);
-    const tieneArticulosCatalogo = pedido && Array.isArray(pedido.items) && pedido.items.length > 0;
+    const yaConfirmado = pedido && pedido.estado === 'confirmado';
+    const tieneArticulosCatalogo = !yaConfirmado && pedido && Array.isArray(pedido.items) && pedido.items.length > 0;
     const ok = await window.confirmarAccionAdmin({
       titulo: tieneArticulosCatalogo ? `Confirmar pedido #${pedidoId}` : `Iniciar producción #${pedidoId}`,
       mensaje: tieneArticulosCatalogo
         ? `¿Confirmar el pedido #${pedidoId}? Se validará y descontará el stock de sus productos.`
-        : `¿Iniciar la producción del pedido #${pedidoId}? Este pedido no tiene artículos vinculados al stock del catálogo.`,
+        : `¿Iniciar la producción del pedido #${pedidoId}?`,
       textoConfirmar: tieneArticulosCatalogo ? 'Confirmar pedido' : 'Iniciar producción',
       peligro: false
     });
@@ -594,4 +880,6 @@
   window.closeAddPedidoModal = closeAddPedidoModal;
 
   initPedidos();
-})();
+
+  return exportedApi;
+});

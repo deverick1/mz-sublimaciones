@@ -653,9 +653,61 @@ document.addEventListener('DOMContentLoaded', () => {
     return previewDataUrl;
   }
 
-  async function subirArchivoSimpleBackend(file, cara) {
+  function exportarMockupParaServidor() {
+    if (!canvas) return null;
+    canvas.discardActiveObject();
+    const prevBg = canvas.backgroundColor;
+    if (zonaVisual) {
+      zonaVisual.set({ visible: false });
+    }
+    canvas.backgroundColor = '#ffffff';
+    canvas.renderAll();
+
+    let mockupDataUrl = null;
+    try {
+      mockupDataUrl = canvas.toDataURL({
+        format: 'jpeg',
+        quality: 0.9,
+        multiplier: 1.6
+      });
+    } catch (ignored) {
+      mockupDataUrl = null;
+    } finally {
+      canvas.backgroundColor = prevBg;
+      if (zonaVisual) {
+        zonaVisual.set({ visible: true });
+      }
+      canvas.renderAll();
+    }
+    return mockupDataUrl;
+  }
+
+  function dataUrlToBlob(dataUrl) {
+    if (typeof dataUrl !== 'string' || !dataUrl.includes(',')) return null;
+    const parts = dataUrl.split(',');
+    const meta = parts[0] || '';
+    const base64 = parts[1] || '';
+    const mimeMatch = meta.match(/data:([^;]+);base64/i);
+    const mimeType = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+    const binary = window.atob(base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    const extension = mimeType === 'image/png' ? '.png' : '.jpg';
+    return {
+      blob: new Blob([bytes], { type: mimeType }),
+      extension
+    };
+  }
+
+  async function subirArchivoSimpleBackend(file, cara, nombreOpcional) {
     const fd = new FormData();
-    fd.append('file', file);
+    if (nombreOpcional) {
+      fd.append('file', file, nombreOpcional);
+    } else {
+      fd.append('file', file);
+    }
     const res = await fetch(`/api/publico/disenos/upload?cara=${encodeURIComponent(cara)}`, {
       method: 'POST',
       body: fd
@@ -751,6 +803,9 @@ document.addEventListener('DOMContentLoaded', () => {
         archivoNombre: esRemera ? (u0.archivoNombreFrente || null) : (u0.archivoNombre || null),
         contentType: esRemera ? (u0.contentTypeFrente || null) : (u0.contentType || null),
         tamanoBytes: esRemera ? (u0.tamanoBytesFrente ?? null) : (u0.tamanoBytes ?? null),
+        previewStorageKey: esRemera ? (u0.previewStorageKeyFrente || null) : (u0.previewStorageKey || null),
+        previewUploadDataUrl: null,
+        previewDirty: false,
         preview: esRemera ? (u0.previewFrente || null) : (u0.preview || null),
         transform: parseTransform(esRemera ? u0.transformDataFrente : u0.transformData),
         geometria: esRemera ? (u0.geometriaFrente || null) : (u0.geometria || null),
@@ -763,6 +818,9 @@ document.addEventListener('DOMContentLoaded', () => {
         archivoNombre: u0.archivoNombreEspalda || null,
         contentType: u0.contentTypeEspalda || null,
         tamanoBytes: u0.tamanoBytesEspalda ?? null,
+        previewStorageKey: u0.previewStorageKeyEspalda || null,
+        previewUploadDataUrl: null,
+        previewDirty: false,
         preview: u0.previewEspalda || null,
         transform: parseTransform(u0.transformDataEspalda),
         geometria: u0.geometriaEspalda || null,
@@ -853,6 +911,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const zonaPx = obtenerZonaPxActual();
         const dpi = calcularDpiActual();
         ws.preview = exportarPreviewSinGuia();
+        const mockupDataUrl = exportarMockupParaServidor();
+        if (mockupDataUrl) {
+          ws.previewUploadDataUrl = mockupDataUrl;
+          ws.previewDirty = true;
+        }
         ws.dpi = dpi;
         ws.transform = {
           left: currentImage.left,
@@ -953,6 +1016,9 @@ document.addEventListener('DOMContentLoaded', () => {
             archivoNombre: null,
             contentType: null,
             tamanoBytes: null,
+            previewStorageKey: null,
+            previewUploadDataUrl: null,
+            previewDirty: false,
             preview: null,
             transform: null,
             geometria: null,
@@ -1044,6 +1110,17 @@ document.addEventListener('DOMContentLoaded', () => {
       ws.file = null;
     }
 
+    async function subirPreviewMockupSiPendiente(ws, cara) {
+      if (!ws || !ws.archivoClave || !ws.previewUploadDataUrl) return;
+      if (!ws.previewDirty && ws.previewStorageKey) return;
+      const converted = dataUrlToBlob(ws.previewUploadDataUrl);
+      if (!converted) return;
+      const fileName = `mockup-${String(cara || 'unica').toLowerCase()}${converted.extension}`;
+      const uploadData = await subirArchivoSimpleBackend(converted.blob, cara, fileName);
+      ws.previewStorageKey = uploadData.storageKey || uploadData.clave || null;
+      ws.previewDirty = false;
+    }
+
     async function subirArchivosPendientes() {
       const wsF = sideWorkspaces.FRENTE;
       const wsE = sideWorkspaces.ESPALDA;
@@ -1056,19 +1133,23 @@ document.addEventListener('DOMContentLoaded', () => {
         const subidos = await subirArchivosDobleBackend(fileF, fileE);
         aplicarUploadRespuestaAWorkspace(wsF, subidos.frente, fileF);
         aplicarUploadRespuestaAWorkspace(wsE, subidos.espalda, fileE);
-        return;
+      } else {
+        if (tieneFileF) {
+          const fileF = wsF.file;
+          const uploadData = await subirArchivoSimpleBackend(fileF, esRemera ? 'FRENTE' : 'UNICA');
+          aplicarUploadRespuestaAWorkspace(wsF, uploadData, fileF);
+        }
+
+        if (tieneFileE) {
+          const fileE = wsE.file;
+          const uploadData = await subirArchivoSimpleBackend(fileE, 'ESPALDA');
+          aplicarUploadRespuestaAWorkspace(wsE, uploadData, fileE);
+        }
       }
 
-      if (tieneFileF) {
-        const fileF = wsF.file;
-        const uploadData = await subirArchivoSimpleBackend(fileF, esRemera ? 'FRENTE' : 'UNICA');
-        aplicarUploadRespuestaAWorkspace(wsF, uploadData, fileF);
-      }
-
-      if (tieneFileE) {
-        const fileE = wsE.file;
-        const uploadData = await subirArchivoSimpleBackend(fileE, 'ESPALDA');
-        aplicarUploadRespuestaAWorkspace(wsE, uploadData, fileE);
+      await subirPreviewMockupSiPendiente(wsF, esRemera ? 'FRENTE' : 'UNICA');
+      if (esRemera) {
+        await subirPreviewMockupSiPendiente(wsE, 'ESPALDA');
       }
     }
 

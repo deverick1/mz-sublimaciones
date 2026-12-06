@@ -108,6 +108,13 @@ final class PedidoAcreditacionSupport {
         }
     }
 
+    static void validarClavePreviewOpcional(String previewStorageKey, String errorMessage) {
+        if (previewStorageKey == null || previewStorageKey.isBlank()) {
+            return;
+        }
+        validarClaveArchivoPrivado(previewStorageKey, errorMessage);
+    }
+
     static void validarGeometriaArchivo(CheckoutArchivoRequest req) {
         if (req == null) {
             return;
@@ -208,6 +215,9 @@ final class PedidoAcreditacionSupport {
         archivo.setAnchoCm(scaleNullable(req.anchoCm()));
         archivo.setAltoCm(scaleNullable(req.altoCm()));
         archivo.setDpiCalculado(req.dpiCalculado());
+        archivo.setPreviewStorageKey(req.previewStorageKey() != null && !req.previewStorageKey().isBlank()
+                ? req.previewStorageKey().trim()
+                : null);
         return archivo;
     }
 

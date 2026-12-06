@@ -3,6 +3,7 @@ package com.analista.mzsublimaciones.config;
 import com.analista.mzsublimaciones.Security.JwtAuthFilter;
 import com.analista.mzsublimaciones.Service.CustomUserDetailService;
 
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
 
 import org.springframework.context.annotation.Bean;
@@ -43,6 +44,8 @@ public class SecurityConfig {
             .csrf(csrf -> csrf.disable())
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
+                // Permitir re-despacho interno ASYNC de StreamingResponseBody tras autenticar el REQUEST inicial
+                .dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll()
                 // el login/registro, almacenamiento público y la tienda son de acceso público
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/auth/me").authenticated()

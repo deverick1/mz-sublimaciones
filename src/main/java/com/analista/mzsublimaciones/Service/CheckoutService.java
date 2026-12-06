@@ -175,6 +175,7 @@ public class CheckoutService {
                         String clave = diseno.archivoClave().trim();
                         String nombreArchivo = textoOpcional(diseno.archivoNombre());
                         String notasDiseno = textoOpcional(diseno.notas());
+                        String clavePreview = validarClavePreviewOpcional(diseno.previewStorageKey());
 
                         if (notasDiseno.length() > 1000) {
                             throw error(
@@ -184,7 +185,7 @@ public class CheckoutService {
                         }
 
                         resolvedDesigns.add(
-                                new ResolvedDesign(clave, nombreArchivo, notasDiseno)
+                                new ResolvedDesign(clave, nombreArchivo, notasDiseno, clavePreview)
                         );
                     }
                 } else if (unit.archivoClave() != null
@@ -196,7 +197,8 @@ public class CheckoutService {
                             new ResolvedDesign(
                                     unit.archivoClave().trim(),
                                     textoOpcional(unit.archivoNombre()),
-                                    ""
+                                    "",
+                                    null
                             )
                     );
                 }
@@ -402,6 +404,7 @@ public class CheckoutService {
                     );
 
                     diseno.setClaveAlmacenamiento(design.archivoClave());
+                    diseno.setClavePreview(design.previewStorageKey());
                     diseno.setDisponible(true);
 
                     disenoService.guardarDiseno(diseno, null);
@@ -511,6 +514,20 @@ public class CheckoutService {
         return telefono.replaceAll("\\D", "");
     }
 
+    private String validarClavePreviewOpcional(String rawPreviewKey) {
+        if (rawPreviewKey == null || rawPreviewKey.isBlank()) {
+            return null;
+        }
+        String clean = rawPreviewKey.trim();
+        if (!clean.startsWith("private/disenos-clientes/")
+                || clean.length() <= "private/disenos-clientes/".length()
+                || clean.contains("..")
+                || clean.contains("\\")) {
+            throw error(HttpStatus.BAD_REQUEST, "La clave de previsualización del mockup es inválida.");
+        }
+        return clean;
+    }
+
     private String textoOpcional(String value) {
         return value == null ? "" : value.trim();
     }
@@ -542,7 +559,8 @@ public class CheckoutService {
     private record ResolvedDesign(
             String archivoClave,
             String archivoNombre,
-            String notas
+            String notas,
+            String previewStorageKey
     ) {
     }
 }

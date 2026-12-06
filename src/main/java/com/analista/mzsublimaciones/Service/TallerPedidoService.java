@@ -380,6 +380,10 @@ public class TallerPedidoService {
         String descargaUrl = storageKey != null && !storageKey.isBlank()
                 ? DESCARGA_PRIVADA_PREFIX + URLEncoder.encode(storageKey, StandardCharsets.UTF_8)
                 : null;
+        String previewStorageKey = archivo.getPreviewStorageKey();
+        String previewDescargaUrl = previewStorageKey != null && !previewStorageKey.isBlank()
+                ? DESCARGA_PRIVADA_PREFIX + URLEncoder.encode(previewStorageKey, StandardCharsets.UTF_8)
+                : null;
         return new TallerArchivoDto(
                 archivo.getId(),
                 archivo.getCara(),
@@ -393,7 +397,9 @@ public class TallerPedidoService {
                 PedidoAcreditacionSupport.scaleNullable(archivo.getAnguloGrados()),
                 PedidoAcreditacionSupport.scaleNullable(archivo.getAnchoCm()),
                 PedidoAcreditacionSupport.scaleNullable(archivo.getAltoCm()),
-                archivo.getDpiCalculado()
+                archivo.getDpiCalculado(),
+                previewStorageKey,
+                previewDescargaUrl
         );
     }
 

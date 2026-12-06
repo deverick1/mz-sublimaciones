@@ -49,6 +49,21 @@
       <h4>Detalle</h4>
       <div id="pedidoDrawerDetalle"></div>
 
+      <div class="drawer-status-control" id="pedidoEstadoControl">
+        <label for="pedidoEstadoSelect" class="drawer-status-control__label">Cambiar estado del pedido</label>
+        <div class="drawer-status-control__row">
+          <select id="pedidoEstadoSelect" class="drawer-status-control__select">
+            <option value="pendiente">Pendiente</option>
+            <option value="confirmado">Confirmado</option>
+            <option value="produccion">En producción</option>
+            <option value="terminado">Terminado</option>
+            <option value="entregado">Entregado</option>
+            <option value="cancelado">Cancelado</option>
+          </select>
+          <button type="button" class="btn primary" id="pedidoEstadoGuardarBtn">Guardar estado</button>
+        </div>
+      </div>
+
       <div id="pedidoDrawerAcciones" class="drawer-actions">
         <button type="button" class="btn primary" id="pedidoConfirmar">Confirmar pedido</button>
         <button type="button" class="btn" id="pedidoAvanzar"></button>

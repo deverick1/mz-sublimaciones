@@ -10,6 +10,7 @@ import com.analista.mzsublimaciones.Repository.PedidoRepository;
 import com.analista.mzsublimaciones.Repository.UsuarioRepository;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -160,9 +161,11 @@ public class ClientePerfilController {
         Cliente cliente = obtenerOCrearCliente(usuario);
 
         List<Pedido> pedidos =
-                pedidoRepository.findByClienteIdAndEstadoNot(cliente.getId(), "pendiente_pago");
+                pedidoRepository.findByClienteIdAndEstadoNotOrderByIdDesc(cliente.getId(), "pendiente_pago");
 
-        return ResponseEntity.ok(pedidos);
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(pedidos);
     }
 
 

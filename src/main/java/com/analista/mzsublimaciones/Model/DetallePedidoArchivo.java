@@ -69,4 +69,7 @@ public class DetallePedidoArchivo {
 
     @Column(name = "dpi_calculado")
     private Integer dpiCalculado;
+
+    @Column(name = "preview_storage_key", length = 512)
+    private String previewStorageKey;
 }

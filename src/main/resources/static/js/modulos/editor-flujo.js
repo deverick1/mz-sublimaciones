@@ -19,15 +19,18 @@
     'archivoNombre',
     'contentType',
     'tamanoBytes',
+    'previewStorageKey',
     'cara',
     'archivoClaveFrente',
     'archivoNombreFrente',
     'contentTypeFrente',
     'tamanoBytesFrente',
+    'previewStorageKeyFrente',
     'archivoClaveEspalda',
     'archivoNombreEspalda',
     'contentTypeEspalda',
     'tamanoBytesEspalda',
+    'previewStorageKeyEspalda',
     'transformData',
     'transformDataFrente',
     'transformDataEspalda',
@@ -220,6 +223,7 @@
     const nombreProp = `archivoNombre${suffix}`;
     const tipoProp = `contentType${suffix}`;
     const bytesProp = `tamanoBytes${suffix}`;
+    const previewKeyProp = `previewStorageKey${suffix}`;
     const previewProp = `preview${suffix}`;
     const transformProp = `transformData${suffix}`;
     const geomProp = `geometria${suffix}`;
@@ -230,6 +234,7 @@
       unit[nombreProp] = ws.archivoNombre || null;
       unit[tipoProp] = ws.contentType || null;
       unit[bytesProp] = ws.tamanoBytes != null ? Number(ws.tamanoBytes) : null;
+      unit[previewKeyProp] = ws.previewStorageKey || null;
       unit[previewProp] = ws.preview || null;
       unit[transformProp] = serializarTransform(ws.transform);
       unit[geomProp] = ws.geometria ? Object.assign({}, ws.geometria) : null;
@@ -239,6 +244,7 @@
       delete unit[nombreProp];
       delete unit[tipoProp];
       delete unit[bytesProp];
+      delete unit[previewKeyProp];
       delete unit[previewProp];
       delete unit[transformProp];
       delete unit[geomProp];
@@ -264,6 +270,7 @@
         unit0.archivoNombre = wsUnica.archivoNombre || null;
         unit0.contentType = wsUnica.contentType || null;
         unit0.tamanoBytes = wsUnica.tamanoBytes != null ? Number(wsUnica.tamanoBytes) : null;
+        unit0.previewStorageKey = wsUnica.previewStorageKey || null;
         unit0.preview = wsUnica.preview || null;
         unit0.transformData = serializarTransform(wsUnica.transform);
         unit0.geometria = wsUnica.geometria ? Object.assign({}, wsUnica.geometria) : null;

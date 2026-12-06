@@ -1,11 +1,14 @@
 package com.analista.mzsublimaciones;
 
 import com.analista.mzsublimaciones.Model.Pedido;
+import com.analista.mzsublimaciones.Model.PedidoItem;
 import com.analista.mzsublimaciones.Model.PedidoItemDiseno;
 import com.analista.mzsublimaciones.Repository.PedidoItemDisenoRepository;
 import com.analista.mzsublimaciones.Repository.PedidoRepository;
 import com.analista.mzsublimaciones.Service.DisenoService;
 import com.analista.mzsublimaciones.Service.DisenoStorage;
+import com.analista.mzsublimaciones.Storage.ObjectStorageService;
+import com.analista.mzsublimaciones.Storage.StoredObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -17,9 +20,13 @@ import org.springframework.web.server.ResponseStatusException;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -158,5 +165,65 @@ class DisenoServiceTest {
         // ASSERT
         assertNull(pedido.getFotoDiseno());
         verify(pedidoRepository).save(pedido);
+    }
+
+    @Test
+    @DisplayName("Pedidos BugFix: Lee diseño con clave private/disenos-clientes/ desde ObjectStorageService")
+    void shouldReadDesignFromObjectStorage_whenStorageKeyIsPrivateDisenosClientes() throws Exception {
+        // ARRANGE
+        ObjectStorageService objectStorageService = mock(ObjectStorageService.class);
+        DisenoService servicioConObjectStorage = new DisenoService(repository, pedidoRepository, storage, objectStorageService);
+        byte[] png = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
+        String clave = "private/disenos-clientes/arte-123.png";
+
+        Pedido pedido = new Pedido();
+        pedido.setId(3);
+        PedidoItem item = new PedidoItem();
+        item.setId(5);
+        item.setPedido(pedido);
+        PedidoItemDiseno diseno = new PedidoItemDiseno();
+        diseno.setId(7);
+        diseno.setPedidoItem(item);
+        diseno.setClaveAlmacenamiento(clave);
+        diseno.setTipoContenido("image/png");
+        diseno.setNombreArchivo("arte-123.png");
+
+        when(repository.findById(7)).thenReturn(Optional.of(diseno));
+        when(objectStorageService.openStream(clave))
+                .thenReturn(new StoredObject(clave, "image/png", png.length, new ByteArrayInputStream(png)));
+
+        // ACT
+        DisenoService.ArchivoAlmacenado resultado = servicioConObjectStorage.leerDiseno(3, 5, 7);
+
+        // ASSERT
+        assertArrayEquals(png, resultado.contenido());
+        assertEquals("image/png", resultado.tipoContenido());
+        assertEquals("arte-123.png", resultado.nombreArchivo());
+        verify(storage, never()).leer(any());
+    }
+
+    @Test
+    @DisplayName("Pedidos BugFix: Elimina diseño con clave private/disenos-clientes/ desde ObjectStorageService")
+    void shouldDeleteFromObjectStorage_whenStorageKeyIsPrivateDisenosClientes() throws Exception {
+        // ARRANGE
+        ObjectStorageService objectStorageService = mock(ObjectStorageService.class);
+        DisenoService servicioConObjectStorage = new DisenoService(repository, pedidoRepository, storage, objectStorageService);
+        String clave = "private/disenos-clientes/arte-123.png";
+
+        PedidoItemDiseno diseno = new PedidoItemDiseno();
+        diseno.setId(7);
+        diseno.setClaveAlmacenamiento(clave);
+        diseno.setDisponible(true);
+
+        when(repository.findByPedidoId(3)).thenReturn(List.of(diseno));
+
+        // ACT
+        servicioConObjectStorage.eliminarDisenosDelPedido(3);
+
+        // ASSERT
+        assertNull(diseno.getClaveAlmacenamiento());
+        assertFalse(diseno.isDisponible());
+        verify(objectStorageService).deleteIfExists(clave);
+        verify(storage, never()).eliminar(any());
     }
 }

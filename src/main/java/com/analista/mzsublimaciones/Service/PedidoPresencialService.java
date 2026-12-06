@@ -236,6 +236,10 @@ public class PedidoPresencialService {
                             archivo != null ? archivo.storageKey() : null,
                             "Clave de archivo de diseño inválida para mostrador"
                     );
+                    PedidoAcreditacionSupport.validarClavePreviewOpcional(
+                            archivo != null ? archivo.previewStorageKey() : null,
+                            "Clave de previsualización de mockup inválida para mostrador"
+                    );
                     PedidoAcreditacionSupport.validarGeometriaArchivo(archivo);
                 }
             }
