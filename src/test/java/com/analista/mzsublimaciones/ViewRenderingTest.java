@@ -47,6 +47,7 @@ class ViewRenderingTest {
             "/carrito",
             "/editor",
             "/perfil",
+            "/clave-temporal",
             "/admin"
     })
     @DisplayName("CA-05: Renderiza correctamente todas las vistas públicas y administrativas")
@@ -72,6 +73,7 @@ class ViewRenderingTest {
             "/carrito",
             "/editor",
             "/perfil",
+            "/clave-temporal",
             "/admin"
     })
     @DisplayName("M09-CA05: Todas las rutas Thymeleaf incluyen lang=\"es\" y meta viewport")

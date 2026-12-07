@@ -38,6 +38,12 @@
     if (!payload || (payload.tecnica !== 'SUBLIMACION' && payload.tecnica !== 'DTF')) {
       return { valido: false, mensaje: 'La técnica debe ser Sublimación o DTF.', campo: 'tarifaTecnica' };
     }
+    if (payload.categoriaProducto !== 'TEXTIL' && payload.categoriaProducto !== 'TAZA') {
+      return { valido: false, mensaje: 'La categoría debe ser Textil o Taza.', campo: 'tarifaCategoriaProducto' };
+    }
+    if (payload.categoriaProducto === 'TAZA' && payload.tecnica === 'DTF') {
+      return { valido: false, mensaje: 'Las tarifas para tazas solo pueden usar Sublimación.', campo: 'tarifaTecnica' };
+    }
     const medida = String(payload.medidaCm || '').trim();
     if (!medida) {
       return { valido: false, mensaje: 'Ingresá la medida física en centímetros (ej: 21 x 29.7).', campo: 'tarifaMedida' };
@@ -58,11 +64,51 @@
     const tecnica = campos && campos.tecnica === 'DTF' ? 'DTF' : 'SUBLIMACION';
     return {
       tecnica: tecnica,
+      categoriaProducto: campos && campos.categoriaProducto === 'TAZA' ? 'TAZA' : 'TEXTIL',
       nombreEstampa: String((campos && campos.nombreEstampa) || '').trim(),
       medidaCm: String((campos && campos.medidaCm) || '').trim(),
       precioTramo1: toNum(campos && campos.precioTramo1),
       activo: true
     };
+  }
+
+  function formatearTecnicaTarifa(tecnica) {
+    return tecnica === 'DTF' ? 'DTF' : 'Sublimación';
+  }
+
+  function formatearCategoriaTarifa(categoriaProducto) {
+    return categoriaProducto === 'TAZA' ? 'Taza' : 'Textil';
+  }
+
+  function formatearMedidaTarifa(medidaCm) {
+    const rawMedida = String(medidaCm || '').trim();
+    if (!rawMedida) return '';
+    return /cm$/i.test(rawMedida) ? rawMedida : `${rawMedida} cm`;
+  }
+
+  function construirConfirmacionEliminarTarifa(tarifa) {
+    const nombre = String((tarifa && tarifa.nombreEstampa) || 'Sin nombre').trim() || 'Sin nombre';
+    const tecnicaLabel = formatearTecnicaTarifa(tarifa && tarifa.tecnica);
+    const categoriaLabel = formatearCategoriaTarifa(tarifa && tarifa.categoriaProducto);
+    const medidaLabel = formatearMedidaTarifa(tarifa && tarifa.medidaCm);
+    const partes = [tecnicaLabel, categoriaLabel];
+    if (medidaLabel) partes.push(medidaLabel);
+    const detalle = partes.join(' · ');
+
+    return {
+      titulo: 'Eliminar tarifa',
+      mensaje: `¿Eliminar la tarifa "${nombre}" (${detalle})? Dejará de estar disponible en el catálogo, el editor y la calculadora. Los pedidos ya registrados no se verán afectados.`,
+      textoCancelar: 'Cancelar',
+      textoConfirmar: 'Eliminar tarifa',
+      peligro: true
+    };
+  }
+
+  function construirEtiquetaAccionTarifa(accion, tarifa) {
+    const nombre = String((tarifa && tarifa.nombreEstampa) || 'Sin nombre').trim() || 'Sin nombre';
+    const tecnicaLabel = formatearTecnicaTarifa(tarifa && tarifa.tecnica);
+    const categoriaLabel = formatearCategoriaTarifa(tarifa && tarifa.categoriaProducto);
+    return `${accion} ${nombre} (${tecnicaLabel}, ${categoriaLabel})`;
   }
 
   if (typeof document !== 'undefined') {
@@ -87,7 +133,7 @@
       box.hidden = false;
     }
 
-    const FORM_FIELD_IDS = ['tarifaTecnica', 'tarifaMedida', 'tarifaNombre', 'tarifaPrecio1'];
+    const FORM_FIELD_IDS = ['tarifaTecnica', 'tarifaCategoriaProducto', 'tarifaMedida', 'tarifaNombre', 'tarifaPrecio1'];
 
     function limpiarErroresFormularioTarifa() {
       const errEl = document.getElementById('tarifaFormError');
@@ -137,6 +183,7 @@
 
       const idEl = document.getElementById('tarifaId');
       const tecEl = document.getElementById('tarifaTecnica');
+      const categoriaEl = document.getElementById('tarifaCategoriaProducto');
       const medEl = document.getElementById('tarifaMedida');
       const nomEl = document.getElementById('tarifaNombre');
       const p1El = document.getElementById('tarifaPrecio1');
@@ -146,6 +193,10 @@
       if (tecEl) {
         tecEl.value = tecnicaVal;
         tecEl.disabled = isEdit;
+      }
+      if (categoriaEl) {
+        categoriaEl.value = isEdit && tarifa.categoriaProducto === 'TAZA' ? 'TAZA' : 'TEXTIL';
+        categoriaEl.disabled = isEdit;
       }
       if (medEl) medEl.value = isEdit ? (tarifa.medidaCm || '') : '';
       if (nomEl) nomEl.value = isEdit ? (tarifa.nombreEstampa || '') : '';
@@ -167,6 +218,48 @@
       }
     }
 
+    async function eliminarTarifa(tarifa, triggerBtn, rowIndex) {
+      if (!tarifa || tarifa.id == null) return;
+      if (typeof window.confirmarAccionAdmin !== 'function') return;
+
+      const confirmado = await window.confirmarAccionAdmin(construirConfirmacionEliminarTarifa(tarifa));
+      if (!confirmado) return;
+      if (typeof window.apiDelete !== 'function') return;
+
+      const row = triggerBtn && typeof triggerBtn.closest === 'function' ? triggerBtn.closest('tr') : null;
+      const rowButtons = row ? Array.from(row.querySelectorAll('button')) : (triggerBtn ? [triggerBtn] : []);
+      rowButtons.forEach((btn) => { btn.disabled = true; });
+
+      const nombre = String(tarifa.nombreEstampa || 'Sin nombre').trim() || 'Sin nombre';
+
+      try {
+        await window.apiDelete(`/api/admin/tarifas/${encodeURIComponent(tarifa.id)}`);
+        if (typeof window.cargarTarifas === 'function') {
+          await window.cargarTarifas();
+        }
+        if (typeof window.cargarCalculadoraAdmin === 'function') {
+          await window.cargarCalculadoraAdmin();
+        }
+        renderTarifas();
+
+        const tbody = document.getElementById('tarifasTableBody');
+        const remainingDeleteBtns = tbody ? Array.from(tbody.querySelectorAll('.tarifa-delete-btn')) : [];
+        if (remainingDeleteBtns.length > 0) {
+          const safeIndex = Math.max(0, Math.min(Number(rowIndex) || 0, remainingDeleteBtns.length - 1));
+          remainingDeleteBtns[safeIndex]?.focus();
+        } else {
+          document.getElementById('openAddTarifaBtn')?.focus();
+        }
+
+        mostrarFeedbackTarifas(`Tarifa "${nombre}" eliminada correctamente.`, false);
+      } catch (err) {
+        rowButtons.forEach((btn) => {
+          if (btn.isConnected) btn.disabled = false;
+        });
+        mostrarFeedbackTarifas((err && err.message) || 'No se pudo eliminar la tarifa.', true);
+      }
+    }
+
     function renderTarifas() {
       sincronizarInputBajadaPlancha();
       const tbody = document.getElementById('tarifasTableBody');
@@ -180,7 +273,7 @@
       if (filtradas.length === 0) {
         const emptyTr = document.createElement('tr');
         const emptyTd = document.createElement('td');
-        emptyTd.colSpan = 5;
+        emptyTd.colSpan = 6;
         emptyTd.className = 'tarifas-empty-cell';
         emptyTd.textContent = 'No hay dimensiones registradas para el filtro seleccionado.';
         emptyTr.appendChild(emptyTd);
@@ -188,7 +281,7 @@
         return;
       }
 
-      filtradas.forEach((t) => {
+      filtradas.forEach((t, idx) => {
         const tr = document.createElement('tr');
 
         const thNombre = document.createElement('th');
@@ -203,12 +296,13 @@
         badge.textContent = isDtf ? 'DTF' : 'Sublimación';
         tdTecnica.appendChild(badge);
 
+        const tdCategoria = document.createElement('td');
+        tdCategoria.textContent = formatearCategoriaTarifa(t.categoriaProducto);
+
         const tdMedida = document.createElement('td');
         tdMedida.className = 'tarifa-medida-cell';
-        const rawMedida = String(t.medidaCm || '').trim();
-        tdMedida.textContent = rawMedida
-          ? (/cm$/i.test(rawMedida) ? rawMedida : `${rawMedida} cm`)
-          : '—';
+        const medidaFormateada = formatearMedidaTarifa(t.medidaCm);
+        tdMedida.textContent = medidaFormateada || '—';
 
         const tdPrecio = document.createElement('td');
         tdPrecio.className = 'tarifa-price-cell mono';
@@ -216,14 +310,27 @@
 
         const tdAction = document.createElement('td');
         tdAction.className = 'tarifa-action-cell';
+        const actionsGroup = document.createElement('div');
+        actionsGroup.className = 'tarifa-actions-group';
+
         const btnEdit = document.createElement('button');
         btnEdit.type = 'button';
         btnEdit.className = 'btn secondary btn-sm tarifa-edit-btn';
         btnEdit.textContent = 'Editar';
+        btnEdit.setAttribute('aria-label', construirEtiquetaAccionTarifa('Editar', t));
         btnEdit.addEventListener('click', () => abrirDialogoTarifa(t));
-        tdAction.appendChild(btnEdit);
 
-        tr.append(thNombre, tdTecnica, tdMedida, tdPrecio, tdAction);
+        const btnDelete = document.createElement('button');
+        btnDelete.type = 'button';
+        btnDelete.className = 'btn danger btn-sm tarifa-delete-btn';
+        btnDelete.textContent = 'Eliminar';
+        btnDelete.setAttribute('aria-label', construirEtiquetaAccionTarifa('Eliminar', t));
+        btnDelete.addEventListener('click', () => eliminarTarifa(t, btnDelete, idx));
+
+        actionsGroup.append(btnEdit, btnDelete);
+        tdAction.appendChild(actionsGroup);
+
+        tr.append(thNombre, tdTecnica, tdCategoria, tdMedida, tdPrecio, tdAction);
         tbody.appendChild(tr);
       });
     }
@@ -330,6 +437,7 @@
 
         const payload = construirPayloadTarifa({
           tecnica: document.getElementById('tarifaTecnica')?.value,
+          categoriaProducto: document.getElementById('tarifaCategoriaProducto')?.value,
           medidaCm: document.getElementById('tarifaMedida')?.value,
           nombreEstampa: document.getElementById('tarifaNombre')?.value,
           precioTramo1: document.getElementById('tarifaPrecio1')?.value
@@ -386,6 +494,8 @@
   return {
     validarTarifaPayload: validarTarifaPayload,
     construirPayloadTarifa: construirPayloadTarifa,
-    validarPrecioBajadaPlancha: validarPrecioBajadaPlancha
+    validarPrecioBajadaPlancha: validarPrecioBajadaPlancha,
+    construirConfirmacionEliminarTarifa: construirConfirmacionEliminarTarifa,
+    construirEtiquetaAccionTarifa: construirEtiquetaAccionTarifa
   };
 });

@@ -488,7 +488,7 @@ class PricingEngineServiceTest {
                         "La cantidad de cada ítem debe ser mayor o igual a 1",
                         new CotizacionCarritoRequest(List.of(new CotizacionItemRequest(1, 10L, null, TecnicaEstampado.SUBLIMACION, 0, null, null)))),
                 Arguments.of("textil personalizado sin tarifa", HttpStatus.BAD_REQUEST,
-                        "Los productos textiles personalizados requieren seleccionar una tarifa válida",
+                        "Los productos personalizados requieren seleccionar una tarifa válida",
                         new CotizacionCarritoRequest(List.of(new CotizacionItemRequest(1, null, null, TecnicaEstampado.SUBLIMACION, 1, null, null)))),
                 Arguments.of("técnica incompatible con tarifa", HttpStatus.BAD_REQUEST,
                         "La técnica seleccionada no coincide con la tarifa de estampado elegida",
@@ -690,5 +690,91 @@ class PricingEngineServiceTest {
         insumo.setEsConsumible(esConsumible);
         insumo.setActivo(activo);
         return insumo;
+    }
+
+    @Test
+    @DisplayName("Taza personalizada: cotiza con técnica SUBLIMACION y tarifa de categoría TAZA")
+    void shouldQuotePersonalizedTazaWithSublimacionTazaRate_whenValidRequestProvided() {
+        // ARRANGE
+        Producto taza = crearProductoPersonalizado(
+                70, "Taza Cerámica", TecnicaEstampado.SUBLIMACION,
+                new BigDecimal("5000.00"), new BigDecimal("4000.00"), 6, new BigDecimal("2200.00"));
+        taza.setCategoriaComercial(CategoriaProducto.TAZA);
+        taza.setTaza(true);
+
+        TarifaEstampado tarifaTaza = crearTarifaSublimacion(
+                71L, "Envolvente", new BigDecimal("1200.00"),
+                new BigDecimal("11000.00"), null, null);
+        tarifaTaza.setCategoriaProducto(CategoriaProducto.TAZA);
+
+        when(productoRepository.findById(70)).thenReturn(Optional.of(taza));
+        when(tarifaRepository.findById(71L)).thenReturn(Optional.of(tarifaTaza));
+
+        CotizacionCarritoRequest request = new CotizacionCarritoRequest(List.of(
+                new CotizacionItemRequest(70, 71L, null, TecnicaEstampado.SUBLIMACION, 2, null, "Cerámica Blanca")
+        ));
+
+        // ACT
+        CotizacionCarritoPublicaResponse response = pricingEngineService.cotizarPublico(request);
+
+        // ASSERT
+        assertEquals(new BigDecimal("32000.00"), response.total());
+        assertEquals(TecnicaEstampado.SUBLIMACION, response.items().get(0).tecnicaAplicada());
+        assertEquals(new BigDecimal("16000.00"), response.items().get(0).precioUnitarioAplicado());
+    }
+
+    @Test
+    @DisplayName("Taza sin DTF: rechaza cotización de taza con técnica DTF o tarifa de categoría distinta")
+    void shouldRejectDtfOnTazaAndCategoryMismatch_whenPricingPersonalizedProducts() {
+        // ARRANGE
+        Producto taza = crearProductoPersonalizado(
+                70, "Taza Cerámica", TecnicaEstampado.SUBLIMACION,
+                new BigDecimal("5000.00"), null, 10, new BigDecimal("2200.00"));
+        taza.setCategoriaComercial(CategoriaProducto.TAZA);
+        taza.setTaza(true);
+
+        Producto textil = crearProductoPersonalizado(
+                72, "Remera Spun", TecnicaEstampado.SUBLIMACION,
+                new BigDecimal("10000.00"), null, 10, new BigDecimal("5000.00"));
+
+        TarifaEstampado tarifaTextil = crearTarifaSublimacion(
+                73L, "Logo bolsillo", new BigDecimal("1500.00"),
+                new BigDecimal("11000.00"), null, null);
+        tarifaTextil.setCategoriaProducto(CategoriaProducto.TEXTIL);
+
+        TarifaEstampado tarifaTaza = crearTarifaSublimacion(
+                74L, "Envolvente", new BigDecimal("1200.00"),
+                new BigDecimal("11000.00"), null, null);
+        tarifaTaza.setCategoriaProducto(CategoriaProducto.TAZA);
+
+        when(productoRepository.findById(70)).thenReturn(Optional.of(taza));
+        when(productoRepository.findById(72)).thenReturn(Optional.of(textil));
+        when(tarifaRepository.findById(73L)).thenReturn(Optional.of(tarifaTextil));
+        when(tarifaRepository.findById(74L)).thenReturn(Optional.of(tarifaTaza));
+
+        CotizacionCarritoRequest reqDtfEnTaza = new CotizacionCarritoRequest(List.of(
+                new CotizacionItemRequest(70, 74L, null, TecnicaEstampado.DTF, 1, null, null)
+        ));
+        CotizacionCarritoRequest reqTarifaTextilEnTaza = new CotizacionCarritoRequest(List.of(
+                new CotizacionItemRequest(70, 73L, null, TecnicaEstampado.SUBLIMACION, 1, null, null)
+        ));
+        CotizacionCarritoRequest reqTarifaTazaEnTextil = new CotizacionCarritoRequest(List.of(
+                new CotizacionItemRequest(72, 74L, null, TecnicaEstampado.SUBLIMACION, 1, null, null)
+        ));
+
+        // ACT & ASSERT
+        ResponseStatusException dtfEx = assertThrows(ResponseStatusException.class, () ->
+                pricingEngineService.cotizarPublico(reqDtfEnTaza));
+        ResponseStatusException mismatchTazaEx = assertThrows(ResponseStatusException.class, () ->
+                pricingEngineService.cotizarPublico(reqTarifaTextilEnTaza));
+        ResponseStatusException mismatchTextilEx = assertThrows(ResponseStatusException.class, () ->
+                pricingEngineService.cotizarPublico(reqTarifaTazaEnTextil));
+
+        assertEquals(HttpStatus.BAD_REQUEST, dtfEx.getStatusCode());
+        assertEquals("Las tazas solo admiten la técnica Sublimación", dtfEx.getReason());
+        assertEquals(HttpStatus.BAD_REQUEST, mismatchTazaEx.getStatusCode());
+        assertEquals("La categoría de la tarifa no coincide con la del producto seleccionado", mismatchTazaEx.getReason());
+        assertEquals(HttpStatus.BAD_REQUEST, mismatchTextilEx.getStatusCode());
+        assertEquals("La categoría de la tarifa no coincide con la del producto seleccionado", mismatchTextilEx.getReason());
     }
 }

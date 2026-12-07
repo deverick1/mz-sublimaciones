@@ -2236,3 +2236,173 @@ dialog.store-dialog .modal--product {
     padding-inline: 10px;
   }
 }
+
+/* =========================================================
+   Controles móviles de cabecera, taza fija y clave temporal
+   ========================================================= */
+.mobile-nav-controls {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .nav-toggle {
+    display: inline-flex;
+  }
+
+  .main-nav {
+    position: fixed;
+    inset-block-start: 4.25rem;
+    inset-inline: 0;
+    max-block-size: calc(100dvh - 4.25rem);
+    overflow-y: auto;
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+    box-shadow: var(--shadow-md);
+    padding: 0.875rem 1rem;
+    display: none;
+  }
+
+  .main-nav.is-open {
+    display: block;
+  }
+
+  .nav-list {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.375rem;
+  }
+
+  .main-nav a,
+  .nav-dropdown-trigger {
+    width: 100%;
+    justify-content: space-between;
+    padding: 0.625rem 0.875rem;
+  }
+
+  .mobile-nav-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-block-start: 0.875rem;
+    padding-block-start: 0.875rem;
+    border-top: 1px solid var(--color-border);
+  }
+}
+
+.product-config-fixed {
+  margin: 0.25rem 0 0;
+  padding: 0.625rem 0.875rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.temp-password-body {
+  min-block-size: 100dvh;
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+.temp-password-main {
+  min-block-size: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem 1rem;
+}
+
+.temp-password-card {
+  inline-size: min(100%, 440px);
+  max-inline-size: calc(100dvw - 2rem);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-md);
+  padding: 1.75rem;
+}
+
+.temp-password-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-weight: 700;
+  margin-block-end: 1rem;
+}
+
+.temp-password-card h1 {
+  margin: 0 0 0.5rem;
+  font-size: 1.45rem;
+}
+
+.temp-password-intro {
+  margin: 0 0 1.25rem;
+  color: var(--color-text-muted);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.temp-password-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin-block-end: 1.125rem;
+}
+
+.temp-password-field label {
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.temp-password-rules {
+  margin: 0 0 0.25rem;
+  padding-inline-start: 1.25rem;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.temp-password-field input {
+  font: inherit;
+  font-size: max(1rem, 1em);
+  min-block-size: 48px;
+}
+
+.temp-password-field .error-msg {
+  display: none;
+  color: var(--color-danger);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.temp-password-field :is(input:user-invalid, input.user-invalid-fallback) {
+  border-color: var(--color-danger);
+}
+
+.temp-password-field:has(input:user-invalid, input.user-invalid-fallback) .error-msg {
+  display: block;
+}
+
+.temp-password-status {
+  min-block-size: 1.25rem;
+  margin: 0 0 1rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.temp-password-status.is-error {
+  color: var(--color-danger);
+}
+
+.temp-password-status.is-success {
+  color: var(--color-success);
+}
+
+.temp-password-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}

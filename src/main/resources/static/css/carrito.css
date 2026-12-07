@@ -510,7 +510,7 @@
    Diálogo Nativo de Checkout (<dialog class="checkout-dialog">)
    ========================================================= */
 dialog.checkout-dialog {
-  width: min(calc(100vw - 24px), 600px);
+  width: min(calc(100dvw - 24px), 600px);
   max-height: min(92dvh, 860px);
   margin: auto;
   padding: 0;

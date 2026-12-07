@@ -5,6 +5,7 @@ import com.analista.mzsublimaciones.Dto.TarifaBajadaPlanchaRequest;
 import com.analista.mzsublimaciones.Dto.TarifaEstampadoAdminDto;
 import com.analista.mzsublimaciones.Dto.TarifaEstampadoRequest;
 import com.analista.mzsublimaciones.Dto.TarifaPublicaDto;
+import com.analista.mzsublimaciones.Model.CategoriaProducto;
 import com.analista.mzsublimaciones.Model.ConfiguracionTarifaEstampado;
 import com.analista.mzsublimaciones.Model.TarifaEstampado;
 import com.analista.mzsublimaciones.Model.TecnicaEstampado;
@@ -20,6 +21,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class TarifaEstampadoService {
@@ -99,11 +101,29 @@ public class TarifaEstampadoService {
 
     @Transactional(readOnly = true)
     public List<TarifaPublicaDto> listarPublicas(TecnicaEstampado tecnica) {
-        List<TarifaEstampado> tarifas = (tecnica == null || tecnica == TecnicaEstampado.NONE)
-                ? tarifaRepository.findByActivoTrueOrderByTecnicaAscIdAsc()
-                : tarifaRepository.findByActivoTrueAndTecnicaOrderByIdAsc(tecnica);
+        return listarPublicas(tecnica, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TarifaPublicaDto> listarPublicas(
+            TecnicaEstampado tecnica,
+            CategoriaProducto categoriaProducto
+    ) {
+        List<TarifaEstampado> tarifas;
+        if (categoriaProducto != null) {
+            tarifas = (tecnica == null || tecnica == TecnicaEstampado.NONE)
+                    ? tarifaRepository.findByActivoTrueOrderByTecnicaAscIdAsc().stream()
+                            .filter(tarifa -> tarifa.getCategoriaProducto() == categoriaProducto)
+                            .toList()
+                    : tarifaRepository.findByActivoTrueAndTecnicaAndCategoriaProductoOrderByIdAsc(tecnica, categoriaProducto);
+        } else {
+            tarifas = (tecnica == null || tecnica == TecnicaEstampado.NONE)
+                    ? tarifaRepository.findByActivoTrueOrderByTecnicaAscIdAsc()
+                    : tarifaRepository.findByActivoTrueAndTecnicaOrderByIdAsc(tecnica);
+        }
 
         return tarifas.stream()
+                .filter(this::esVisiblePublicamente)
                 .map(this::toPublicDto)
                 .toList();
     }
@@ -111,13 +131,31 @@ public class TarifaEstampadoService {
     @Transactional
     public TarifaEstampadoAdminDto crear(TarifaEstampadoRequest request) {
         validarRequest(request);
+        CategoriaProducto categoria = categoriaDe(request);
+        validarCompatibilidadTecnicaCategoria(request.tecnica(), categoria);
         String nombre = request.nombreEstampa().trim();
-        if (tarifaRepository.existsByTecnicaAndNombreEstampaIgnoreCase(request.tecnica(), nombre)) {
-            throw error(HttpStatus.CONFLICT, "Ya existe una tarifa con ese nombre para la técnica seleccionada");
+        Optional<TarifaEstampado> existente = tarifaRepository
+                .findFirstByTecnicaAndCategoriaProductoAndNombreEstampaIgnoreCase(
+                        request.tecnica(), categoria, nombre);
+
+        TarifaEstampado tarifa;
+        if (existente.isPresent()) {
+            tarifa = existente.get();
+            if (tarifa.isActivo()) {
+                throw error(HttpStatus.CONFLICT, "Ya existe una tarifa con ese nombre para la categoría y técnica seleccionadas");
+            }
+            // Al reactivar una tarifa eliminada lógicamente se limpian campos internos previos
+            // si el request no los especifica.
+            tarifa.setCostoInsumoTotal(null);
+            tarifa.setEntranPorMetro(null);
+        } else {
+            tarifa = new TarifaEstampado();
         }
 
-        TarifaEstampado tarifa = new TarifaEstampado();
-        aplicarCampos(tarifa, request);
+        aplicarCampos(tarifa, request, categoria);
+        if (existente.isPresent()) {
+            tarifa.setActivo(true);
+        }
         return toAdminDto(tarifaRepository.save(tarifa));
     }
 
@@ -128,11 +166,16 @@ public class TarifaEstampadoService {
                 .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Tarifa de estampado no encontrada"));
 
         String nombre = request.nombreEstampa().trim();
-        if (tarifaRepository.existsByTecnicaAndNombreEstampaIgnoreCaseAndIdNot(request.tecnica(), nombre, id)) {
-            throw error(HttpStatus.CONFLICT, "Ya existe una tarifa con ese nombre para la técnica seleccionada");
+        CategoriaProducto categoria = request.categoriaProducto() != null
+                ? request.categoriaProducto()
+                : (tarifa.getCategoriaProducto() != null ? tarifa.getCategoriaProducto() : CategoriaProducto.TEXTIL);
+        validarCompatibilidadTecnicaCategoria(request.tecnica(), categoria);
+        if (tarifaRepository.existsByTecnicaAndCategoriaProductoAndNombreEstampaIgnoreCaseAndIdNot(
+                request.tecnica(), categoria, nombre, id)) {
+            throw error(HttpStatus.CONFLICT, "Ya existe una tarifa con ese nombre para la categoría y técnica seleccionadas");
         }
 
-        aplicarCampos(tarifa, request);
+        aplicarCampos(tarifa, request, categoria);
         return toAdminDto(tarifaRepository.save(tarifa));
     }
 
@@ -150,6 +193,9 @@ public class TarifaEstampadoService {
         }
         if (request.tecnica() == null || request.tecnica() == TecnicaEstampado.NONE) {
             throw error(HttpStatus.BAD_REQUEST, "La técnica de estampado debe ser SUBLIMACION o DTF");
+        }
+        if (categoriaDe(request) == CategoriaProducto.DIGITAL) {
+            throw error(HttpStatus.BAD_REQUEST, "La categoría de la tarifa debe ser TEXTIL o TAZA");
         }
         if (request.nombreEstampa() == null || request.nombreEstampa().trim().isEmpty()) {
             throw error(HttpStatus.BAD_REQUEST, "El nombre de la estampa es obligatorio");
@@ -178,8 +224,9 @@ public class TarifaEstampadoService {
         }
     }
 
-    private void aplicarCampos(TarifaEstampado tarifa, TarifaEstampadoRequest request) {
+    private void aplicarCampos(TarifaEstampado tarifa, TarifaEstampadoRequest request, CategoriaProducto categoria) {
         tarifa.setTecnica(request.tecnica());
+        tarifa.setCategoriaProducto(categoria);
         tarifa.setNombreEstampa(request.nombreEstampa().trim());
         tarifa.setMedidaCm(request.medidaCm().trim());
 
@@ -213,6 +260,7 @@ public class TarifaEstampadoService {
         return new TarifaEstampadoAdminDto(
                 t.getId(),
                 t.getTecnica(),
+                t.getCategoriaProducto() != null ? t.getCategoriaProducto() : CategoriaProducto.TEXTIL,
                 t.getNombreEstampa(),
                 t.getMedidaCm(),
                 t.getEntranPorMetro(),
@@ -228,6 +276,7 @@ public class TarifaEstampadoService {
         return new TarifaPublicaDto(
                 t.getId(),
                 t.getTecnica(),
+                t.getCategoriaProducto() != null ? t.getCategoriaProducto() : CategoriaProducto.TEXTIL,
                 t.getNombreEstampa(),
                 t.getMedidaCm(),
                 t.getEntranPorMetro(),
@@ -235,6 +284,21 @@ public class TarifaEstampadoService {
                 t.getPrecioTramo2(),
                 t.getPrecioTramo3()
         );
+    }
+
+    private CategoriaProducto categoriaDe(TarifaEstampadoRequest request) {
+        return request.categoriaProducto() != null ? request.categoriaProducto() : CategoriaProducto.TEXTIL;
+    }
+
+    private void validarCompatibilidadTecnicaCategoria(TecnicaEstampado tecnica, CategoriaProducto categoria) {
+        if (categoria == CategoriaProducto.TAZA && tecnica != TecnicaEstampado.SUBLIMACION) {
+            throw error(HttpStatus.BAD_REQUEST, "Las tarifas para tazas solo pueden usar Sublimación");
+        }
+    }
+
+    private boolean esVisiblePublicamente(TarifaEstampado tarifa) {
+        return tarifa.getCategoriaProducto() != CategoriaProducto.TAZA
+                || tarifa.getTecnica() == TecnicaEstampado.SUBLIMACION;
     }
 
     private ResponseStatusException error(HttpStatus status, String message) {

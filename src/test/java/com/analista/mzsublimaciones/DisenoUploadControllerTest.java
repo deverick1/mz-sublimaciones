@@ -6,30 +6,45 @@ import com.analista.mzsublimaciones.Dto.DisenoDobleCaraResponse;
 import com.analista.mzsublimaciones.Model.CaraDiseno;
 import com.analista.mzsublimaciones.Service.DisenoClienteService;
 import com.analista.mzsublimaciones.Service.DisenoStorage;
+import com.analista.mzsublimaciones.Service.JwtService;
+import com.analista.mzsublimaciones.Storage.StoredObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.file.NoSuchFileException;
+import java.util.concurrent.atomic.AtomicBoolean;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -167,5 +182,117 @@ class DisenoUploadControllerTest {
         // ASSERT
         assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
         verify(storage, never()).leer(privateKey);
+    }
+
+    @Test
+    @DisplayName("Preview privado: subir mockup-*.png emite previewUrl con token JWT y diseño común lo omite")
+    void shouldReturnPreviewUrlOnlyForMockupImage_whenUploadingWithJwtService() throws Exception {
+        // ARRANGE
+        DisenoClienteService disenoClienteService = mock(DisenoClienteService.class);
+        JwtService jwtService = new JwtService();
+        ReflectionTestUtils.setField(jwtService, "secretKey", "MzSublimacionesPreviewTestSecretKeyMin32Bytes2026!");
+        ReflectionTestUtils.setField(jwtService, "expirationMs", 86400000L);
+
+        MockMultipartFile mockupFile = new MockMultipartFile("file", "mockup-frente.png", "image/png", new byte[]{1, 2, 3});
+        MockMultipartFile normalFile = new MockMultipartFile("file", "arte-frente.png", "image/png", new byte[]{1, 2, 3});
+
+        when(disenoClienteService.parsearCara("FRENTE")).thenReturn(CaraDiseno.FRENTE);
+        when(disenoClienteService.subirDiseno(eq(mockupFile), eq(CaraDiseno.FRENTE))).thenReturn(
+                new DisenoClienteUploadResponse(
+                        "private/disenos-clientes/mockup-1.png",
+                        "private/disenos-clientes/mockup-1.png",
+                        CaraDiseno.FRENTE,
+                        "mockup-frente.png",
+                        "mockup-frente.png",
+                        "image/png",
+                        3L
+                ));
+        when(disenoClienteService.subirDiseno(eq(normalFile), eq(CaraDiseno.FRENTE))).thenReturn(
+                new DisenoClienteUploadResponse(
+                        "private/disenos-clientes/arte-1.png",
+                        "private/disenos-clientes/arte-1.png",
+                        CaraDiseno.FRENTE,
+                        "arte-frente.png",
+                        "arte-frente.png",
+                        "image/png",
+                        3L
+                ));
+
+        MockMvc mockMvc = MockMvcBuilders.standaloneSetup(
+                new DisenoUploadController(storage, null, disenoClienteService, jwtService)
+        ).build();
+
+        // ACT
+        ResultActions mockupRes = mockMvc.perform(multipart("/api/publico/disenos/upload")
+                .file(mockupFile)
+                .param("cara", "FRENTE"));
+        ResultActions normalRes = mockMvc.perform(multipart("/api/publico/disenos/upload")
+                .file(normalFile)
+                .param("cara", "FRENTE"));
+
+        // ASSERT
+        mockupRes.andExpect(status().isOk())
+                .andExpect(jsonPath("$.previewUrl").value(containsString("/api/publico/disenos/preview?storageKey=")))
+                .andExpect(jsonPath("$.previewUrl").value(containsString("&token=")));
+        normalRes.andExpect(status().isOk())
+                .andExpect(jsonPath("$.previewUrl").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("Preview privado: GET /preview entrega PNG con token válido, rechaza 403 token inválido y 415 si no es imagen")
+    void shouldStreamImageWithSecurityHeadersAndRejectInvalidTokenOrNonImage_whenPreviewRequested() throws Exception {
+        // ARRANGE
+        DisenoClienteService disenoClienteService = mock(DisenoClienteService.class);
+        JwtService jwtService = new JwtService();
+        ReflectionTestUtils.setField(jwtService, "secretKey", "MzSublimacionesPreviewTestSecretKeyMin32Bytes2026!");
+        ReflectionTestUtils.setField(jwtService, "expirationMs", 86400000L);
+
+        String pngKey = "private/disenos-clientes/mockup-frente.png";
+        String pdfKey = "private/disenos-clientes/doc.pdf";
+        String validToken = jwtService.generarTokenPreview(pngKey);
+        String validPdfToken = jwtService.generarTokenPreview(pdfKey);
+        byte[] pngBytes = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47};
+        AtomicBoolean pdfClosed = new AtomicBoolean(false);
+
+        when(disenoClienteService.abrirStreamPrivado(pngKey))
+                .thenReturn(new StoredObject(pngKey, "image/png", pngBytes.length, new ByteArrayInputStream(pngBytes)));
+        when(disenoClienteService.abrirStreamPrivado(pdfKey))
+                .thenReturn(new StoredObject(pdfKey, "application/pdf", 4L, new ByteArrayInputStream(new byte[]{1, 2, 3, 4}) {
+                    @Override
+                    public void close() throws IOException {
+                        pdfClosed.set(true);
+                        super.close();
+                    }
+                }));
+
+        MockMvc mockMvc = MockMvcBuilders.standaloneSetup(
+                new DisenoUploadController(storage, null, disenoClienteService, jwtService)
+        ).build();
+
+        // ACT
+        MvcResult asyncInit = mockMvc.perform(get("/api/publico/disenos/preview")
+                        .param("storageKey", pngKey)
+                        .param("token", validToken))
+                .andExpect(request().asyncStarted())
+                .andReturn();
+        ResultActions okRes = mockMvc.perform(asyncDispatch(asyncInit));
+        ResultActions forbiddenRes = mockMvc.perform(get("/api/publico/disenos/preview")
+                .param("storageKey", pngKey)
+                .param("token", "token-invalido"));
+        ResultActions unsupportedRes = mockMvc.perform(get("/api/publico/disenos/preview")
+                .param("storageKey", pdfKey)
+                .param("token", validPdfToken));
+
+        // ASSERT
+        okRes.andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, containsString("no-store")))
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+                .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION, "inline"))
+                .andExpect(content().contentType(MediaType.IMAGE_PNG))
+                .andExpect(content().bytes(pngBytes));
+
+        forbiddenRes.andExpect(status().isForbidden());
+        unsupportedRes.andExpect(status().isUnsupportedMediaType());
+        assertTrue(pdfClosed.get(), "Debe cerrar el StoredObject cuando el tipo MIME no es imagen");
     }
 }

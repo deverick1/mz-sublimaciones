@@ -34,6 +34,7 @@ class EditorDisenoGelatoM11Test {
     private static final Path FLUJO_JS_PATH = Path.of("src/main/resources/static/js/modulos/editor-flujo.js").toAbsolutePath();
     private static final Path DETALLE_JS_PATH = Path.of("src/main/resources/static/js/modulos/detalle-producto.js").toAbsolutePath();
     private static final Path EDITOR_JS_PATH = Path.of("src/main/resources/static/js/editor-diseno.js").toAbsolutePath();
+    private static final Path EDITOR_CSS_PATH = Path.of("src/main/resources/static/css/editor-diseno.css").toAbsolutePath();
     private static final Path CARRITO_JS_PATH = Path.of("src/main/resources/static/js/carrito.js").toAbsolutePath();
     private static final Path CARRITO_ESTADO_JS_PATH = Path.of("src/main/resources/static/js/modulos/carrito-estado.js").toAbsolutePath();
 
@@ -55,6 +56,8 @@ class EditorDisenoGelatoM11Test {
                         containsString("id=\"btnGuardarEIrAlCarrito\""),
                         containsString("id=\"btnGuardarYSeguir\""),
                         containsString("id=\"editorStatusMsg\""),
+                        containsString("id=\"editorProductPriceBreakdown\""),
+                        containsString("class=\"editor-price-breakdown\""),
                         containsString("js/modulos/editor-flujo.js")
                 )));
     }
@@ -327,17 +330,111 @@ class EditorDisenoGelatoM11Test {
     }
 
     @Test
+    @DisplayName("Desglose precio editor: calcula base + diseño según tarifa igual para tazas y remeras")
+    void shouldComputeProductAndTariffPriceBreakdownForMugAndShirt_whenEditorFlujoEvaluated() throws Exception {
+        // ARRANGE
+        assertTrue(Files.exists(FLUJO_JS_PATH), "Debe existir js/modulos/editor-flujo.js");
+        String script = """
+                const assert = require('assert');
+                const EditorFlujo = require(process.argv[2]);
+                assert.strictEqual(typeof EditorFlujo.calcularDesglosePrecioEditor, 'function');
+
+                const desgloseTaza = EditorFlujo.calcularDesglosePrecioEditor(
+                    {
+                        nombre: 'taza',
+                        categoriaComercial: 'TAZA',
+                        taza: true,
+                        remera: false,
+                        precioBase: 8000,
+                        precio: 10000
+                    },
+                    {
+                        id: 11,
+                        nombreEstampa: 'Envolvente',
+                        medidaCm: '20 x 9.5',
+                        precioTramo1: 2000
+                    }
+                );
+                assert.strictEqual(desgloseTaza.precioBase, 8000);
+                assert.strictEqual(desgloseTaza.precioDiseno, 2000);
+                assert.strictEqual(desgloseTaza.precioTotal, 10000);
+                assert.strictEqual(desgloseTaza.tieneDesglose, true);
+                assert.strictEqual(desgloseTaza.etiquetaBase, 'Precio de la taza');
+                assert.strictEqual(desgloseTaza.etiquetaDiseno, 'Diseño (Envolvente)');
+
+                const desgloseRemera = EditorFlujo.calcularDesglosePrecioEditor(
+                    {
+                        nombre: 'Remera Manga corta Lisa',
+                        categoriaComercial: 'TEXTIL',
+                        remera: true,
+                        taza: false,
+                        precioBase: 12000,
+                        precio: 12900
+                    },
+                    {
+                        id: 1,
+                        nombreEstampa: 'Logo bolsillo',
+                        medidaCm: '8 x 8',
+                        precioTramo1: 900
+                    }
+                );
+                assert.strictEqual(desgloseRemera.precioBase, 12000);
+                assert.strictEqual(desgloseRemera.precioDiseno, 900);
+                assert.strictEqual(desgloseRemera.precioTotal, 12900);
+                assert.strictEqual(desgloseRemera.tieneDesglose, true);
+                assert.strictEqual(desgloseRemera.etiquetaBase, 'Precio de la prenda');
+                assert.strictEqual(desgloseRemera.etiquetaDiseno, 'Diseño (Logo bolsillo)');
+
+                const desgloseSinTarifa = EditorFlujo.calcularDesglosePrecioEditor(
+                    {
+                        nombre: 'taza',
+                        categoriaComercial: 'TAZA',
+                        taza: true,
+                        precioBase: 8000
+                    },
+                    null
+                );
+                assert.strictEqual(desgloseSinTarifa.precioBase, 8000);
+                assert.strictEqual(desgloseSinTarifa.precioDiseno, 0);
+                assert.strictEqual(desgloseSinTarifa.precioTotal, 8000);
+                assert.strictEqual(desgloseSinTarifa.tieneDesglose, false);
+
+                const desglosePrueba = EditorFlujo.calcularDesglosePrecioEditor(
+                    {
+                        nombre: 'Remera (Modo Prueba)'
+                    },
+                    {
+                        nombreEstampa: 'Logo bolsillo',
+                        precioTramo1: 900
+                    }
+                );
+                assert.strictEqual(desglosePrueba.precioBase, 0);
+                assert.strictEqual(desglosePrueba.precioDiseno, 900);
+                assert.strictEqual(desglosePrueba.precioTotal, 900);
+                assert.strictEqual(desglosePrueba.tieneDesglose, false);
+                """;
+
+        // ACT
+        NodeRunResult run = ejecutarScriptNode(script, FLUJO_JS_PATH.toString());
+
+        // ASSERT
+        assertEquals(0, run.exitCode(), "Fallo al evaluar desglose de precio del editor: " + run.output());
+    }
+
+    @Test
     @DisplayName("M11-CA01..CA06: Contratos de integración en detalle-producto.js, editor-diseno.js, carrito-estado.js y carrito.js")
     void shouldWireDraftSessionDualExitAndSharedQuantityInScripts_whenStaticContractsChecked() throws IOException {
         // ARRANGE
         assertTrue(Files.exists(DETALLE_JS_PATH));
         assertTrue(Files.exists(EDITOR_JS_PATH));
+        assertTrue(Files.exists(EDITOR_CSS_PATH));
         assertTrue(Files.exists(CARRITO_JS_PATH));
         assertTrue(Files.exists(CARRITO_ESTADO_JS_PATH));
 
         // ACT
         String detalleJs = Files.readString(DETALLE_JS_PATH);
         String editorJs = Files.readString(EDITOR_JS_PATH);
+        String editorCss = Files.readString(EDITOR_CSS_PATH);
         String carritoJs = Files.readString(CARRITO_JS_PATH);
         String carritoEstadoJs = Files.readString(CARRITO_ESTADO_JS_PATH);
 
@@ -357,6 +454,15 @@ class EditorDisenoGelatoM11Test {
         assertTrue(editorJs.contains("mz_editor_draft"), "editor-diseno.js debe consumir/limpiar mz_editor_draft");
         assertTrue(editorJs.contains("/api/publico/disenos/upload-doble-cara"), "editor-diseno.js debe soportar upload doble cara");
         assertTrue(editorJs.contains("EditorFlujo"), "editor-diseno.js debe delegar en EditorFlujo");
+        assertTrue(editorJs.contains("editorProductPriceBreakdown"), "editor-diseno.js debe actualizar #editorProductPriceBreakdown");
+        assertTrue(editorJs.contains("calcularDesglosePrecioEditor"), "editor-diseno.js debe calcular desglose con calcularDesglosePrecioEditor");
+        assertTrue(editorJs.contains("renderResumenPrecioEditor"), "editor-diseno.js debe renderizar resumen y desglose de precio");
+        assertFalse(editorJs.contains("productPriceEl.textContent = formatPrecio(currentTarifa.precioTramo1)"),
+                "editor-diseno.js no debe sobrescribir el precio total solo con la tarifa");
+
+        assertTrue(editorCss.contains(".editor-price-breakdown"), "editor-diseno.css debe estilizar .editor-price-breakdown");
+        assertTrue(editorCss.contains(".editor-price-breakdown[hidden]"), "editor-diseno.css debe respetar atributo hidden");
+        assertTrue(editorCss.contains("tabular-nums"), "editor-diseno.css debe alinear cifras con tabular-nums");
 
         assertTrue(carritoJs.contains("sincronizarUnidadesConDisenoCompartido"), "carrito.js debe sincronizar diseño compartido al ajustar cantidad");
         assertTrue(carritoJs.contains("medidaCm"), "carrito.js debe mostrar la medida de estampa");

@@ -9,27 +9,51 @@ import com.analista.mzsublimaciones.Model.Rol;
 import com.analista.mzsublimaciones.Model.Usuario;
 import com.analista.mzsublimaciones.Repository.ClienteRepository;
 import com.analista.mzsublimaciones.Repository.UsuarioRepository;
+import com.analista.mzsublimaciones.config.TimeConfiguration;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Locale;
 
 @Service
 public class AuthService {
 
     private static final String EMAIL_REGEX = "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$";
+    private static final int MAX_INTENTOS_LOGIN = 5;
 
     private final UsuarioRepository usuarioRepository;
     private final ClienteRepository clienteRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
+    private final Clock clock;
+
+    @Autowired
+    public AuthService(
+            UsuarioRepository usuarioRepository,
+            ClienteRepository clienteRepository,
+            PasswordEncoder passwordEncoder,
+            JwtService jwtService,
+            AuthenticationManager authenticationManager,
+            Clock clock
+    ) {
+        this.usuarioRepository = usuarioRepository;
+        this.clienteRepository = clienteRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
+        this.authenticationManager = authenticationManager;
+        this.clock = clock != null ? clock : Clock.system(TimeConfiguration.ZONA_BUENOS_AIRES);
+    }
 
     public AuthService(
             UsuarioRepository usuarioRepository,
@@ -38,11 +62,14 @@ public class AuthService {
             JwtService jwtService,
             AuthenticationManager authenticationManager
     ) {
-        this.usuarioRepository = usuarioRepository;
-        this.clienteRepository = clienteRepository;
-        this.passwordEncoder = passwordEncoder;
-        this.jwtService = jwtService;
-        this.authenticationManager = authenticationManager;
+        this(
+                usuarioRepository,
+                clienteRepository,
+                passwordEncoder,
+                jwtService,
+                authenticationManager,
+                Clock.system(TimeConfiguration.ZONA_BUENOS_AIRES)
+        );
     }
 
     @Transactional
@@ -83,21 +110,82 @@ public class AuthService {
         return new AuthResponse(token, usuarioGuardado.getNombre(), usuarioGuardado.getRol().name());
     }
 
+    @Transactional(noRollbackFor = ResponseStatusException.class)
     public AuthResponse login(LoginRequest req) {
         if (req == null || req.email() == null || req.password() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ingresá email y contraseña");
         }
 
         String email = req.email().trim().toLowerCase(Locale.ROOT);
-        authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(email, req.password())
-        );
+        LocalDateTime ahora = LocalDateTime.now(clock);
+        Usuario usuario = usuarioRepository.findByEmail(email).orElse(null);
+        if (usuario != null && usuario.getBloqueoLoginHasta() != null) {
+            if (usuario.getBloqueoLoginHasta().isAfter(ahora)) {
+                throw new ResponseStatusException(
+                        HttpStatus.TOO_MANY_REQUESTS,
+                        "Por seguridad, los intentos están bloqueados temporalmente. Probá de nuevo en 15 minutos."
+                );
+            }
+            usuario.setIntentosLoginFallidos(0);
+            usuario.setBloqueoLoginHasta(null);
+            usuarioRepository.save(usuario);
+        }
 
-        Usuario usuario = usuarioRepository.findByEmail(email)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuario no encontrado"));
+        try {
+            authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(email, req.password())
+            );
+        } catch (AuthenticationException ex) {
+            registrarIntentoFallido(usuario, ahora);
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Email o contraseña incorrectos.");
+        }
+
+        if (usuario == null) {
+            usuario = usuarioRepository.findByEmail(email)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuario no encontrado"));
+        }
+
+        if (usuario.getIntentosLoginFallidos() > 0 || usuario.getBloqueoLoginHasta() != null) {
+            usuario.setIntentosLoginFallidos(0);
+            usuario.setBloqueoLoginHasta(null);
+            usuarioRepository.save(usuario);
+        }
+        if (usuario.isDebeCambiarClave()
+                && (usuario.getClaveTemporalVence() == null || !usuario.getClaveTemporalVence().isAfter(ahora))) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "La clave temporal venció, pedí que te la blanqueen de nuevo."
+            );
+        }
 
         String token = jwtService.generarToken(usuario);
-        return new AuthResponse(token, usuario.getNombre(), usuario.getRol().name());
+        return new AuthResponse(token, usuario.getNombre(), usuario.getRol().name(), usuario.isDebeCambiarClave());
+    }
+
+    @Transactional(readOnly = true)
+    public AuthResponse emitirTokenTrasCambioClave(String emailAutenticado) {
+        String email = emailAutenticado == null ? "" : emailAutenticado.trim().toLowerCase(Locale.ROOT);
+        Usuario usuario = usuarioRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Se requiere iniciar sesión"));
+        if (usuario.getRol() != Rol.CLIENTE || usuario.isDebeCambiarClave()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "La clave temporal todavía no fue actualizada.");
+        }
+        return new AuthResponse(
+                jwtService.generarToken(usuario),
+                usuario.getNombre(),
+                usuario.getRol().name(),
+                false
+        );
+    }
+
+    private void registrarIntentoFallido(Usuario usuario, LocalDateTime ahora) {
+        if (usuario != null && usuario.getId() != null) {
+            usuarioRepository.incrementarIntentosLogin(
+                    usuario.getId(),
+                    MAX_INTENTOS_LOGIN,
+                    ahora.plusMinutes(15)
+            );
+        }
     }
 
     public AuthSessionDto obtenerSesionActual(String emailAutenticado) {

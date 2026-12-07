@@ -10,7 +10,6 @@
         <div class="product-detail-visual" id="productDetailVisual"></div>
 
         <div class="product-detail-info">
-          <span class="product-cat-tag" id="productDetailCat"></span>
           <h2 id="productTitle"></h2>
           <p id="productDetailDesc"></p>
           <p class="product-detail-price" id="productDetailPrice"></p>
@@ -21,12 +20,15 @@
 
           <form id="productForm" class="product-form" novalidate>
             <div id="productConfigTecnica" class="product-config-block" hidden>
-              <label for="productTecnica" class="product-variants-heading">Técnica de estampado</label>
-              <select id="productTecnica" name="tecnica" class="product-variant-select" aria-describedby="productTecnicaHint">
-                <option value="SUBLIMACION">Sublimación (telas claras / poliéster)</option>
-                <option value="DTF">DTF Full Color (algodón y colores varios)</option>
-              </select>
-              <small id="productTecnicaHint" class="product-config-hint"></small>
+              <div id="productTecnicaSelector">
+                <label for="productTecnica" class="product-variants-heading">Técnica de estampado</label>
+                <select id="productTecnica" name="tecnica" class="product-variant-select" aria-describedby="productTecnicaHint">
+                  <option value="SUBLIMACION">Sublimación (telas claras / poliéster)</option>
+                  <option value="DTF">DTF Full Color (algodón y colores varios)</option>
+                </select>
+                <small id="productTecnicaHint" class="product-config-hint"></small>
+              </div>
+              <p id="productTecnicaFija" class="product-config-fixed" hidden>Sublimación (única técnica disponible para tazas)</p>
             </div>
 
             <div id="productVariants" class="product-variants-container">

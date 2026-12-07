@@ -142,6 +142,9 @@
           if (typeof window.requestAnimationFrame === 'function') {
             window.requestAnimationFrame(() => map.invalidateSize());
           }
+          if (typeof window.addEventListener === 'function') {
+            window.addEventListener('resize', () => map.invalidateSize(), { passive: true });
+          }
         } catch (err) {
           canvas.hidden = true;
           if (fallback) fallback.hidden = false;

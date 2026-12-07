@@ -5,6 +5,7 @@ import com.analista.mzsublimaciones.Model.Cliente;
 import com.analista.mzsublimaciones.Model.Pedido;
 import com.analista.mzsublimaciones.Model.Rol;
 import com.analista.mzsublimaciones.Model.Usuario;
+import com.analista.mzsublimaciones.Repository.BlanqueoClaveAuditoriaRepository;
 import com.analista.mzsublimaciones.Repository.ClienteRepository;
 import com.analista.mzsublimaciones.Repository.PedidoRepository;
 import com.analista.mzsublimaciones.Repository.UsuarioRepository;
@@ -14,6 +15,7 @@ import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -36,6 +38,9 @@ public class ClientePerfilController {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    @Autowired(required = false)
+    private BlanqueoClaveAuditoriaRepository blanqueoClaveAuditoriaRepository;
 
 
     // =========================================================
@@ -280,6 +285,7 @@ public class ClientePerfilController {
     // =========================================================
 
     @DeleteMapping("/cuenta")
+    @Transactional
     public ResponseEntity<?> eliminarCuenta(
             Authentication authentication) {
 
@@ -333,8 +339,13 @@ public class ClientePerfilController {
             clienteRepository.delete(cliente);
         }
 
+        // Desvincular registros de auditoría de blanqueo antes de eliminar el usuario
+        if (blanqueoClaveAuditoriaRepository != null) {
+            blanqueoClaveAuditoriaRepository.desvincularCliente(usuario.getId());
+        }
+
         // Finalmente eliminamos el usuario
-        usuarioRepository.delete(usuario);
+        usuarioRepository.deleteById(usuario.getId());
 
         return ResponseEntity.ok(
                 Map.of(

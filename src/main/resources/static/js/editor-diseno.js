@@ -22,7 +22,9 @@ document.addEventListener('DOMContentLoaded', () => {
   let currentFile = null;
   let availableTarifas = [];
   let currentTarifa = null;
+  let currentEditorItem = null;
   let isEsTazaActual = false;
+  let avisoLimiteTazaMostrado = false;
   let a11yTimerId = null;
 
   const canvasStage = document.getElementById('editorCanvasStage');
@@ -42,14 +44,73 @@ document.addEventListener('DOMContentLoaded', () => {
   const qualityBadge = document.getElementById('qualityBadge');
   const opcionesMultiples = document.getElementById('editorOpcionesMultiples');
   const tarifaGroup = document.getElementById('editorTarifaGroup');
+  const tarifaLabelEl = document.getElementById('editorTarifaLabel');
   const tarifaSelect = document.getElementById('editorTarifaSelect');
   const tarifaHintEl = document.getElementById('editorTarifaHint');
   const dimensionesBadge = document.getElementById('editorDimensionesFisicasBadge');
   const productPriceEl = document.getElementById('editorProductPrice');
+  const productPriceBreakdownEl = document.getElementById('editorProductPriceBreakdown');
 
   function formatPrecio(valor) {
     if (valor == null || Number.isNaN(Number(valor))) return '';
     return typeof window.money === 'function' ? window.money(valor) : `$${valor}`;
+  }
+
+  function calcularDesgloseActual() {
+    if (flujo && typeof flujo.calcularDesglosePrecioEditor === 'function') {
+      return flujo.calcularDesglosePrecioEditor(currentEditorItem, currentTarifa);
+    }
+    const base = currentEditorItem && currentEditorItem.precioBase != null
+      ? Number(currentEditorItem.precioBase)
+      : (currentEditorItem && currentEditorItem.precio != null && !currentTarifa ? Number(currentEditorItem.precio) : 0);
+    const diseno = currentTarifa && currentTarifa.precioTramo1 != null ? Number(currentTarifa.precioTramo1) : 0;
+    const total = base > 0 || diseno > 0
+      ? base + diseno
+      : (currentEditorItem && currentEditorItem.precio != null ? Number(currentEditorItem.precio) : 0);
+    return {
+      precioBase: base,
+      precioDiseno: diseno,
+      precioTotal: total,
+      tieneDesglose: Boolean(base > 0 && currentTarifa && currentTarifa.precioTramo1 != null),
+      etiquetaBase: isEsTazaActual ? 'Precio de la taza' : 'Precio de la prenda',
+      etiquetaDiseno: currentTarifa && currentTarifa.nombreEstampa
+        ? `Diseño (${currentTarifa.nombreEstampa})`
+        : 'Diseño según tarifa'
+    };
+  }
+
+  function renderResumenPrecioEditor() {
+    const desglose = calcularDesgloseActual();
+    if (productPriceEl) {
+      productPriceEl.textContent = desglose.precioTotal > 0 ? formatPrecio(desglose.precioTotal) : '';
+    }
+    if (!productPriceBreakdownEl) return;
+
+    productPriceBreakdownEl.replaceChildren();
+    if (!desglose.tieneDesglose) {
+      productPriceBreakdownEl.hidden = true;
+      return;
+    }
+
+    const agregarFilaDesglose = (etiqueta, monto) => {
+      const row = document.createElement('div');
+      row.className = 'editor-price-breakdown__row';
+
+      const dt = document.createElement('dt');
+      dt.className = 'editor-price-breakdown__label';
+      dt.textContent = etiqueta;
+
+      const dd = document.createElement('dd');
+      dd.className = 'editor-price-breakdown__value';
+      dd.textContent = formatPrecio(monto);
+
+      row.append(dt, dd);
+      productPriceBreakdownEl.appendChild(row);
+    };
+
+    agregarFilaDesglose(desglose.etiquetaBase, desglose.precioBase);
+    agregarFilaDesglose(`+ ${desglose.etiquetaDiseno}`, desglose.precioDiseno);
+    productPriceBreakdownEl.hidden = false;
   }
 
   function mostrarEstadoEditor(mensaje, tipo) {
@@ -142,6 +203,16 @@ document.addEventListener('DOMContentLoaded', () => {
       target.angle || 0,
       zonaPx
     );
+    const excedeZona = Math.abs(Number(target.left) - pos.left) > 1
+      || Math.abs(Number(target.top) - pos.top) > 1;
+    if (isEsTazaActual && excedeZona && !avisoLimiteTazaMostrado) {
+      avisoLimiteTazaMostrado = true;
+      const mensaje = 'El diseño excede el área Envolvente (20 × 9,5 cm); se ajustó al límite imprimible de la taza.';
+      mostrarEstadoEditor(mensaje, 'info');
+      if (typeof anunciarCambioAccesible === 'function') {
+        anunciarCambioAccesible(mensaje);
+      }
+    }
     target.set({ left: pos.left, top: pos.top });
     target.setCoords();
   }
@@ -279,7 +350,9 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    if (tarifaHintEl && !isEsTazaActual && currentTarifa) {
+    if (tarifaHintEl && isEsTazaActual) {
+      tarifaHintEl.textContent = 'Zona Envolvente: 20 × 9,5 cm. El diseño se mantiene dentro del área imprimible de la taza.';
+    } else if (tarifaHintEl && currentTarifa) {
       if (escalas.isDobleCaraTarifa(currentTarifa)) {
         tarifaHintEl.textContent = 'Estampa Frente + Espalda: subí una imagen en ambas pestañas (hasta 21 × 29.7 cm por cara).';
       } else if (currentTarifa.entranPorMetro) {
@@ -289,9 +362,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    if (productPriceEl && !isEsTazaActual && currentTarifa && currentTarifa.precioTramo1 != null) {
-      productPriceEl.textContent = formatPrecio(currentTarifa.precioTramo1);
-    }
+    renderResumenPrecioEditor();
   }
 
   function aplicarEscalaBloqueadaActual(reclamping = true) {
@@ -405,21 +476,24 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   async function cargarTarifasEstampado(tecnica, selectedTarifaId) {
-    if (tarifaGroup) {
-      tarifaGroup.hidden = isEsTazaActual;
+    if (tarifaGroup) tarifaGroup.hidden = false;
+    if (tarifaSelect) tarifaSelect.hidden = isEsTazaActual;
+    if (tarifaLabelEl) {
+      if (isEsTazaActual) {
+        tarifaLabelEl.textContent = 'Área de impresión';
+        tarifaLabelEl.removeAttribute('for');
+      } else {
+        tarifaLabelEl.textContent = '1. Tamaño de estampa';
+        tarifaLabelEl.setAttribute('for', 'editorTarifaSelect');
+      }
     }
 
-    if (isEsTazaActual) {
-      availableTarifas = [];
-      currentTarifa = null;
-      actualizarBadgeDimensiones();
-      return;
+    const params = new URLSearchParams();
+    if (tecnica === 'SUBLIMACION' || tecnica === 'DTF') {
+      params.set('tecnica', tecnica);
     }
-
-    const tieneTecnicaValida = tecnica === 'SUBLIMACION' || tecnica === 'DTF';
-    const url = tieneTecnicaValida
-      ? `/api/publico/tarifas?tecnica=${encodeURIComponent(tecnica)}`
-      : '/api/publico/tarifas';
+    params.set('categoriaProducto', isEsTazaActual ? 'TAZA' : 'TEXTIL');
+    const url = `/api/publico/tarifas?${params.toString()}`;
 
     try {
       const response = await fetch(url);
@@ -468,6 +542,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const opts = typeof opciones === 'object' && opciones !== null ? opciones : { productoNombre: String(opciones || '') };
     const tipoProducto = opts.productoNombre || '';
     const cara = opts.cara || 'FRENTE';
+    avisoLimiteTazaMostrado = false;
 
     const esRemera = Boolean(opts.remera || tipoProducto.toLowerCase().includes('remera'));
     isEsTazaActual = !esRemera;
@@ -788,10 +863,13 @@ document.addEventListener('DOMContentLoaded', () => {
       mostrarEstadoEditor('Abrí un producto desde el catálogo para personalizarlo con su precio real.', 'info');
     }
 
+    currentEditorItem = item;
     window.hasUnsavedChanges = false;
 
     const esRemera = Boolean(item.remera || (item.nombre || '').toLowerCase().includes('remera'));
-    const esTaza = Boolean(!esRemera && (item.taza || (item.nombre || '').toLowerCase().includes('taza')));
+    const esTaza = Boolean(!esRemera && (
+      item.categoriaComercial === 'TAZA' || item.taza || (item.nombre || '').toLowerCase().includes('taza')
+    ));
     isEsTazaActual = esTaza;
 
     const u0 = (item.unidades && item.unidades[0]) || {};
@@ -804,6 +882,7 @@ document.addEventListener('DOMContentLoaded', () => {
         contentType: esRemera ? (u0.contentTypeFrente || null) : (u0.contentType || null),
         tamanoBytes: esRemera ? (u0.tamanoBytesFrente ?? null) : (u0.tamanoBytes ?? null),
         previewStorageKey: esRemera ? (u0.previewStorageKeyFrente || null) : (u0.previewStorageKey || null),
+        previewUrl: esRemera ? (u0.previewUrlFrente || null) : (u0.previewUrl || null),
         previewUploadDataUrl: null,
         previewDirty: false,
         preview: esRemera ? (u0.previewFrente || null) : (u0.preview || null),
@@ -819,6 +898,7 @@ document.addEventListener('DOMContentLoaded', () => {
         contentType: u0.contentTypeEspalda || null,
         tamanoBytes: u0.tamanoBytesEspalda ?? null,
         previewStorageKey: u0.previewStorageKeyEspalda || null,
+        previewUrl: u0.previewUrlEspalda || null,
         previewUploadDataUrl: null,
         previewDirty: false,
         preview: u0.previewEspalda || null,
@@ -832,9 +912,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const variantsBadgeEl = document.getElementById('editorProductVariantsBadge');
 
     if (productTitleEl) productTitleEl.textContent = item.nombre || 'Producto Personalizado';
-    if (productPriceEl && item.precio) {
-      productPriceEl.textContent = formatPrecio(item.precio);
-    }
+    renderResumenPrecioEditor();
 
     if (variantsBadgeEl) {
       variantsBadgeEl.replaceChildren();
@@ -865,6 +943,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const tabsContainer = document.getElementById('editorTabs');
+    if (tabsContainer) tabsContainer.style.display = esRemera ? 'flex' : 'none';
 
     function actualizarEstadoTabs() {
       if (!tabsContainer) return;
@@ -880,20 +959,24 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function aplicarTarifaSeleccionadaAItem(tarifa) {
-      if (!tarifa) return;
+      if (!tarifa) {
+        renderResumenPrecioEditor();
+        return;
+      }
       item.tarifaEstampadoId = Number(tarifa.id);
       item.nombreEstampa = tarifa.nombreEstampa;
       item.medidaCm = tarifa.medidaCm;
       item.requiereDosCaras = escalas.isDobleCaraTarifa(tarifa);
-      const precioBase = item.precioBase != null ? Number(item.precioBase) : 0;
+      const desglose = flujo && typeof flujo.calcularDesglosePrecioEditor === 'function'
+        ? flujo.calcularDesglosePrecioEditor(item, tarifa)
+        : {
+            precioTotal: (item.precioBase != null ? Number(item.precioBase) : 0) + Number(tarifa.precioTramo1 || 0)
+          };
       if (tarifa.precioTramo1 != null) {
-        const precioCompuesto = precioBase + Number(tarifa.precioTramo1);
-        item.precio = precioCompuesto;
-        item.precioListaUnitario = precioCompuesto;
-        if (productPriceEl) {
-          productPriceEl.textContent = formatPrecio(precioCompuesto);
-        }
+        item.precio = desglose.precioTotal;
+        item.precioListaUnitario = desglose.precioTotal;
       }
+      renderResumenPrecioEditor();
     }
 
     function capturarCaraActualEnWorkspace() {
@@ -1086,6 +1169,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     await cargarTarifasEstampado(item.tecnica || 'SUBLIMACION', item.tarifaEstampadoId);
+    aplicarTarifaSeleccionadaAItem(currentTarifa);
     cargarCaraEnEditor(caraActual);
 
     function setBotonesGuardadoDeshabilitados(disabled, textoProgreso) {
@@ -1118,6 +1202,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const fileName = `mockup-${String(cara || 'unica').toLowerCase()}${converted.extension}`;
       const uploadData = await subirArchivoSimpleBackend(converted.blob, cara, fileName);
       ws.previewStorageKey = uploadData.storageKey || uploadData.clave || null;
+      ws.previewUrl = uploadData.previewUrl || null;
       ws.previewDirty = false;
     }
 
@@ -1196,7 +1281,8 @@ document.addEventListener('DOMContentLoaded', () => {
           sessionStorage.removeItem(DRAFT_KEY);
         }
 
-        window.hasUnsavedChanges = false;
+        currentEditorItem = item;
+    window.hasUnsavedChanges = false;
         mostrarEstadoEditor('¡Diseño guardado en el carrito!', 'success');
 
         const urlRetornoCatalogo = item.origenUrl || (flujo ? flujo.DEFAULT_CATALOG_URL : '/catalogo-personalizado');

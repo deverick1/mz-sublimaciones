@@ -290,9 +290,17 @@
             </select>
           </div>
           <div class="field">
-            <label for="tarifaMedida">Medida (cm) <span aria-hidden="true">*</span></label>
-            <input type="text" id="tarifaMedida" name="medidaCm" required enterkeyhint="next" placeholder="Ej: 21 x 29.7" autofocus>
+            <label for="tarifaCategoriaProducto">Categoría <span aria-hidden="true">*</span></label>
+            <select id="tarifaCategoriaProducto" name="categoriaProducto" required>
+              <option value="TEXTIL">Textil</option>
+              <option value="TAZA">Taza</option>
+            </select>
           </div>
+        </div>
+
+        <div class="field">
+          <label for="tarifaMedida">Medida (cm) <span aria-hidden="true">*</span></label>
+          <input type="text" id="tarifaMedida" name="medidaCm" required enterkeyhint="next" placeholder="Ej: 21 x 29.7" autofocus>
         </div>
 
         <div class="field">

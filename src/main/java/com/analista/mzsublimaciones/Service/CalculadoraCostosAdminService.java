@@ -607,6 +607,7 @@ public class CalculadoraCostosAdminService {
         return new TarifaEstampadoAdminDto(
                 t.getId(),
                 t.getTecnica(),
+                t.getCategoriaProducto(),
                 t.getNombreEstampa(),
                 t.getMedidaCm(),
                 t.getEntranPorMetro(),

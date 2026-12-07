@@ -3,6 +3,7 @@ package com.analista.mzsublimaciones.Model;
 
 
 import jakarta.persistence.*;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "usuarios")
@@ -28,6 +29,21 @@ public class Usuario {
     private Rol rol;
 
     private boolean activo = true;
+
+    @Column(name = "token_version", nullable = false)
+    private Long tokenVersion = 0L;
+
+    @Column(name = "debe_cambiar_clave", nullable = false)
+    private boolean debeCambiarClave = false;
+
+    @Column(name = "clave_temporal_vence")
+    private LocalDateTime claveTemporalVence;
+
+    @Column(name = "intentos_login_fallidos", nullable = false)
+    private int intentosLoginFallidos = 0;
+
+    @Column(name = "bloqueo_login_hasta")
+    private LocalDateTime bloqueoLoginHasta;
 
     public Usuario() {
     }
@@ -93,5 +109,45 @@ public class Usuario {
 
     public void setActivo(boolean activo) {
         this.activo = activo;
+    }
+
+    public Long getTokenVersion() {
+        return tokenVersion;
+    }
+
+    public void setTokenVersion(Long tokenVersion) {
+        this.tokenVersion = tokenVersion;
+    }
+
+    public boolean isDebeCambiarClave() {
+        return debeCambiarClave;
+    }
+
+    public void setDebeCambiarClave(boolean debeCambiarClave) {
+        this.debeCambiarClave = debeCambiarClave;
+    }
+
+    public LocalDateTime getClaveTemporalVence() {
+        return claveTemporalVence;
+    }
+
+    public void setClaveTemporalVence(LocalDateTime claveTemporalVence) {
+        this.claveTemporalVence = claveTemporalVence;
+    }
+
+    public int getIntentosLoginFallidos() {
+        return intentosLoginFallidos;
+    }
+
+    public void setIntentosLoginFallidos(int intentosLoginFallidos) {
+        this.intentosLoginFallidos = intentosLoginFallidos;
+    }
+
+    public LocalDateTime getBloqueoLoginHasta() {
+        return bloqueoLoginHasta;
+    }
+
+    public void setBloqueoLoginHasta(LocalDateTime bloqueoLoginHasta) {
+        this.bloqueoLoginHasta = bloqueoLoginHasta;
     }
 }

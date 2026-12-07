@@ -75,8 +75,9 @@ document.addEventListener('DOMContentLoaded', () => {
         let previewImg = item.foto || '';
         if (item.unidades && item.unidades.length > 0) {
           previewImg = isRemera
-            ? item.unidades[0].previewFrente || item.unidades[0].previewEspalda || previewImg
-            : item.unidades[0].preview || previewImg;
+            ? item.unidades[0].previewFrente || item.unidades[0].previewUrlFrente
+              || item.unidades[0].previewEspalda || item.unidades[0].previewUrlEspalda || previewImg
+            : item.unidades[0].preview || item.unidades[0].previewUrl || previewImg;
         }
 
         const listFallback = Number(item.precioListaUnitario != null ? item.precioListaUnitario : (item.precio || 0));
@@ -142,8 +143,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const faltanMay = quotedLine && Number(quotedLine.faltanParaMayorista) > 0 && quotedLine.precioMayoristaBase != null
           ? Number(quotedLine.faltanParaMayorista)
           : 0;
+        const articuloMayorista = item.categoriaComercial === 'TAZA' || item.taza
+          ? 'la taza'
+          : (item.categoriaComercial === 'TEXTIL' || item.remera ? 'la prenda' : 'la unidad');
         const wholesaleHintHtml = faltanMay > 0
-          ? `<p class="cart-item-wholesale-hint">Sumá ${faltanMay} ${faltanMay === 1 ? 'unidad' : 'unidades'} más de este producto para mayorista (${formatMoney(quotedLine.precioMayoristaBase)} ${estampaInfo ? 'la prenda' : 'c/u'})</p>`
+          ? `<p class="cart-item-wholesale-hint">Sumá ${faltanMay} ${faltanMay === 1 ? 'unidad' : 'unidades'} más de este producto para mayorista (${formatMoney(quotedLine.precioMayoristaBase)} ${articuloMayorista})</p>`
           : '';
 
         return `

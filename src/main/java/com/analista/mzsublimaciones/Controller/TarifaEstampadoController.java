@@ -5,6 +5,7 @@ import com.analista.mzsublimaciones.Dto.TarifaBajadaPlanchaRequest;
 import com.analista.mzsublimaciones.Dto.TarifaEstampadoAdminDto;
 import com.analista.mzsublimaciones.Dto.TarifaEstampadoRequest;
 import com.analista.mzsublimaciones.Dto.TarifaPublicaDto;
+import com.analista.mzsublimaciones.Model.CategoriaProducto;
 import com.analista.mzsublimaciones.Model.TecnicaEstampado;
 import com.analista.mzsublimaciones.Service.TarifaEstampadoService;
 import org.springframework.http.ResponseEntity;
@@ -32,8 +33,15 @@ public class TarifaEstampadoController {
 
     @GetMapping("/publico/tarifas")
     public List<TarifaPublicaDto> listarPublicas(
-            @RequestParam(name = "tecnica", required = false) TecnicaEstampado tecnica
+            @RequestParam(name = "tecnica", required = false) TecnicaEstampado tecnica,
+            @RequestParam(name = "categoriaProducto", required = false) CategoriaProducto categoriaProducto
     ) {
+        return categoriaProducto == null
+                ? tarifaService.listarPublicas(tecnica)
+                : tarifaService.listarPublicas(tecnica, categoriaProducto);
+    }
+
+    public List<TarifaPublicaDto> listarPublicas(TecnicaEstampado tecnica) {
         return tarifaService.listarPublicas(tecnica);
     }
 

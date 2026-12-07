@@ -50,6 +50,11 @@
   if (typeof document !== 'undefined') {
     const navToggle = document.getElementById('navToggle');
     const mainNav = document.getElementById('mainNav');
+    const mobileNavControls = document.getElementById('mobileNavControls');
+    const headerActions = document.querySelector('.header-actions');
+    const themeToggleBtn = document.getElementById('themeToggleBtn');
+    const navAuth = document.getElementById('navAuth');
+    const cartBtn = document.getElementById('cartBtn');
     const tiendaDropdown = document.getElementById('navTiendaDropdown');
     const tiendaBtn = document.getElementById('navTiendaBtn');
     const tiendaMenu = document.getElementById('navTiendaMenu');
@@ -59,8 +64,25 @@
     const supportsAnchorPos = typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('position-area: block-end');
     const supportsFocusgroup = typeof HTMLElement !== 'undefined' && 'focusGroup' in HTMLElement.prototype;
     const wideMq = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-      ? window.matchMedia('(min-width: 981px)')
+      ? window.matchMedia('(min-width: 769px)')
       : { matches: true };
+
+    function syncHeaderControlPlacement() {
+      if (!mobileNavControls || !headerActions || !themeToggleBtn || !navAuth || !cartBtn) return;
+
+      if (wideMq.matches) {
+        if (themeToggleBtn.parentElement !== headerActions) {
+          headerActions.insertBefore(themeToggleBtn, cartBtn);
+        }
+        if (navAuth.parentElement !== headerActions) {
+          headerActions.insertBefore(navAuth, cartBtn);
+        }
+      } else {
+        mobileNavControls.append(themeToggleBtn, navAuth);
+      }
+    }
+
+    syncHeaderControlPlacement();
 
     /* ---------- Desplegable de Navegación "Tienda" (solo clic + Popover/Anchor) ---------- */
     if (tiendaDropdown && tiendaBtn && tiendaMenu) {
@@ -181,6 +203,13 @@
         if (restoreFocus) {
           navToggle.focus();
         }
+      }
+
+      if (typeof wideMq.addEventListener === 'function') {
+        wideMq.addEventListener('change', () => {
+          syncHeaderControlPlacement();
+          if (wideMq.matches) closeMobileNav(false);
+        });
       }
 
       navToggle.addEventListener('click', () => {

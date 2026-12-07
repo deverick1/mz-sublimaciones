@@ -276,9 +276,13 @@
             };
 
             window.saveSession(data.token, savedUser);
+            if (data.debeCambiarClave) {
+              window.location.assign('/clave-temporal');
+              return;
+            }
             finalizarAutenticacionExitosa(savedUser, `¡Hola de nuevo, ${data.nombre.split(' ')[0]}!`);
           } catch (err) {
-            setRegisterMessage('Email o contraseña incorrectos.', 'error');
+            setRegisterMessage(err.message || 'Email o contraseña incorrectos.', 'error');
           } finally {
             registerSubmitBtn.disabled = false;
           }

@@ -25,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -74,6 +75,7 @@ class AdminTarifasYCheckoutModalTest {
                         containsString("id=\"tarifaDialog\""),
                         containsString("id=\"tarifaForm\""),
                         containsString("id=\"tarifaTecnica\""),
+                        containsString("id=\"tarifaCategoriaProducto\""),
                         containsString("id=\"tarifaMedida\""),
                         containsString("id=\"tarifaNombre\""),
                         containsString("id=\"tarifaPrecio1\""),
@@ -101,10 +103,14 @@ class AdminTarifasYCheckoutModalTest {
                 "La tabla de tarifas debe mostrar la columna Nombre");
         assertTrue(tarifasSection.contains("<th scope=\"col\">Técnica</th>"),
                 "La tabla de tarifas debe mostrar la columna Técnica");
+        assertTrue(tarifasSection.contains("<th scope=\"col\">Categoría</th>"),
+                "La tabla de tarifas debe mostrar la columna Categoría");
         assertTrue(tarifasSection.contains("<th scope=\"col\">Medida</th>"),
                 "La tabla de tarifas debe mostrar la columna Medida");
         assertTrue(tarifasSection.contains("<th scope=\"col\">Precio ($)</th>"),
                 "La tabla de tarifas debe mostrar la columna Precio ($)");
+        assertTrue(tarifasSection.contains("<th scope=\"col\">Acciones</th>"),
+                "La tabla de tarifas debe mostrar la columna Acciones");
         assertFalse(tarifasSection.contains("1-4 u."),
                 "La tabla de tarifas no debe mostrar la columna obsoleta 1-4 u.");
         assertFalse(tarifasSection.contains("5-9 u."),
@@ -247,6 +253,73 @@ class AdminTarifasYCheckoutModalTest {
     }
 
     @Test
+    @Transactional
+    @DisplayName("ADMIN elimina una tarifa vía DELETE /api/admin/tarifas/{id} y puede volver a crearla; anónimo recibe 401, EMPLEADO 403 y faltante 404")
+    void shouldAllowAdminToDeleteTarifaAndRecreateSameName_whenDeleteAdminTarifasCalled() throws Exception {
+        // ARRANGE
+        String createBody = """
+                {
+                  "tecnica": "SUBLIMACION",
+                  "categoriaProducto": "TEXTIL",
+                  "nombreEstampa": "Tarifa Temporal Delete",
+                  "medidaCm": "15 x 15",
+                  "precioTramo1": 9900.00,
+                  "activo": true
+                }
+                """;
+        MvcResult createRes = mockMvc.perform(post("/api/admin/tarifas")
+                        .with(user("admin@mz.test").roles("ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(createBody))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode created = objectMapper.readTree(createRes.getResponse().getContentAsString());
+        long tarifaId = created.get("id").asLong();
+
+        String recreateBody = """
+                {
+                  "tecnica": "SUBLIMACION",
+                  "categoriaProducto": "TEXTIL",
+                  "nombreEstampa": "Tarifa Temporal Delete",
+                  "medidaCm": "15 x 15",
+                  "precioTramo1": 10500.00,
+                  "activo": true
+                }
+                """;
+
+        // ACT
+        ResultActions anonDelete = mockMvc.perform(delete("/api/admin/tarifas/" + tarifaId));
+        ResultActions empDelete = mockMvc.perform(delete("/api/admin/tarifas/" + tarifaId)
+                .with(user("empleado@mz.test").roles("EMPLEADO")));
+        ResultActions notFoundDelete = mockMvc.perform(delete("/api/admin/tarifas/999999")
+                .with(user("admin@mz.test").roles("ADMIN")));
+        ResultActions adminDelete = mockMvc.perform(delete("/api/admin/tarifas/" + tarifaId)
+                .with(user("admin@mz.test").roles("ADMIN")));
+        ResultActions adminListAfter = mockMvc.perform(get("/api/admin/tarifas")
+                .with(user("admin@mz.test").roles("ADMIN")));
+        ResultActions publicListAfter = mockMvc.perform(get("/api/publico/tarifas")
+                .param("tecnica", "SUBLIMACION"));
+        ResultActions recreateRes = mockMvc.perform(post("/api/admin/tarifas")
+                .with(user("admin@mz.test").roles("ADMIN"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(recreateBody));
+
+        // ASSERT
+        anonDelete.andExpect(status().isUnauthorized());
+        empDelete.andExpect(status().isForbidden());
+        notFoundDelete.andExpect(status().isNotFound());
+        adminDelete.andExpect(status().isNoContent());
+        adminListAfter.andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("Tarifa Temporal Delete"))));
+        publicListAfter.andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("Tarifa Temporal Delete"))));
+        recreateRes.andExpect(status().isOk())
+                .andExpect(jsonPath("$.nombreEstampa").value("Tarifa Temporal Delete"))
+                .andExpect(jsonPath("$.precioTramo1").value(10500.0))
+                .andExpect(jsonPath("$.activo").value(true));
+    }
+
+    @Test
     @DisplayName("TarifasAdmin JS valida y construye payload simplificado con Técnica, Medida, Nombre y Precio")
     void shouldValidateTarifaPayloadForSublimacionAndDtf_whenAdminJsHelperEvaluated() throws Exception {
         // ARRANGE
@@ -265,12 +338,41 @@ class AdminTarifasYCheckoutModalTest {
                 });
                 assert.deepStrictEqual(payloadSub, {
                     tecnica: 'SUBLIMACION',
+                    categoriaProducto: 'TEXTIL',
                     nombreEstampa: 'Logo bolsillo',
                     medidaCm: '8 x 8',
                     precioTramo1: 11000,
                     activo: true
                 });
                 assert.strictEqual(TarifasAdmin.validarTarifaPayload(payloadSub).valido, true);
+
+                const payloadTaza = TarifasAdmin.construirPayloadTarifa({
+                    tecnica: 'SUBLIMACION',
+                    categoriaProducto: 'TAZA',
+                    medidaCm: '20 x 9.5',
+                    nombreEstampa: 'Envolvente',
+                    precioTramo1: 11000
+                });
+                assert.strictEqual(payloadTaza.categoriaProducto, 'TAZA');
+                assert.strictEqual(TarifasAdmin.validarTarifaPayload(payloadTaza).valido, true);
+
+                const badTazaDtf = TarifasAdmin.validarTarifaPayload({
+                    tecnica: 'DTF',
+                    categoriaProducto: 'TAZA',
+                    medidaCm: '20 x 9.5',
+                    nombreEstampa: 'Envolvente DTF',
+                    precioTramo1: 11000
+                });
+                assert.strictEqual(badTazaDtf.valido, false);
+
+                const badCategoria = TarifasAdmin.validarTarifaPayload({
+                    tecnica: 'SUBLIMACION',
+                    categoriaProducto: 'DIGITAL',
+                    medidaCm: '21 x 29.7',
+                    nombreEstampa: 'Pack',
+                    precioTramo1: 5000
+                });
+                assert.strictEqual(badCategoria.valido, false);
 
                 const payloadDtf = TarifasAdmin.construirPayloadTarifa({
                     tecnica: 'DTF',
@@ -329,6 +431,78 @@ class AdminTarifasYCheckoutModalTest {
     }
 
     @Test
+    @DisplayName("TarifasAdmin JS construye confirmación de borrado y etiquetas accesibles por fila")
+    void shouldBuildDeleteConfirmationAndAccessibleLabels_whenTarifasAdminHelpersEvaluated() throws Exception {
+        // ARRANGE
+        assertTrue(Files.exists(TARIFAS_JS_PATH), "Debe existir static/js/tarifas.js");
+        String script = """
+                const assert = require('assert');
+                const TarifasAdmin = require(process.argv[2]);
+                assert.strictEqual(typeof TarifasAdmin.construirConfirmacionEliminarTarifa, 'function');
+                assert.strictEqual(typeof TarifasAdmin.construirEtiquetaAccionTarifa, 'function');
+
+                const confSub = TarifasAdmin.construirConfirmacionEliminarTarifa({
+                    id: 10,
+                    nombreEstampa: 'Hoja A4',
+                    tecnica: 'SUBLIMACION',
+                    categoriaProducto: 'TEXTIL',
+                    medidaCm: '21 x 29.7'
+                });
+                assert.strictEqual(confSub.titulo, 'Eliminar tarifa');
+                assert.strictEqual(confSub.textoCancelar, 'Cancelar');
+                assert.strictEqual(confSub.textoConfirmar, 'Eliminar tarifa');
+                assert.strictEqual(confSub.peligro, true);
+                assert.ok(confSub.mensaje.includes('Hoja A4'));
+                assert.ok(confSub.mensaje.includes('Sublimación'));
+                assert.ok(confSub.mensaje.includes('Textil'));
+                assert.ok(confSub.mensaje.includes('21 x 29.7 cm'));
+
+                const confTaza = TarifasAdmin.construirConfirmacionEliminarTarifa({
+                    id: 11,
+                    nombreEstampa: 'Envolvente',
+                    tecnica: 'SUBLIMACION',
+                    categoriaProducto: 'TAZA',
+                    medidaCm: '20 x 9.5 cm'
+                });
+                assert.ok(confTaza.mensaje.includes('Taza'));
+                assert.ok(confTaza.mensaje.includes('20 x 9.5 cm'));
+                assert.ok(!confTaza.mensaje.includes('20 x 9.5 cm cm'));
+
+                const confDtf = TarifasAdmin.construirConfirmacionEliminarTarifa({
+                    id: 12,
+                    nombreEstampa: 'Espalda XL',
+                    tecnica: 'DTF',
+                    categoriaProducto: 'TEXTIL',
+                    medidaCm: '45 x 55'
+                });
+                assert.ok(confDtf.mensaje.includes('DTF'));
+
+                assert.strictEqual(
+                    TarifasAdmin.construirEtiquetaAccionTarifa('Editar', {
+                        nombreEstampa: 'Hoja A4',
+                        tecnica: 'SUBLIMACION',
+                        categoriaProducto: 'TEXTIL'
+                    }),
+                    'Editar Hoja A4 (Sublimación, Textil)'
+                );
+                assert.strictEqual(
+                    TarifasAdmin.construirEtiquetaAccionTarifa('Eliminar', {
+                        nombreEstampa: 'Envolvente',
+                        tecnica: 'SUBLIMACION',
+                        categoriaProducto: 'TAZA'
+                    }),
+                    'Eliminar Envolvente (Sublimación, Taza)'
+                );
+                """;
+
+        // ACT
+        NodeRunResult run = ejecutarScriptNode(script, TARIFAS_JS_PATH.toString());
+
+        // ASSERT
+        assertEquals(0, run.exitCode(), "Fallo al validar helpers de eliminación en tarifas.js: " + run.output());
+    }
+
+    @Test
     @DisplayName("/carrito renderiza <dialog id=\"orderOverlay\"> nativo y simplificado sin email ni notas")
     void shouldRenderSimplifiedNativeCheckoutDialogInCarrito_whenCarritoPageRequested() throws Exception {
         // ARRANGE
@@ -376,8 +550,14 @@ class AdminTarifasYCheckoutModalTest {
         // ASSERT
         assertTrue(dashboardJs.contains("'tarifas'"), "dashboard.js debe incluir vista 'tarifas' para ADMIN");
         assertTrue(dashboardJs.contains("/api/admin/tarifas"), "dashboard.js debe consultar /api/admin/tarifas");
+        assertTrue(dashboardJs.contains("window.apiDelete = apiDelete"), "dashboard.js debe exponer window.apiDelete");
         assertTrue(tarifasJs.contains("/api/admin/tarifas"), "tarifas.js debe consumir /api/admin/tarifas");
         assertTrue(tarifasJs.contains("showModal"), "tarifas.js debe abrir modal nativo con showModal()");
+        assertTrue(tarifasJs.contains("tarifa-delete-btn"), "tarifas.js debe renderizar botón de eliminar tarifa");
+        assertTrue(tarifasJs.contains("confirmarAccionAdmin"), "tarifas.js debe confirmar borrado con diálogo nativo");
+        assertTrue(tarifasJs.contains("window.apiDelete"), "tarifas.js debe invocar window.apiDelete");
+        assertTrue(tarifasJs.contains("aria-label"), "tarifas.js debe asignar aria-label accesible por fila");
+        assertFalse(tarifasJs.contains("window.confirm("), "tarifas.js no debe usar window.confirm()");
 
         assertTrue(carritoEstadoJs.contains("showModal"), "carrito-estado.js debe abrir checkout con showModal()");
         assertTrue(carritoEstadoJs.contains("HTMLDialogElement"), "carrito-estado.js debe incluir guard de closedBy");
@@ -389,6 +569,8 @@ class AdminTarifasYCheckoutModalTest {
 
         assertTrue(adminCss.contains("admin-native-dialog:modal"), "admin.css debe estilizar admin-native-dialog:modal");
         assertTrue(adminCss.contains("@container (width < 680px)"), "admin.css debe adaptar tabla de tarifas en contenedor estrecho");
+        assertTrue(adminCss.contains(".tarifa-actions-group"), "admin.css debe agrupar botones Editar y Eliminar");
+        assertTrue(adminCss.contains(".tarifa-delete-btn"), "admin.css debe incluir target táctil accesible para eliminar tarifa");
         assertFalse(dashboardJs.contains("EMPLEADO: ['pedidos', 'clientes', 'pagos', 'tarifas']"),
                 "EMPLEADO no debe tener acceso a edición de tarifas");
     }

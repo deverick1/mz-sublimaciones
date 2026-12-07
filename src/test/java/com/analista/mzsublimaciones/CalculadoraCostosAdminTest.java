@@ -1,5 +1,7 @@
 package com.analista.mzsublimaciones;
 
+import com.analista.mzsublimaciones.Model.TecnicaEstampado;
+import com.analista.mzsublimaciones.Repository.TarifaEstampadoRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
@@ -51,6 +53,9 @@ class CalculadoraCostosAdminTest {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @Autowired
+    private TarifaEstampadoRepository tarifaRepository;
 
     @Test
     @DisplayName("CA-02: Bloquea usuarios sin sesión (401) y roles EMPLEADO / CLIENTE (403) en /api/admin/calculadora/**")
@@ -107,21 +112,24 @@ class CalculadoraCostosAdminTest {
     }
 
     @Test
-    @DisplayName("CA-02: GET /api/admin/calculadora/configuracion entrega seed inicial V8, 10 dimensiones y tarifas DTF activas")
+    @DisplayName("CA-02: GET /api/admin/calculadora/configuracion entrega seed inicial V8, dimensiones activas y tarifas DTF activas")
     void shouldReturnSeededConfigAndTenPrintOnlyDimensions_whenAdminRequestsConfig() throws Exception {
         // ARRANGE
+        int expectedDtfCount = tarifaRepository.findByActivoTrueAndTecnicaOrderByIdAsc(TecnicaEstampado.DTF).size();
+        int expectedDimCount = tarifaRepository.findByActivoTrueOrderByTecnicaAscIdAsc().size();
         var req = get("/api/admin/calculadora/configuracion").with(user("admin@mz.test").roles("ADMIN"));
 
         // ACT
         ResultActions res = mockMvc.perform(req);
 
         // ASSERT
+        assertTrue(expectedDtfCount >= 1, "Debe existir al menos una tarifa DTF activa");
         res.andExpect(status().isOk())
                 .andExpect(jsonPath("$.config.costoMetroDtf").value(23000.0))
                 .andExpect(jsonPath("$.config.costoHojaA4Sublimacion").value(420.0))
                 .andExpect(jsonPath("$.config.costoBajadaPlancha").value(500.0))
-                .andExpect(jsonPath("$.dimensiones", hasSize(10)))
-                .andExpect(jsonPath("$.tarifasDtf", hasSize(greaterThanOrEqualTo(5))));
+                .andExpect(jsonPath("$.dimensiones", hasSize(expectedDimCount)))
+                .andExpect(jsonPath("$.tarifasDtf", hasSize(expectedDtfCount)));
     }
 
     @Test

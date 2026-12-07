@@ -2,15 +2,18 @@ package com.analista.mzsublimaciones;
 
 import com.analista.mzsublimaciones.Controller.AuthController;
 import com.analista.mzsublimaciones.Dto.AuthResponse;
+import com.analista.mzsublimaciones.Dto.CambioClaveTemporalRequest;
 import com.analista.mzsublimaciones.Dto.LoginRequest;
 import com.analista.mzsublimaciones.Dto.RegistroRequest;
 import com.analista.mzsublimaciones.Service.AuthService;
+import com.analista.mzsublimaciones.Service.BlanqueoClaveService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -19,6 +22,7 @@ import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -135,5 +139,31 @@ class AuthControllerTest {
                         containsString("MZ_AUTH_TOKEN=jwt-secure-123"),
                         containsString("Secure")
                 )));
+    }
+
+    @Test
+    @DisplayName("Cambio de clave temporal: actualiza contraseña, rota cookie HttpOnly y retorna nuevo JWT")
+    void shouldRotateJwtCookieAndReturnAuthResponse_whenTemporaryPasswordChanged() throws Exception {
+        // ARRANGE
+        BlanqueoClaveService blanqueoClaveService = mock(BlanqueoClaveService.class);
+        AuthController controllerWithReset = new AuthController(authService, blanqueoClaveService, false, 86400000L);
+        MockMvc resetMockMvc = MockMvcBuilders.standaloneSetup(controllerWithReset).build();
+        CambioClaveTemporalRequest req = new CambioClaveTemporalRequest("NuevaClave123", "NuevaClave123");
+
+        when(authService.emitirTokenTrasCambioClave("ana@mz.com"))
+                .thenReturn(new AuthResponse("jwt-rotado-456", "Ana", "CLIENTE", false));
+
+        // ACT
+        ResultActions result = resetMockMvc.perform(post("/api/auth/cambiar-clave-temporal")
+                .principal(new TestingAuthenticationToken("ana@mz.com", null, "ROLE_CLIENTE"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(req)));
+
+        // ASSERT
+        verify(blanqueoClaveService).cambiarClaveTemporal("ana@mz.com", "NuevaClave123", "NuevaClave123");
+        result.andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").value("jwt-rotado-456"))
+                .andExpect(jsonPath("$.debeCambiarClave").value(false))
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("MZ_AUTH_TOKEN=jwt-rotado-456")));
     }
 }

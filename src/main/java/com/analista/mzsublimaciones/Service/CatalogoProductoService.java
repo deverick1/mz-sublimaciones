@@ -152,6 +152,10 @@ public class CatalogoProductoService {
         if (request.categoriaComercial() == null) {
             throw error(HttpStatus.BAD_REQUEST, "La categoría comercial es obligatoria");
         }
+        if (request.categoriaComercial() == CategoriaProducto.TAZA
+                && request.tecnicaDefault() == TecnicaEstampado.DTF) {
+            throw error(HttpStatus.BAD_REQUEST, "Los productos tipo taza solo admiten la técnica Sublimación");
+        }
         if (request.precioFijo() != null && request.precioFijo().compareTo(BigDecimal.ZERO) < 0) {
             throw error(HttpStatus.BAD_REQUEST, "El precio fijo no puede ser negativo");
         }

@@ -192,8 +192,18 @@ class CatalogoRutasPorCategoriaTest {
                 assert.strictEqual(modalBasicos.tecnicaInicial, 'NONE');
 
                 const tazaBasica = productos[1];
+                const modalTazaPersonalizar = Detalle.resolverComportamientoModal(tazaBasica, true);
+                assert.strictEqual(Detalle.esProductoTaza(tazaBasica), true);
+                assert.strictEqual(modalTazaPersonalizar.mostrarTecnica, true);
+                assert.strictEqual(modalTazaPersonalizar.mostrarSelectorTecnica, false);
+                assert.strictEqual(modalTazaPersonalizar.tecnicaInicial, 'SUBLIMACION');
+                assert.strictEqual(Detalle.resolverEtiquetaTecnicaSublimacion(tazaBasica), 'Sublimación (única técnica disponible para tazas)');
+                assert.strictEqual(Detalle.resolverArticuloProducto(tazaBasica), 'la taza');
+                assert.strictEqual(Detalle.resolverEtiquetaColor(tazaBasica, false), 'Color / Modelo');
+
                 const modalTazas = Detalle.resolverComportamientoModal(tazaBasica, false);
                 assert.strictEqual(modalTazas.mostrarTecnica, false);
+                assert.strictEqual(modalTazas.mostrarSelectorTecnica, false);
                 assert.strictEqual(modalTazas.mostrarVariantes, true);
                 assert.strictEqual(modalTazas.irAEditor, false);
                 assert.strictEqual(modalTazas.tipoCarrito, 'FISICO_LISO');
@@ -368,6 +378,23 @@ class CatalogoRutasPorCategoriaTest {
                         .map(com.fasterxml.jackson.databind.JsonNode::asText)
                         .toList());
         assertEquals(0, nodeRes.exitCode(), "Fallo validando talles opcionales en Node:\n" + nodeRes.output());
+    }
+
+    @Test
+    @DisplayName("Detalle producto: omite la etiqueta productDetailCat en el modal y en detalle-producto.js")
+    void shouldOmitProductDetailCatTag_whenCatalogProductDetailModalRendered() throws Exception {
+        // ARRANGE
+        var request = get("/catalogo-personalizado");
+
+        // ACT
+        ResultActions result = mockMvc.perform(request);
+        String detalleJs = Files.readString(DETALLE_JS_PATH);
+
+        // ASSERT
+        result.andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("id=\"productDetailCat\""))));
+        org.junit.jupiter.api.Assertions.assertFalse(detalleJs.contains("productDetailCat"),
+                "detalle-producto.js no debe referenciar productDetailCat");
     }
 
     private NodeRunResult ejecutarScriptNode(String scriptContent, String arg1, String arg2) throws IOException, InterruptedException {

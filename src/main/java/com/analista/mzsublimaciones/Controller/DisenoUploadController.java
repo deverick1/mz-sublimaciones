@@ -1,10 +1,15 @@
 package com.analista.mzsublimaciones.Controller;
 
+import com.analista.mzsublimaciones.Dto.DisenoClienteUploadResponse;
 import com.analista.mzsublimaciones.Model.CaraDiseno;
 import com.analista.mzsublimaciones.Service.DisenoClienteService;
 import com.analista.mzsublimaciones.Service.DisenoService;
 import com.analista.mzsublimaciones.Service.DisenoStorage;
+import com.analista.mzsublimaciones.Service.JwtService;
+import com.analista.mzsublimaciones.Storage.StoredObject;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -17,8 +22,12 @@ import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
+import org.springframework.web.util.UriUtils;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 
@@ -29,28 +38,39 @@ public class DisenoUploadController {
     private final DisenoStorage storage;
     private final DisenoService disenoService;
     private final DisenoClienteService disenoClienteService;
+    private final JwtService jwtService;
 
     @Autowired
     public DisenoUploadController(
             DisenoStorage storage,
             DisenoService disenoService,
-            DisenoClienteService disenoClienteService
+            DisenoClienteService disenoClienteService,
+            JwtService jwtService
     ) {
         this.storage = storage;
         this.disenoService = disenoService;
         this.disenoClienteService = disenoClienteService;
+        this.jwtService = jwtService;
+    }
+
+    public DisenoUploadController(
+            DisenoStorage storage,
+            DisenoService disenoService,
+            DisenoClienteService disenoClienteService
+    ) {
+        this(storage, disenoService, disenoClienteService, null);
     }
 
     public DisenoUploadController(DisenoStorage storage, DisenoService disenoService) {
-        this(storage, disenoService, null);
+        this(storage, disenoService, null, null);
     }
 
     public DisenoUploadController(DisenoStorage storage) {
-        this(storage, null, null);
+        this(storage, null, null, null);
     }
 
     public DisenoUploadController(DisenoClienteService disenoClienteService) {
-        this(null, null, disenoClienteService);
+        this(null, null, disenoClienteService, null);
     }
 
     @PostMapping("/upload")
@@ -61,7 +81,21 @@ public class DisenoUploadController {
         if (disenoClienteService != null) {
             return ejecutarSubidaSegura(() -> {
                 CaraDiseno caraEnum = disenoClienteService.parsearCara(cara);
-                return ResponseEntity.ok(disenoClienteService.subirDiseno(file, caraEnum));
+                DisenoClienteUploadResponse uploaded = disenoClienteService.subirDiseno(file, caraEnum);
+                if (!esPreviewMockup(file) || jwtService == null
+                        || uploaded.contentType() == null || !uploaded.contentType().startsWith("image/")) {
+                    return ResponseEntity.ok(uploaded);
+                }
+                Map<String, Object> response = new LinkedHashMap<>();
+                response.put("storageKey", uploaded.storageKey());
+                response.put("clave", uploaded.clave());
+                response.put("cara", uploaded.cara());
+                response.put("nombreOriginal", uploaded.nombreOriginal());
+                response.put("nombre", uploaded.nombre());
+                response.put("contentType", uploaded.contentType());
+                response.put("tamanoBytes", uploaded.tamanoBytes());
+                response.put("previewUrl", construirPreviewUrl(uploaded.storageKey()));
+                return ResponseEntity.ok(response);
             }, "Error al validar el archivo", "No se pudo subir el archivo");
         }
 
@@ -102,6 +136,63 @@ public class DisenoUploadController {
                 "Error al validar los archivos",
                 "No se pudieron subir los diseños"
         );
+    }
+
+    @GetMapping("/preview")
+    public ResponseEntity<StreamingResponseBody> obtenerPreviewPrivado(
+            @RequestParam("storageKey") String storageKey,
+            @RequestParam("token") String token
+    ) {
+        if (jwtService == null || disenoClienteService == null
+                || !jwtService.esTokenPreviewValido(token, storageKey)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
+        StoredObject stored = disenoClienteService.abrirStreamPrivado(storageKey);
+        MediaType mediaType = stored.contentType() != null
+                ? MediaType.parseMediaType(stored.contentType())
+                : MediaType.APPLICATION_OCTET_STREAM;
+        if (!MediaType.IMAGE_JPEG.isCompatibleWith(mediaType)
+                && !MediaType.IMAGE_PNG.isCompatibleWith(mediaType)) {
+            try {
+                stored.close();
+            } catch (IOException exception) {
+                throw new IllegalStateException("No se pudo cerrar el archivo de preview", exception);
+            }
+            return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE).build();
+        }
+
+        StreamingResponseBody body = outputStream -> {
+            try (StoredObject resource = stored) {
+                resource.inputStream().transferTo(outputStream);
+            }
+        };
+        ResponseEntity.BodyBuilder response = ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .header("X-Content-Type-Options", "nosniff")
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline")
+                .contentType(mediaType);
+        if (stored.sizeBytes() > 0) {
+            response.contentLength(stored.sizeBytes());
+        }
+        return response.body(body);
+    }
+
+    private boolean esPreviewMockup(MultipartFile file) {
+        String originalFilename = file.getOriginalFilename();
+        if (originalFilename == null) {
+            return false;
+        }
+        String normalized = originalFilename.replace('\\', '/');
+        String basename = normalized.substring(normalized.lastIndexOf('/') + 1);
+        return basename.toLowerCase(Locale.ROOT).startsWith("mockup-");
+    }
+
+    private String construirPreviewUrl(String storageKey) {
+        String token = jwtService.generarTokenPreview(storageKey);
+        return "/api/publico/disenos/preview?storageKey="
+                + UriUtils.encodeQueryParam(storageKey, StandardCharsets.UTF_8)
+                + "&token=" + UriUtils.encodeQueryParam(token, StandardCharsets.UTF_8);
     }
 
     private ResponseEntity<?> ejecutarSubidaSegura(

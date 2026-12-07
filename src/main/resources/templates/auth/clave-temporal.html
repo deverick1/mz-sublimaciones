@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <th:block th:replace="~{componentes/head-comun :: headComun('Cambiar clave temporal — MZ Sublimaciones', 'Actualizá tu contraseña temporal para continuar en tu cuenta.')}"></th:block>
+  <link rel="stylesheet" th:href="@{/css/tienda.css}">
+</head>
+<body class="temp-password-body">
+  <a href="#claveTemporalMain" class="visually-hidden skip-link">Saltar al formulario</a>
+
+  <main id="claveTemporalMain" class="temp-password-main">
+    <section class="temp-password-card" aria-labelledby="claveTemporalTitle">
+      <div class="temp-password-brand">
+        <picture>
+          <source type="image/avif" th:srcset="@{/img/logo-mz-96.avif}" srcset="/img/logo-mz-96.avif">
+          <source type="image/webp" th:srcset="@{/img/logo-mz-96.webp}" srcset="/img/logo-mz-96.webp">
+          <img class="brand-logo" th:src="@{/img/logo-mz.jpg}" src="/img/logo-mz.jpg" alt="MZ Sublimaciones" width="38" height="38" decoding="async">
+        </picture>
+        <span>MZ Sublimaciones</span>
+      </div>
+
+      <h1 id="claveTemporalTitle">Cambiá tu clave temporal</h1>
+      <p class="temp-password-intro">
+        Tu contraseña fue blanqueada por administración. Elegí una nueva clave personal antes de continuar.
+      </p>
+
+      <form id="claveTemporalForm" class="temp-password-form" action="/api/auth/cambiar-clave-temporal" method="post" aria-labelledby="claveTemporalTitle" novalidate>
+        <div class="temp-password-field">
+          <label for="nuevaPassword">Nueva contraseña <span aria-hidden="true">*</span></label>
+          <ul id="claveTemporalRules" class="temp-password-rules">
+            <li>Al menos 8 caracteres.</li>
+            <li>Distinta a tu correo electrónico y a la clave temporal actual.</li>
+          </ul>
+          <div class="password-input-wrap">
+            <input
+              type="password"
+              id="nuevaPassword"
+              name="nuevaPassword"
+              autocomplete="new-password"
+              minlength="8"
+              required
+              enterkeyhint="next"
+              aria-describedby="claveTemporalRules"
+              aria-invalid="false"
+              data-error="nuevaPasswordError">
+            <button
+              type="button"
+              class="password-toggle-btn"
+              data-toggle-password="nuevaPassword"
+              aria-pressed="false"
+              aria-label="Mostrar nueva contraseña">
+              Mostrar
+            </button>
+          </div>
+          <div id="nuevaPasswordError" class="error-msg">Ingresá una nueva contraseña de al menos 8 caracteres.</div>
+        </div>
+
+        <div class="temp-password-field">
+          <label for="confirmarPassword">Confirmar nueva contraseña <span aria-hidden="true">*</span></label>
+          <div class="password-input-wrap">
+            <input
+              type="password"
+              id="confirmarPassword"
+              name="confirmarPassword"
+              autocomplete="new-password"
+              minlength="8"
+              required
+              enterkeyhint="done"
+              aria-invalid="false"
+              data-error="confirmarPasswordError">
+            <button
+              type="button"
+              class="password-toggle-btn"
+              data-toggle-password="confirmarPassword"
+              aria-pressed="false"
+              aria-label="Mostrar confirmación de contraseña">
+              Mostrar
+            </button>
+          </div>
+          <div id="confirmarPasswordError" class="error-msg">Confirmá la nueva contraseña exactamente igual.</div>
+        </div>
+
+        <p id="claveTemporalMsg" class="temp-password-status" role="status" aria-live="polite"></p>
+
+        <div class="temp-password-actions">
+          <button type="submit" id="claveTemporalSubmit" class="btn btn-primary block">Guardar nueva contraseña</button>
+          <button type="button" id="claveTemporalSalir" class="btn btn-secondary block">Cerrar sesión</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <script th:src="@{/js/core/tema.js}" defer></script>
+  <script th:src="@{/js/core/sesion.js}" defer></script>
+  <script th:src="@{/js/cambiar-clave-temporal.js}" defer></script>
+</body>
+</html>

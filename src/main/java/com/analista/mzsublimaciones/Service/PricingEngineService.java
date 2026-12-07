@@ -160,23 +160,34 @@ public class PricingEngineService {
             throw error(HttpStatus.CONFLICT, "El producto seleccionado no se encuentra disponible");
         }
 
-        InsumoBase insumo = resolverInsumoBase(req, producto);
-        boolean esFisico = producto.getTipo() != TipoProducto.DIGITAL_PACK;
         boolean esVentaLisaDeBasico = req.tecnica() == TecnicaEstampado.NONE
                 && req.tarifaEstampadoId() == null
                 && producto.isBasico();
-        boolean esTextilPersonalizado = producto.getTipo() == TipoProducto.FISICO_PERSONALIZADO
-                && producto.getCategoriaComercial() == CategoriaProducto.TEXTIL
+        boolean esFisico = producto.getTipo() != TipoProducto.DIGITAL_PACK;
+        boolean esProductoPersonalizado = producto.getTipo() == TipoProducto.FISICO_PERSONALIZADO
+                && (producto.getCategoriaComercial() == CategoriaProducto.TEXTIL
+                    || producto.getCategoriaComercial() == CategoriaProducto.TAZA)
                 && !esVentaLisaDeBasico;
+        boolean esTaza = producto.isTaza() || producto.getCategoriaComercial() == CategoriaProducto.TAZA;
+        if (esTaza && (req.tecnica() == TecnicaEstampado.DTF
+                || (esProductoPersonalizado && !esVentaLisaDeBasico
+                    && req.tecnica() != TecnicaEstampado.SUBLIMACION))) {
+            throw error(HttpStatus.BAD_REQUEST, "Las tazas solo admiten la técnica Sublimación");
+        }
 
-        if (esTextilPersonalizado) {
+        InsumoBase insumo = resolverInsumoBase(req, producto);
+
+        if (esProductoPersonalizado) {
             if (req.tarifaEstampadoId() == null) {
-                throw error(HttpStatus.BAD_REQUEST, "Los productos textiles personalizados requieren seleccionar una tarifa válida");
+                throw error(HttpStatus.BAD_REQUEST, "Los productos personalizados requieren seleccionar una tarifa válida");
             }
             TarifaEstampado tarifa = tarifaRepository.findById(req.tarifaEstampadoId())
                     .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Tarifa de estampado no encontrada"));
             if (!tarifa.isActivo()) {
                 throw error(HttpStatus.CONFLICT, "La tarifa de estampado seleccionada no está activa");
+            }
+            if (tarifa.getCategoriaProducto() != producto.getCategoriaComercial()) {
+                throw error(HttpStatus.BAD_REQUEST, "La categoría de la tarifa no coincide con la del producto seleccionado");
             }
             if (req.tecnica() != null && (req.tecnica() == TecnicaEstampado.NONE || req.tecnica() != tarifa.getTecnica())) {
                 throw error(HttpStatus.BAD_REQUEST, "La técnica seleccionada no coincide con la tarifa de estampado elegida");

@@ -44,17 +44,65 @@
     return resultado;
   }
 
+  function esProductoTaza(product) {
+    if (!product) return false;
+    return Boolean(
+      product.categoriaComercial === 'TAZA'
+      || product.taza === true
+      || String(product.name || product.nombre || '').toLowerCase().includes('taza')
+    );
+  }
+
   function isTextilPersonalizable(product) {
     if (!product) return false;
     if (product.tipo === 'DIGITAL_PACK') return false;
+    if (esProductoTaza(product)) return false;
     if (product.tipo === 'FISICO_PERSONALIZADO' && product.categoriaComercial === 'TEXTIL') return true;
     const esRemera = Boolean(product.remera || String(product.name || '').toLowerCase().includes('remera'));
     return Boolean((product.personalizable || product.basico || product.cat === 'insumo') && esRemera);
   }
 
+  function resolverEtiquetaTecnicaSublimacion(product) {
+    return esProductoTaza(product)
+      ? 'Sublimación (única técnica disponible para tazas)'
+      : 'Sublimación (telas claras / poliéster)';
+  }
+
+  function resolverAyudaTecnica(tecnica, product) {
+    if (esProductoTaza(product)) {
+      return 'Sublimación envolvente de alta definición para tazas y rígidos.';
+    }
+    return tecnica === 'DTF'
+      ? 'Algodón y colores variados. El tamaño de estampa lo elegís en el editor.'
+      : 'Telas poliéster/modal claras. En el editor elegís el tamaño de estampa.';
+  }
+
+  function resolverArticuloProducto(product) {
+    if (esProductoTaza(product)) return 'la taza';
+    if (product && (product.categoriaComercial === 'TEXTIL' || product.remera || String(product.name || '').toLowerCase().includes('remera'))) {
+      return 'la prenda';
+    }
+    return 'c/u';
+  }
+
+  function resolverLineaAdicionalEstampa(adicionalEstampa, mayTexto, product) {
+    const articulo = resolverArticuloProducto(product);
+    const sufijoMayorista = mayTexto ? ` · ${mayTexto}` : '';
+    if (esProductoTaza(product)) {
+      return `+ adicional estampa envolvente (${adicionalEstampa} por ${articulo})${sufijoMayorista}`;
+    }
+    return `+ adicional estampa desde ${adicionalEstampa} (según tamaño en editor)${sufijoMayorista}`;
+  }
+
+  function resolverEtiquetaColor(product, esRemera) {
+    if (esProductoTaza(product)) return 'Color / Modelo';
+    return esRemera ? 'Color' : 'Variante / Color';
+  }
+
   function resolverComportamientoModal(product, allowCustomization) {
     const allow = allowCustomization !== false;
     const esDigital = Boolean(product && product.tipo === 'DIGITAL_PACK');
+    const esTaza = esProductoTaza(product);
     const esTextilPers = allow && isTextilPersonalizable(product);
     const irAEditor = Boolean(
       allow &&
@@ -63,13 +111,17 @@
       product.tipo !== 'FISICO_LISO' &&
       (product.tipo === 'FISICO_PERSONALIZADO' || product.personalizable === true || product.cat === 'insumo')
     );
-    const mostrarTecnica = esTextilPers;
+    const esTazaPersonalizable = Boolean(irAEditor && esTaza);
+    const mostrarTecnica = esTextilPers || esTazaPersonalizable;
+    const mostrarSelectorTecnica = esTextilPers && !esTaza;
     const mostrarVariantes = !esDigital;
-    const textoBoton = irAEditor ? 'Diseñar prenda en el Editor' : 'Agregar al carrito';
+    const textoBoton = irAEditor
+      ? (esTaza ? 'Diseñar taza en el Editor' : 'Diseñar prenda en el Editor')
+      : 'Agregar al carrito';
     const tipoCarrito = esDigital ? 'DIGITAL_PACK' : (irAEditor ? product.tipo : 'FISICO_LISO');
-    const tecnicaInicial = mostrarTecnica && product
-      ? (product.tecnicaDefault === 'DTF' ? 'DTF' : 'SUBLIMACION')
-      : 'NONE';
+    const tecnicaInicial = !mostrarTecnica || !product
+      ? 'NONE'
+      : (esTaza ? 'SUBLIMACION' : (product.tecnicaDefault === 'DTF' ? 'DTF' : 'SUBLIMACION'));
     const sinEstampa = Boolean(
       !allow &&
       !esDigital &&
@@ -79,6 +131,7 @@
 
     return {
       mostrarTecnica,
+      mostrarSelectorTecnica,
       mostrarVariantes,
       irAEditor,
       textoBoton,
@@ -92,7 +145,6 @@
     const productOverlay = document.getElementById('productOverlay');
     const productClose = document.getElementById('productClose');
     const productDetailVisual = document.getElementById('productDetailVisual');
-    const productDetailCat = document.getElementById('productDetailCat');
     const productTitleEl = document.getElementById('productTitle');
     const productDetailDesc = document.getElementById('productDetailDesc');
     const productDetailPrice = document.getElementById('productDetailPrice');
@@ -101,6 +153,8 @@
     const productStockNotice = document.getElementById('productStockNotice');
 
     const configTecnicaEl = document.getElementById('productConfigTecnica');
+    const tecnicaSelectorEl = document.getElementById('productTecnicaSelector');
+    const tecnicaFijaEl = document.getElementById('productTecnicaFija');
     const tecnicaSelect = document.getElementById('productTecnica');
     const tecnicaHintEl = document.getElementById('productTecnicaHint');
 
@@ -152,18 +206,28 @@
       return norm.includes('frente') && norm.includes('espalda');
     }
 
-    function obtenerTarifaInicialPorTecnica(tecnica) {
+    function obtenerTarifaInicialPorTecnica(tecnica, categoriaProducto) {
       if (!Array.isArray(cachedTarifas)) return null;
-      const filtradas = cachedTarifas.filter((t) => t.tecnica === tecnica);
+      const filtradas = cachedTarifas.filter((t) =>
+        t.tecnica === tecnica && (!categoriaProducto || !t.categoriaProducto || t.categoriaProducto === categoriaProducto)
+      );
       return filtradas.length > 0 ? filtradas[0] : null;
     }
 
-    function updateTecnicaHint(tecnica) {
+    function updateTecnicaOptionLabel(product) {
+      if (!tecnicaSelect) return;
+      const subOption = Array.from(tecnicaSelect.options).find((opt) => opt.value === 'SUBLIMACION');
+      if (subOption) {
+        subOption.textContent = resolverEtiquetaTecnicaSublimacion(product);
+      }
+      if (tecnicaFijaEl) {
+        tecnicaFijaEl.textContent = resolverEtiquetaTecnicaSublimacion(product);
+      }
+    }
+
+    function updateTecnicaHint(tecnica, product) {
       if (!tecnicaHintEl) return;
-      tecnicaHintEl.textContent =
-        tecnica === 'DTF'
-          ? 'Algodón y colores variados. El tamaño de estampa lo elegís en el editor.'
-          : 'Telas poliéster/modal claras. En el editor elegís el tamaño de estampa.';
+      tecnicaHintEl.textContent = resolverAyudaTecnica(tecnica, product);
     }
 
     function actualizarPrecioPorTecnica(product, tecnica, comportamiento) {
@@ -179,8 +243,9 @@
         && Number(product.precioMayorista) > 0
         && Number(product.precioMayorista) < precioBase
         && minMay != null;
+      const articuloMay = comp.mostrarTecnica ? resolverArticuloProducto(product) : 'c/u';
       const mayTexto = tieneMayorista
-        ? `Mayorista (desde ${minMay} ${minMay === 1 ? 'unidad' : 'unidades'} de este producto): ${money(product.precioMayorista)} ${comp.mostrarTecnica ? 'la prenda' : 'c/u'}`
+        ? `Mayorista (desde ${minMay} ${minMay === 1 ? 'unidad' : 'unidades'} de este producto): ${money(product.precioMayorista)} ${articuloMay}`
         : '';
 
       if (!comp.mostrarTecnica) {
@@ -190,7 +255,8 @@
         return;
       }
 
-      const tarifaInicial = obtenerTarifaInicialPorTecnica(tecnica);
+      const categoriaTarifa = esProductoTaza(product) ? 'TAZA' : 'TEXTIL';
+      const tarifaInicial = obtenerTarifaInicialPorTecnica(tecnica, categoriaTarifa);
       if (!tarifaInicial) {
         productDetailPrice.innerHTML = mayTexto
           ? `${money(precioBase)} <small style="display:block; font-size:0.82rem; color:#059669; font-weight:600; margin-top:2px;">${mayTexto}</small>`
@@ -198,9 +264,9 @@
         return;
       }
 
-      const adicionalEstampa = Number(tarifaInicial.precioTramo1 || 0);
-      const mayLabel = mayTexto ? ` · ${mayTexto}` : '';
-      productDetailPrice.innerHTML = `${money(precioBase)} <small style="display:block; font-size:0.82rem; color:#059669; font-weight:600; margin-top:2px;">+ adicional estampa desde ${money(adicionalEstampa)} (según tamaño en editor)${mayLabel}</small>`;
+      const adicionalEstampa = money(Number(tarifaInicial.precioTramo1 || 0));
+      const lineaAdicional = resolverLineaAdicionalEstampa(adicionalEstampa, mayTexto, product);
+      productDetailPrice.innerHTML = `${money(precioBase)} <small style="display:block; font-size:0.82rem; color:#059669; font-weight:600; margin-top:2px;">${lineaAdicional}</small>`;
     }
 
     function populateVariants(product, tecnica, comportamiento) {
@@ -225,10 +291,11 @@
       }
 
       variantsContainer.hidden = false;
-      const esTaza = Boolean(product.categoriaComercial === 'TAZA' || product.taza || String(product.name || '').toLowerCase().includes('taza'));
+      const esTaza = esProductoTaza(product);
       const esRemera = Boolean(
         !esTaza && (product.categoriaComercial === 'TEXTIL' || product.remera || String(product.name || '').toLowerCase().includes('remera'))
       );
+      const etiquetaColor = resolverEtiquetaColor(product, esRemera);
 
       let variantesBackend = [];
       if (esTaza) {
@@ -246,7 +313,7 @@
       const tallesConfigurados = resolverTallesProducto(product);
 
       if (customVariants.length > 0) {
-        if (colorLabel) colorLabel.textContent = esRemera ? 'Color' : 'Variante / Color';
+        if (colorLabel) colorLabel.textContent = etiquetaColor;
         if (colorSelect) {
           colorSelect.innerHTML = customVariants
             .map((v, idx) => `<option value="${escapeAttr(v)}" ${idx === 0 ? 'selected' : ''}>${escapeHtml(v)}</option>`)
@@ -254,14 +321,14 @@
         }
       } else if (variantesBackend.length > 0 && esRemera) {
         const colores = [...new Set(variantesBackend.map((v) => v.color).filter(Boolean))];
-        if (colorLabel) colorLabel.textContent = 'Color';
+        if (colorLabel) colorLabel.textContent = etiquetaColor;
         if (colorSelect && colores.length > 0) {
           colorSelect.innerHTML = colores
             .map((c, idx) => `<option value="${escapeAttr(c)}" ${idx === 0 ? 'selected' : ''}>${escapeHtml(c)}</option>`)
             .join('');
         }
       } else if (esRemera) {
-        if (colorLabel) colorLabel.textContent = 'Color';
+        if (colorLabel) colorLabel.textContent = etiquetaColor;
         if (colorSelect) {
           colorSelect.innerHTML =
             tecnica === 'DTF'
@@ -269,13 +336,13 @@
               : '<option value="Blanco" selected>Blanco</option><option value="Negro">Negro</option><option value="Gris Melange">Gris Melange</option>';
         }
       } else if (esTaza) {
-        if (colorLabel) colorLabel.textContent = 'Color / Modelo';
+        if (colorLabel) colorLabel.textContent = etiquetaColor;
         if (colorSelect) {
           colorSelect.innerHTML =
             '<option value="Cerámica Blanca" selected>Cerámica Blanca</option><option value="Taza Mágica">Taza Mágica</option><option value="Asa y Fondo Color">Asa y Fondo Color</option>';
         }
       } else {
-        if (colorLabel) colorLabel.textContent = 'Color';
+        if (colorLabel) colorLabel.textContent = etiquetaColor;
         if (colorSelect) {
           colorSelect.innerHTML = '<option value="Blanco" selected>Blanco</option><option value="Negro">Negro</option>';
         }
@@ -328,22 +395,13 @@
       currentProduct = product;
       if (productForm) productForm.reset();
       if (productFormMsg) productFormMsg.textContent = '';
+      updateTecnicaOptionLabel(product);
 
       await ensureConfigDataLoaded();
 
       const productVisual = window.productVisual || (() => '');
-      const CATEGORY_LABELS = window.CATEGORY_LABELS || {};
-      const CATEGORY_COLORS = window.CATEGORY_COLORS || {};
 
       if (productDetailVisual) productDetailVisual.innerHTML = productVisual(product);
-      if (productDetailCat) {
-        productDetailCat.textContent = product.etiqueta || CATEGORY_LABELS[product.cat] || 'Sublimación';
-        if (CATEGORY_COLORS[product.cat]) {
-          productDetailCat.style.background = CATEGORY_COLORS[product.cat];
-        } else {
-          productDetailCat.style.removeProperty('background');
-        }
-      }
       if (productTitleEl) productTitleEl.textContent = product.name;
       if (productDetailDesc) productDetailDesc.textContent = product.desc;
 
@@ -351,11 +409,15 @@
       const comportamiento = resolverComportamientoModal(product, allowCustomization);
 
       if (configTecnicaEl) configTecnicaEl.hidden = !comportamiento.mostrarTecnica;
+      if (tecnicaSelectorEl) tecnicaSelectorEl.hidden = !comportamiento.mostrarSelectorTecnica;
+      if (tecnicaFijaEl) {
+        tecnicaFijaEl.hidden = !comportamiento.mostrarTecnica || comportamiento.mostrarSelectorTecnica;
+      }
 
       const tecnicaInicial = comportamiento.tecnicaInicial;
       if (tecnicaSelect && comportamiento.mostrarTecnica) {
         tecnicaSelect.value = tecnicaInicial;
-        updateTecnicaHint(tecnicaInicial);
+        updateTecnicaHint(tecnicaInicial, currentProduct);
       }
 
       actualizarPrecioPorTecnica(product, tecnicaInicial, comportamiento);
@@ -392,7 +454,7 @@
       if (!Array.isArray(cachedInsumos) || product.tipo === 'DIGITAL_PACK') {
         return product.insumoBaseId || null;
       }
-      const esTaza = Boolean(product.categoriaComercial === 'TAZA' || product.taza);
+      const esTaza = esProductoTaza(product);
       const cats = esTaza
         ? ['TAZA']
         : (tecnica === 'NONE'
@@ -408,7 +470,7 @@
     if (tecnicaSelect) {
       tecnicaSelect.addEventListener('change', () => {
         const tecnica = tecnicaSelect.value === 'DTF' ? 'DTF' : 'SUBLIMACION';
-        updateTecnicaHint(tecnica);
+        updateTecnicaHint(tecnica, currentProduct);
         if (currentProduct) {
           const comportamiento = resolverComportamientoModal(currentProduct, permitePersonalizarEnCatalogoActual());
           actualizarPrecioPorTecnica(currentProduct, tecnica, comportamiento);
@@ -441,7 +503,7 @@
           const allowCustomization = permitePersonalizarEnCatalogoActual();
           const comportamiento = resolverComportamientoModal(currentProduct, allowCustomization);
 
-          const esTaza = Boolean(currentProduct.categoriaComercial === 'TAZA' || currentProduct.taza || String(currentProduct.name || '').toLowerCase().includes('taza'));
+          const esTaza = esProductoTaza(currentProduct);
           const esRemera = Boolean(
             !esTaza && (currentProduct.categoriaComercial === 'TEXTIL' || currentProduct.remera || String(currentProduct.name || '').toLowerCase().includes('remera'))
           );
@@ -452,8 +514,13 @@
           const tieneTalle = Boolean((!talleGroup || !talleGroup.hidden) && elTalle && elTalle.value);
           const colorVal = elColor && elColor.value ? elColor.value : (esRemera ? 'Blanco' : 'Estándar');
           const talleVal = tieneTalle ? elTalle.value : null;
-          const tecnica = comportamiento.mostrarTecnica && tecnicaSelect ? tecnicaSelect.value : 'NONE';
-          const tarifa = comportamiento.mostrarTecnica ? obtenerTarifaInicialPorTecnica(tecnica) : null;
+          const tecnica = comportamiento.mostrarTecnica
+            ? (comportamiento.mostrarSelectorTecnica && tecnicaSelect ? tecnicaSelect.value : 'SUBLIMACION')
+            : 'NONE';
+          const categoriaTarifa = esTaza ? 'TAZA' : 'TEXTIL';
+          const tarifa = comportamiento.mostrarTecnica
+            ? obtenerTarifaInicialPorTecnica(tecnica, categoriaTarifa)
+            : null;
           const requiereDosCaras = isDobleCaraTarifa(tarifa);
 
           const labelVariante = !comportamiento.mostrarVariantes
@@ -495,7 +562,7 @@
             foto: fotoVariante,
             cat: currentProduct.cat,
             tipo: comportamiento.tipoCarrito,
-            categoriaComercial: currentProduct.categoriaComercial,
+            categoriaComercial: esTaza ? 'TAZA' : currentProduct.categoriaComercial,
             tecnica: tecnica,
             tarifaEstampadoId: tarifa ? Number(tarifa.id) : null,
             nombreEstampa: tarifa ? tarifa.nombreEstampa : null,
@@ -547,6 +614,12 @@
 
   return {
     isCatalogCustomizationAllowed: isCatalogCustomizationAllowed,
+    esProductoTaza: esProductoTaza,
+    resolverEtiquetaTecnicaSublimacion: resolverEtiquetaTecnicaSublimacion,
+    resolverAyudaTecnica: resolverAyudaTecnica,
+    resolverLineaAdicionalEstampa: resolverLineaAdicionalEstampa,
+    resolverArticuloProducto: resolverArticuloProducto,
+    resolverEtiquetaColor: resolverEtiquetaColor,
     resolverComportamientoModal: resolverComportamientoModal,
     resolverTallesProducto: resolverTallesProducto
   };

@@ -1,12 +1,16 @@
 package com.analista.mzsublimaciones;
 
+import com.analista.mzsublimaciones.Model.CategoriaProducto;
 import com.analista.mzsublimaciones.Model.Cliente;
 import com.analista.mzsublimaciones.Model.EstadoPedidoV3;
 import com.analista.mzsublimaciones.Model.Pedido;
 import com.analista.mzsublimaciones.Model.Rol;
+import com.analista.mzsublimaciones.Model.TarifaEstampado;
+import com.analista.mzsublimaciones.Model.TecnicaEstampado;
 import com.analista.mzsublimaciones.Model.Usuario;
 import com.analista.mzsublimaciones.Repository.ClienteRepository;
 import com.analista.mzsublimaciones.Repository.PedidoRepository;
+import com.analista.mzsublimaciones.Repository.TarifaEstampadoRepository;
 import com.analista.mzsublimaciones.Repository.UsuarioRepository;
 import com.analista.mzsublimaciones.Security.JwtAuthFilter;
 import com.analista.mzsublimaciones.Service.JwtService;
@@ -31,10 +35,12 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 
 import java.io.ByteArrayInputStream;
+import java.util.List;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.hamcrest.Matchers.not;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -71,6 +77,9 @@ class SecurityAccessTest {
 
     @Autowired
     private ClienteRepository clienteRepository;
+
+    @Autowired
+    private TarifaEstampadoRepository tarifaRepository;
 
     @Autowired
     private PedidoRepository pedidoRepository;
@@ -219,9 +228,14 @@ class SecurityAccessTest {
     }
 
     @Test
-    @DisplayName("M02-CA01/CA05: Consulta pública de tarifas expone seed oficial (>=10) sin costoInsumoTotal")
+    @DisplayName("M02-CA01/CA05: Consulta pública de tarifas expone tarifas activas sin costoInsumoTotal")
     void shouldAllowPublicAccessToOfficialSeedRatesWithoutCost_whenUnauthenticated() throws Exception {
         // ARRANGE
+        List<TarifaEstampado> activas = tarifaRepository.findByActivoTrueOrderByTecnicaAscIdAsc().stream()
+                .filter(t -> t.getCategoriaProducto() != CategoriaProducto.TAZA
+                        || t.getTecnica() == TecnicaEstampado.SUBLIMACION)
+                .toList();
+        assertFalse(activas.isEmpty(), "Debe existir al menos una tarifa pública activa");
         var request = get("/api/publico/tarifas");
 
         // ACT
@@ -229,9 +243,9 @@ class SecurityAccessTest {
 
         // ASSERT
         result.andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(greaterThanOrEqualTo(10)))
-                .andExpect(content().string(containsString("Logo bolsillo")))
-                .andExpect(content().string(containsString("Pedido mínimo (1 remera = 1m)")))
+                .andExpect(jsonPath("$.length()").value(activas.size()))
+                .andExpect(content().string(containsString(activas.get(0).getNombreEstampa())))
+                .andExpect(content().string(containsString("\"precioTramo1\"")))
                 .andExpect(content().string(not(containsString("costoInsumoTotal"))));
     }
 

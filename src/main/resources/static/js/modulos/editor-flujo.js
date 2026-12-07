@@ -20,17 +20,20 @@
     'contentType',
     'tamanoBytes',
     'previewStorageKey',
+    'previewUrl',
     'cara',
     'archivoClaveFrente',
     'archivoNombreFrente',
     'contentTypeFrente',
     'tamanoBytesFrente',
     'previewStorageKeyFrente',
+    'previewUrlFrente',
     'archivoClaveEspalda',
     'archivoNombreEspalda',
     'contentTypeEspalda',
     'tamanoBytesEspalda',
     'previewStorageKeyEspalda',
+    'previewUrlEspalda',
     'transformData',
     'transformDataFrente',
     'transformDataEspalda',
@@ -226,6 +229,7 @@
     const tipoProp = `contentType${suffix}`;
     const bytesProp = `tamanoBytes${suffix}`;
     const previewKeyProp = `previewStorageKey${suffix}`;
+    const previewUrlProp = `previewUrl${suffix}`;
     const previewProp = `preview${suffix}`;
     const transformProp = `transformData${suffix}`;
     const geomProp = `geometria${suffix}`;
@@ -237,6 +241,7 @@
       unit[tipoProp] = ws.contentType || null;
       unit[bytesProp] = ws.tamanoBytes != null ? Number(ws.tamanoBytes) : null;
       unit[previewKeyProp] = ws.previewStorageKey || null;
+      unit[previewUrlProp] = ws.previewUrl || null;
       unit[previewProp] = ws.preview || null;
       unit[transformProp] = serializarTransform(ws.transform);
       unit[geomProp] = ws.geometria ? Object.assign({}, ws.geometria) : null;
@@ -247,6 +252,7 @@
       delete unit[tipoProp];
       delete unit[bytesProp];
       delete unit[previewKeyProp];
+      delete unit[previewUrlProp];
       delete unit[previewProp];
       delete unit[transformProp];
       delete unit[geomProp];
@@ -273,6 +279,7 @@
         unit0.contentType = wsUnica.contentType || null;
         unit0.tamanoBytes = wsUnica.tamanoBytes != null ? Number(wsUnica.tamanoBytes) : null;
         unit0.previewStorageKey = wsUnica.previewStorageKey || null;
+        unit0.previewUrl = wsUnica.previewUrl || null;
         unit0.preview = wsUnica.preview || null;
         unit0.transformData = serializarTransform(wsUnica.transform);
         unit0.geometria = wsUnica.geometria ? Object.assign({}, wsUnica.geometria) : null;
@@ -293,6 +300,50 @@
     return list;
   }
 
+  function calcularDesglosePrecioEditor(item, tarifa) {
+    const it = item && typeof item === 'object' ? item : {};
+    const esTaza = Boolean(
+      it.categoriaComercial === 'TAZA'
+      || it.taza === true
+      || (!it.remera && String(it.nombre || '').toLowerCase().includes('taza'))
+    );
+    const esRemera = Boolean(
+      !esTaza && (
+        it.categoriaComercial === 'TEXTIL'
+        || it.remera === true
+        || String(it.nombre || '').toLowerCase().includes('remera')
+      )
+    );
+
+    const precioBaseRaw = it.precioBase != null && Number.isFinite(Number(it.precioBase))
+      ? Number(it.precioBase)
+      : (it.precio != null && Number.isFinite(Number(it.precio)) && !tarifa ? Number(it.precio) : 0);
+    const precioBase = Math.max(0, precioBaseRaw);
+
+    const tieneTarifa = Boolean(tarifa && tarifa.precioTramo1 != null && Number.isFinite(Number(tarifa.precioTramo1)));
+    const precioDiseno = tieneTarifa ? Math.max(0, Number(tarifa.precioTramo1)) : 0;
+    const precioTotal = precioBase + precioDiseno;
+
+    const etiquetaBase = esTaza
+      ? 'Precio de la taza'
+      : (esRemera ? 'Precio de la prenda' : 'Precio del producto');
+
+    const nombreTarifa = tarifa && tarifa.nombreEstampa ? String(tarifa.nombreEstampa).trim() : '';
+    const etiquetaDiseno = nombreTarifa
+      ? `Diseño (${nombreTarifa})`
+      : 'Diseño según tarifa';
+
+    return {
+      precioBase: precioBase,
+      precioDiseno: precioDiseno,
+      precioTotal: precioTotal,
+      tieneDesglose: Boolean(tieneTarifa && precioBase > 0),
+      etiquetaBase: etiquetaBase,
+      etiquetaDiseno: etiquetaDiseno,
+      nombreTarifa: nombreTarifa || null
+    };
+  }
+
   return {
     DRAFT_STORAGE_KEY: DRAFT_STORAGE_KEY,
     DEFAULT_CATALOG_URL: DEFAULT_CATALOG_URL,
@@ -301,6 +352,7 @@
     sincronizarUnidadesConDisenoCompartido: sincronizarUnidadesConDisenoCompartido,
     crearBorradorEditor: crearBorradorEditor,
     validarDisenoParaGuardar: validarDisenoParaGuardar,
-    confirmarBorradorEnCarrito: confirmarBorradorEnCarrito
+    confirmarBorradorEnCarrito: confirmarBorradorEnCarrito,
+    calcularDesglosePrecioEditor: calcularDesglosePrecioEditor
   };
 });

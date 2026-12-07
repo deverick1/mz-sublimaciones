@@ -1063,3 +1063,10 @@ dialog.perfil-dialog::backdrop {
     min-height: 44px;
   }
 }
+
+@media (max-width: 600px) {
+  .perfil-dialog {
+    inline-size: min(calc(100dvw - 24px), 520px);
+    max-block-size: 90dvh;
+  }
+}

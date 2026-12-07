@@ -107,6 +107,20 @@
       drawer?.classList.add('open');
       drawerOverlay?.classList.add('open');
     }
+
+    const blanquearBtn = document.getElementById('drawerBlanquearClave');
+    const blanquearAviso = document.getElementById('drawerBlanquearAviso');
+    if (blanquearAviso) {
+      blanquearAviso.textContent = '';
+      blanquearAviso.className = 'is-hidden';
+    }
+    if (blanquearBtn) {
+      const sesion = typeof getSesionActual === 'function' ? getSesionActual() : null;
+      const esAdmin = Boolean(sesion && sesion.rol === 'ADMIN');
+      const tieneEmail = Boolean(c.email && String(c.email).trim());
+      blanquearBtn.hidden = !(esAdmin && tieneEmail);
+      blanquearBtn.disabled = false;
+    }
   }
 
   function closeDrawer() {
@@ -121,6 +135,42 @@
   document.getElementById('clientesSearch')?.addEventListener('input', renderClientes);
   document.getElementById('drawerClose')?.addEventListener('click', closeDrawer);
   drawerOverlay?.addEventListener('click', closeDrawer);
+
+  document.getElementById('drawerBlanquearClave')?.addEventListener('click', async () => {
+    if (drawerActualClienteId === null) return;
+    const c = clienteById(drawerActualClienteId);
+    if (!c) return;
+
+    const btn = document.getElementById('drawerBlanquearClave');
+    const avisoEl = document.getElementById('drawerBlanquearAviso');
+    const ok = await window.confirmarAccionAdmin({
+      titulo: 'Blanquear clave',
+      mensaje: `¿Blanquear la clave de ${nombreCompleto(c)} (${c.email})? La clave temporal será su correo y vencerá en 24 horas.`,
+      textoConfirmar: 'Blanquear clave',
+      peligro: false
+    });
+    if (!ok) return;
+
+    if (btn) btn.disabled = true;
+    try {
+      const res = await apiPost(`/api/admin/clientes/${encodeURIComponent(drawerActualClienteId)}/blanquear-clave`, {});
+      const mensaje = (res && res.mensaje) || 'Clave blanqueada. El cliente deberá cambiarla al ingresar.';
+      if (avisoEl) {
+        avisoEl.textContent = mensaje;
+        avisoEl.className = 'drawer-reset-notice is-success';
+      }
+      window.mostrarAvisoAdmin?.(mensaje, 'success');
+    } catch (err) {
+      const errorMsg = (err && err.message) || 'No se pudo blanquear la clave del cliente.';
+      if (avisoEl) {
+        avisoEl.textContent = errorMsg;
+        avisoEl.className = 'drawer-reset-notice is-error';
+      }
+      window.mostrarAvisoAdmin?.(errorMsg, 'error');
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  });
 
   document.getElementById('drawerEliminar')?.addEventListener('click', async () => {
     if (drawerActualClienteId === null) return;

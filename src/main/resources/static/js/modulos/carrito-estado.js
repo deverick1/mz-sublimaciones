@@ -105,7 +105,10 @@
 
     // Evitar 400 en carritos puramente legados sin tarifaEstampadoId seleccionada aún
     const tienePersonalizadoSinTarifa = list.some(
-      (i) => i.tipo === 'FISICO_PERSONALIZADO' && i.categoriaComercial === 'TEXTIL' && i.tarifaEstampadoId == null
+      (i) => i.tipo === 'FISICO_PERSONALIZADO'
+        && (i.categoriaComercial === 'TEXTIL' || i.categoriaComercial === 'TAZA')
+        && !i.sinEstampa
+        && i.tarifaEstampadoId == null
     );
     if (tienePersonalizadoSinTarifa) return null;
 

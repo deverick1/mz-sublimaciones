@@ -18,8 +18,8 @@ import java.math.BigDecimal;
 @Table(
         name = "tarifas_estampado",
         uniqueConstraints = @UniqueConstraint(
-                name = "uk_tarifa_tecnica_nombre",
-                columnNames = {"tecnica", "nombre_estampa"}
+                name = "uk_tarifa_categoria_tecnica_nombre",
+                columnNames = {"tecnica", "categoria_producto", "nombre_estampa"}
         )
 )
 @Data
@@ -33,6 +33,10 @@ public class TarifaEstampado {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     private TecnicaEstampado tecnica;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "categoria_producto", nullable = false, length = 30)
+    private CategoriaProducto categoriaProducto = CategoriaProducto.TEXTIL;
 
     @Column(name = "nombre_estampa", nullable = false, length = 120)
     private String nombreEstampa;

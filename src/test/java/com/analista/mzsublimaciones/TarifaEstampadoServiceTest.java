@@ -5,6 +5,7 @@ import com.analista.mzsublimaciones.Dto.TarifaBajadaPlanchaRequest;
 import com.analista.mzsublimaciones.Dto.TarifaEstampadoAdminDto;
 import com.analista.mzsublimaciones.Dto.TarifaEstampadoRequest;
 import com.analista.mzsublimaciones.Dto.TarifaPublicaDto;
+import com.analista.mzsublimaciones.Model.CategoriaProducto;
 import com.analista.mzsublimaciones.Model.ConfiguracionTarifaEstampado;
 import com.analista.mzsublimaciones.Model.TarifaEstampado;
 import com.analista.mzsublimaciones.Model.TecnicaEstampado;
@@ -24,6 +25,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -66,8 +68,9 @@ class TarifaEstampadoServiceTest {
                 new BigDecimal("9600.00"),
                 true
         );
-        when(tarifaRepository.existsByTecnicaAndNombreEstampaIgnoreCase(TecnicaEstampado.SUBLIMACION, "Manga"))
-                .thenReturn(false);
+        when(tarifaRepository.findFirstByTecnicaAndCategoriaProductoAndNombreEstampaIgnoreCase(
+                TecnicaEstampado.SUBLIMACION, CategoriaProducto.TEXTIL, "Manga"))
+                .thenReturn(Optional.empty());
         when(tarifaRepository.save(any(TarifaEstampado.class))).thenAnswer(invocation -> {
             TarifaEstampado saved = invocation.getArgument(0);
             saved.setId(11L);
@@ -104,8 +107,9 @@ class TarifaEstampadoServiceTest {
                 null,
                 true
         );
-        when(tarifaRepository.existsByTecnicaAndNombreEstampaIgnoreCase(TecnicaEstampado.DTF, "Espalda XL"))
-                .thenReturn(false);
+        when(tarifaRepository.findFirstByTecnicaAndCategoriaProductoAndNombreEstampaIgnoreCase(
+                TecnicaEstampado.DTF, CategoriaProducto.TEXTIL, "Espalda XL"))
+                .thenReturn(Optional.empty());
         when(tarifaRepository.save(any(TarifaEstampado.class))).thenAnswer(invocation -> {
             TarifaEstampado saved = invocation.getArgument(0);
             saved.setId(12L);
@@ -138,8 +142,9 @@ class TarifaEstampadoServiceTest {
                 null,
                 true
         );
-        when(tarifaRepository.existsByTecnicaAndNombreEstampaIgnoreCase(TecnicaEstampado.SUBLIMACION, "Hoja A4"))
-                .thenReturn(false);
+        when(tarifaRepository.findFirstByTecnicaAndCategoriaProductoAndNombreEstampaIgnoreCase(
+                TecnicaEstampado.SUBLIMACION, CategoriaProducto.TEXTIL, "Hoja A4"))
+                .thenReturn(Optional.empty());
         when(tarifaRepository.save(any(TarifaEstampado.class))).thenAnswer(invocation -> {
             TarifaEstampado saved = invocation.getArgument(0);
             saved.setId(15L);
@@ -178,8 +183,9 @@ class TarifaEstampadoServiceTest {
                 null,
                 true
         );
-        when(tarifaRepository.existsByTecnicaAndNombreEstampaIgnoreCase(TecnicaEstampado.DTF, "Frente A4 DTF"))
-                .thenReturn(false);
+        when(tarifaRepository.findFirstByTecnicaAndCategoriaProductoAndNombreEstampaIgnoreCase(
+                TecnicaEstampado.DTF, CategoriaProducto.TEXTIL, "Frente A4 DTF"))
+                .thenReturn(Optional.empty());
         when(tarifaRepository.save(any(TarifaEstampado.class))).thenAnswer(invocation -> {
             TarifaEstampado saved = invocation.getArgument(0);
             saved.setId(16L);
@@ -225,7 +231,8 @@ class TarifaEstampadoServiceTest {
         );
 
         when(tarifaRepository.findById(20L)).thenReturn(Optional.of(existente));
-        when(tarifaRepository.existsByTecnicaAndNombreEstampaIgnoreCaseAndIdNot(TecnicaEstampado.DTF, "A3 Premium", 20L))
+        when(tarifaRepository.existsByTecnicaAndCategoriaProductoAndNombreEstampaIgnoreCaseAndIdNot(
+                TecnicaEstampado.DTF, CategoriaProducto.TEXTIL, "A3 Premium", 20L))
                 .thenReturn(false);
         when(tarifaRepository.save(any(TarifaEstampado.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -297,15 +304,22 @@ class TarifaEstampadoServiceTest {
                 new BigDecimal("9000.00"),
                 true
         );
-        when(tarifaRepository.existsByTecnicaAndNombreEstampaIgnoreCase(TecnicaEstampado.SUBLIMACION, "logo chico"))
-                .thenReturn(true);
+        TarifaEstampado existenteActiva = new TarifaEstampado();
+        existenteActiva.setId(99L);
+        existenteActiva.setTecnica(TecnicaEstampado.SUBLIMACION);
+        existenteActiva.setCategoriaProducto(CategoriaProducto.TEXTIL);
+        existenteActiva.setNombreEstampa("Logo chico");
+        existenteActiva.setActivo(true);
+        when(tarifaRepository.findFirstByTecnicaAndCategoriaProductoAndNombreEstampaIgnoreCase(
+                TecnicaEstampado.SUBLIMACION, CategoriaProducto.TEXTIL, "logo chico"))
+                .thenReturn(Optional.of(existenteActiva));
 
         // ACT & ASSERT
         ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
                 tarifaService.crear(request));
 
         assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
-        assertEquals("Ya existe una tarifa con ese nombre para la técnica seleccionada", ex.getReason());
+        assertEquals("Ya existe una tarifa con ese nombre para la categoría y técnica seleccionadas", ex.getReason());
         verify(tarifaRepository, never()).save(any(TarifaEstampado.class));
     }
 
@@ -374,5 +388,216 @@ class TarifaEstampadoServiceTest {
         assertEquals(HttpStatus.BAD_REQUEST,
                 assertThrows(ResponseStatusException.class, () -> tarifaService.actualizarPrecioBajadaPlancha(hugeReq)).getStatusCode());
         verify(configTarifaRepository, never()).save(any(ConfiguracionTarifaEstampado.class));
+    }
+
+    @Test
+    @DisplayName("Tarifa TAZA: permite crear tarifa SUBLIMACION para categoría TAZA")
+    void shouldCreateTazaSublimacionRate_whenCategoryIsTazaAndTechniqueIsSublimacion() {
+        // ARRANGE
+        TarifaEstampadoRequest request = new TarifaEstampadoRequest(
+                TecnicaEstampado.SUBLIMACION,
+                CategoriaProducto.TAZA,
+                "Envolvente",
+                "20 x 9.5",
+                null,
+                new BigDecimal("1500.00"),
+                new BigDecimal("11000.00"),
+                null,
+                null,
+                true
+        );
+        when(tarifaRepository.findFirstByTecnicaAndCategoriaProductoAndNombreEstampaIgnoreCase(
+                TecnicaEstampado.SUBLIMACION, CategoriaProducto.TAZA, "Envolvente"))
+                .thenReturn(Optional.empty());
+        when(tarifaRepository.save(any(TarifaEstampado.class))).thenAnswer(invocation -> {
+            TarifaEstampado saved = invocation.getArgument(0);
+            saved.setId(31L);
+            return saved;
+        });
+
+        // ACT
+        TarifaEstampadoAdminDto result = tarifaService.crear(request);
+
+        // ASSERT
+        assertNotNull(result);
+        assertEquals(31L, result.id());
+        assertEquals(CategoriaProducto.TAZA, result.categoriaProducto());
+        assertEquals(TecnicaEstampado.SUBLIMACION, result.tecnica());
+        assertEquals("Envolvente", result.nombreEstampa());
+    }
+
+    @Test
+    @DisplayName("Tarifa TAZA: rechaza con 400 DTF para categoría TAZA al crear y actualizar")
+    void shouldRejectDtfRateForTaza_whenCreatingOrUpdating() {
+        // ARRANGE
+        TarifaEstampadoRequest createDtfTaza = new TarifaEstampadoRequest(
+                TecnicaEstampado.DTF,
+                CategoriaProducto.TAZA,
+                "Frente taza DTF",
+                "10 x 9",
+                null,
+                null,
+                new BigDecimal("9000.00"),
+                null,
+                null,
+                true
+        );
+        TarifaEstampado existente = new TarifaEstampado();
+        existente.setId(44L);
+        existente.setTecnica(TecnicaEstampado.SUBLIMACION);
+        existente.setCategoriaProducto(CategoriaProducto.TAZA);
+        when(tarifaRepository.findById(44L)).thenReturn(Optional.of(existente));
+
+        // ACT & ASSERT
+        ResponseStatusException createEx = assertThrows(ResponseStatusException.class, () ->
+                tarifaService.crear(createDtfTaza));
+        ResponseStatusException updateEx = assertThrows(ResponseStatusException.class, () ->
+                tarifaService.actualizar(44L, createDtfTaza));
+
+        assertEquals(HttpStatus.BAD_REQUEST, createEx.getStatusCode());
+        assertEquals("Las tarifas para tazas solo pueden usar Sublimación", createEx.getReason());
+        assertEquals(HttpStatus.BAD_REQUEST, updateEx.getStatusCode());
+        assertEquals("Las tarifas para tazas solo pueden usar Sublimación", updateEx.getReason());
+        verify(tarifaRepository, never()).save(any(TarifaEstampado.class));
+    }
+
+    @Test
+    @DisplayName("Tarifa categoría inválida: rechaza con 400 categoría DIGITAL")
+    void shouldRejectDigitalCategoryRate_whenCreatingTarifa() {
+        // ARRANGE
+        TarifaEstampadoRequest request = new TarifaEstampadoRequest(
+                TecnicaEstampado.SUBLIMACION,
+                CategoriaProducto.DIGITAL,
+                "Pack",
+                "A4",
+                null,
+                null,
+                new BigDecimal("5000.00"),
+                null,
+                null,
+                true
+        );
+
+        // ACT & ASSERT
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
+                tarifaService.crear(request));
+
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+        assertEquals("La categoría de la tarifa debe ser TEXTIL o TAZA", ex.getReason());
+    }
+
+    @Test
+    @DisplayName("Tarifas públicas: filtra por categoriaProducto y oculta tarifas DTF de TAZA")
+    void shouldFilterPublicRatesByCategoryAndHideInvalidTazaDtf_whenCategoriaProductoProvided() {
+        // ARRANGE
+        TarifaEstampado tazaSub = new TarifaEstampado();
+        tazaSub.setId(50L);
+        tazaSub.setTecnica(TecnicaEstampado.SUBLIMACION);
+        tazaSub.setCategoriaProducto(CategoriaProducto.TAZA);
+        tazaSub.setNombreEstampa("Envolvente");
+        tazaSub.setMedidaCm("20 x 9.5");
+        tazaSub.setPrecioTramo1(new BigDecimal("11000.00"));
+        tazaSub.setActivo(true);
+
+        TarifaEstampado tazaDtfInvalida = new TarifaEstampado();
+        tazaDtfInvalida.setId(51L);
+        tazaDtfInvalida.setTecnica(TecnicaEstampado.DTF);
+        tazaDtfInvalida.setCategoriaProducto(CategoriaProducto.TAZA);
+        tazaDtfInvalida.setNombreEstampa("Legada DTF");
+        tazaDtfInvalida.setMedidaCm("10 x 10");
+        tazaDtfInvalida.setPrecioTramo1(new BigDecimal("9000.00"));
+        tazaDtfInvalida.setActivo(true);
+
+        when(tarifaRepository.findByActivoTrueOrderByTecnicaAscIdAsc())
+                .thenReturn(List.of(tazaSub, tazaDtfInvalida));
+
+        // ACT
+        List<TarifaPublicaDto> result = tarifaService.listarPublicas(null, CategoriaProducto.TAZA);
+
+        // ASSERT
+        assertEquals(1, result.size());
+        assertEquals(50L, result.get(0).id());
+        assertEquals(CategoriaProducto.TAZA, result.get(0).categoriaProducto());
+        assertEquals(TecnicaEstampado.SUBLIMACION, result.get(0).tecnica());
+    }
+
+    @Test
+    @DisplayName("Eliminación lógica: desactiva tarifa existente y persiste activo = false")
+    void shouldDeactivateTarifa_whenIdExists() {
+        // ARRANGE
+        TarifaEstampado tarifa = new TarifaEstampado();
+        tarifa.setId(25L);
+        tarifa.setNombreEstampa("Hoja A4");
+        tarifa.setActivo(true);
+        when(tarifaRepository.findById(25L)).thenReturn(Optional.of(tarifa));
+
+        // ACT
+        tarifaService.desactivar(25L);
+
+        // ASSERT
+        assertFalse(tarifa.isActivo());
+        verify(tarifaRepository).save(tarifa);
+    }
+
+    @Test
+    @DisplayName("Eliminación lógica: lanza 404 NOT_FOUND cuando la tarifa no existe")
+    void shouldThrowNotFound_whenDeactivatingNonExistentTarifa() {
+        // ARRANGE
+        when(tarifaRepository.findById(999L)).thenReturn(Optional.empty());
+
+        // ACT
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () ->
+                tarifaService.desactivar(999L));
+
+        // ASSERT
+        assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
+        verify(tarifaRepository, never()).save(any(TarifaEstampado.class));
+    }
+
+    @Test
+    @DisplayName("Reactivación tras soft-delete: reutiliza registro inactivo con igual técnica, categoría y nombre reiniciando internos")
+    void shouldReactivateDeletedTarifa_whenCreatingWithSameTechniqueCategoryAndName() {
+        // ARRANGE
+        TarifaEstampado inactivaDtf = new TarifaEstampado();
+        inactivaDtf.setId(77L);
+        inactivaDtf.setTecnica(TecnicaEstampado.DTF);
+        inactivaDtf.setCategoriaProducto(CategoriaProducto.TEXTIL);
+        inactivaDtf.setNombreEstampa("Espalda Reutilizable");
+        inactivaDtf.setMedidaCm("30 x 40");
+        inactivaDtf.setCostoInsumoTotal(new BigDecimal("4500.00"));
+        inactivaDtf.setEntranPorMetro(4);
+        inactivaDtf.setPrecioTramo1(new BigDecimal("18000.00"));
+        inactivaDtf.setActivo(false);
+
+        TarifaEstampadoRequest request = new TarifaEstampadoRequest(
+                TecnicaEstampado.DTF,
+                CategoriaProducto.TEXTIL,
+                "Espalda Reutilizable",
+                "32 x 42",
+                null,
+                null,
+                new BigDecimal("21000.00"),
+                null,
+                null,
+                true
+        );
+
+        when(tarifaRepository.findFirstByTecnicaAndCategoriaProductoAndNombreEstampaIgnoreCase(
+                TecnicaEstampado.DTF, CategoriaProducto.TEXTIL, "Espalda Reutilizable"))
+                .thenReturn(Optional.of(inactivaDtf));
+        when(tarifaRepository.save(any(TarifaEstampado.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        // ACT
+        TarifaEstampadoAdminDto result = tarifaService.crear(request);
+
+        // ASSERT
+        assertNotNull(result);
+        assertEquals(77L, result.id());
+        assertTrue(result.activo());
+        assertEquals("32 x 42", result.medidaCm());
+        assertEquals(new BigDecimal("21000.00"), result.precioTramo1());
+        assertEquals(new BigDecimal("0.00"), result.costoInsumoTotal());
+        assertEquals(1, result.entranPorMetro());
+        verify(tarifaRepository).save(inactivaDtf);
     }
 }

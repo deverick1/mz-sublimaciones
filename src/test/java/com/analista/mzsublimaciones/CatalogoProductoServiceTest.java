@@ -274,4 +274,34 @@ class CatalogoProductoServiceTest {
         assertNull(catalog.get(2).getPrecioMayorista());
         assertNull(catalog.get(2).getCantidadMinimaMayorista());
     }
+
+    @Test
+    @DisplayName("Taza sin DTF: rechaza con 400 crear o actualizar producto TAZA con tecnicaDefault DTF")
+    void shouldRejectDtfTechniqueForTazaProduct_whenCreatingOrUpdatingInAdmin() {
+        // ARRANGE
+        ProductoAdminRequest invalidRequest = new ProductoAdminRequest(
+                "Taza Mágica",
+                "Taza térmica",
+                TipoProducto.FISICO_PERSONALIZADO,
+                CategoriaProducto.TAZA,
+                TecnicaEstampado.DTF,
+                new BigDecimal("7500.00"),
+                new BigDecimal("3500.00"),
+                null,
+                true,
+                true
+        );
+
+        // ACT & ASSERT
+        ResponseStatusException createEx = assertThrows(ResponseStatusException.class, () ->
+                catalogoProductoService.crearAdmin(invalidRequest));
+        ResponseStatusException updateEx = assertThrows(ResponseStatusException.class, () ->
+                catalogoProductoService.actualizarAdmin(1, invalidRequest));
+
+        assertEquals(HttpStatus.BAD_REQUEST, createEx.getStatusCode());
+        assertEquals("Los productos tipo taza solo admiten la técnica Sublimación", createEx.getReason());
+        assertEquals(HttpStatus.BAD_REQUEST, updateEx.getStatusCode());
+        assertEquals("Los productos tipo taza solo admiten la técnica Sublimación", updateEx.getReason());
+        verifyNoInteractions(productoRepository);
+    }
 }

@@ -454,6 +454,7 @@ async function apiDelete(path) {
   const res = await apiRequest(path, { method: 'DELETE' }, 'Error al eliminar');
   return res.text().catch(() => '');
 }
+window.apiDelete = apiDelete;
 
 async function apiPostFormData(path, formData) {
   const res = await apiRequest(path, {

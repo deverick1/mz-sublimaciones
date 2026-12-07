@@ -1,6 +1,7 @@
 package com.analista.mzsublimaciones.config;
 
 import com.analista.mzsublimaciones.Security.JwtAuthFilter;
+import com.analista.mzsublimaciones.Security.PasswordChangeRequiredFilter;
 import com.analista.mzsublimaciones.Service.CustomUserDetailService;
 
 import jakarta.servlet.DispatcherType;
@@ -32,10 +33,16 @@ public class SecurityConfig {
 
     private final CustomUserDetailService userDetailService;
     private final JwtAuthFilter jwtAuthFilter;
+    private final PasswordChangeRequiredFilter passwordChangeRequiredFilter;
 
-    public SecurityConfig(CustomUserDetailService userDetailService, JwtAuthFilter jwtAuthFilter) {
+    public SecurityConfig(
+            CustomUserDetailService userDetailService,
+            JwtAuthFilter jwtAuthFilter,
+            PasswordChangeRequiredFilter passwordChangeRequiredFilter
+    ) {
         this.userDetailService = userDetailService;
         this.jwtAuthFilter = jwtAuthFilter;
+        this.passwordChangeRequiredFilter = passwordChangeRequiredFilter;
     }
 
     @Bean
@@ -49,6 +56,7 @@ public class SecurityConfig {
                 // el login/registro, almacenamiento público y la tienda son de acceso público
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/auth/me").authenticated()
+                .requestMatchers(HttpMethod.POST, "/api/auth/cambiar-clave-temporal").hasRole("CLIENTE")
                 .requestMatchers("/api/auth/**").permitAll()
                 .requestMatchers("/api/publico/checkout/**").hasAnyRole("CLIENTE", "ADMIN")
                 .requestMatchers("/api/publico/**").permitAll()
@@ -102,7 +110,8 @@ public class SecurityConfig {
                 .accessDeniedHandler((request, response, ex) ->
                     writeJson(response, HttpStatus.FORBIDDEN, "No tenés permisos para esta operación"))
             )
-            .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+            .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
+            .addFilterAfter(passwordChangeRequiredFilter, JwtAuthFilter.class);
 
         return http.build();
     }

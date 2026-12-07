@@ -60,7 +60,7 @@
     }
 
     if (!res.ok) {
-      const err = new Error((data && data.message) || 'No se pudo completar el registro.');
+      const err = new Error((data && (data.error || data.message)) || 'No se pudo completar el registro.');
       err.status = res.status;
       throw err;
     }
@@ -84,7 +84,7 @@
     }
 
     if (!res.ok) {
-      const err = new Error((data && data.message) || 'Email o contraseña incorrectos.');
+      const err = new Error((data && (data.error || data.message)) || 'Email o contraseña incorrectos.');
       err.status = res.status;
       throw err;
     }

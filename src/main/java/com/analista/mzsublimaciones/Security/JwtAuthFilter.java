@@ -86,17 +86,28 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     private void autenticar(String jwt, HttpServletRequest request) {
         try {
             String email = jwtService.extraerEmail(jwt);
-            if (email == null || !jwtService.esTokenValido(jwt, email)) {
+            if (email == null) {
                 return;
             }
 
             UserDetails userDetails = userDetailService.loadUserByUsername(email);
+            if (!userDetails.isEnabled()) {
+                return;
+            }
+            long tokenVersion = userDetails instanceof UsuarioDetails usuarioDetails
+                    && usuarioDetails.getUsuario().getTokenVersion() != null
+                    ? usuarioDetails.getUsuario().getTokenVersion()
+                    : 0L;
+            if (!jwtService.esTokenValido(jwt, email, tokenVersion)) {
+                return;
+            }
+
             UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
                     userDetails, null, userDetails.getAuthorities());
             authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
             SecurityContextHolder.getContext().setAuthentication(authToken);
         } catch (JwtException | UsernameNotFoundException | IllegalArgumentException ex) {
-            log.debug("Token rechazado: {}", ex.getMessage());
+            log.debug("Token rechazado por {}", ex.getClass().getSimpleName());
             SecurityContextHolder.clearContext();
         }
     }

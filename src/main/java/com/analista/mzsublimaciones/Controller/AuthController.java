@@ -2,10 +2,13 @@ package com.analista.mzsublimaciones.Controller;
 
 import com.analista.mzsublimaciones.Dto.AuthResponse;
 import com.analista.mzsublimaciones.Dto.AuthSessionDto;
+import com.analista.mzsublimaciones.Dto.CambioClaveTemporalRequest;
 import com.analista.mzsublimaciones.Dto.LoginRequest;
 import com.analista.mzsublimaciones.Dto.RegistroRequest;
 import com.analista.mzsublimaciones.Security.JwtAuthFilter;
 import com.analista.mzsublimaciones.Service.AuthService;
+import com.analista.mzsublimaciones.Service.BlanqueoClaveService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -27,17 +30,29 @@ import java.util.Map;
 public class AuthController {
 
     private final AuthService authService;
+    private final BlanqueoClaveService blanqueoClaveService;
     private final boolean cookieSecure;
     private final long jwtExpirationSeconds;
+
+    @Autowired
+    public AuthController(
+            AuthService authService,
+            BlanqueoClaveService blanqueoClaveService,
+            @Value("${app.security.cookie-secure:false}") boolean cookieSecure,
+            @Value("${jwt.expiration:86400000}") long jwtExpirationMs
+    ) {
+        this.authService = authService;
+        this.blanqueoClaveService = blanqueoClaveService;
+        this.cookieSecure = cookieSecure;
+        this.jwtExpirationSeconds = Math.max(60L, jwtExpirationMs / 1000L);
+    }
 
     public AuthController(
             AuthService authService,
             @Value("${app.security.cookie-secure:false}") boolean cookieSecure,
             @Value("${jwt.expiration:86400000}") long jwtExpirationMs
     ) {
-        this.authService = authService;
-        this.cookieSecure = cookieSecure;
-        this.jwtExpirationSeconds = Math.max(60L, jwtExpirationMs / 1000L);
+        this(authService, null, cookieSecure, jwtExpirationMs);
     }
 
     @PostMapping("/registro")
@@ -67,6 +82,25 @@ public class AuthController {
                 .header(HttpHeaders.SET_COOKIE, expiredCookie.toString())
                 .header("Clear-Site-Data", "\"cookies\", \"storage\", \"cache\"")
                 .build();
+    }
+
+    @PostMapping("/cambiar-clave-temporal")
+    public ResponseEntity<AuthResponse> cambiarClaveTemporal(
+            @RequestBody CambioClaveTemporalRequest req,
+            Authentication authentication
+    ) {
+        if (authentication == null || authentication.getName() == null || authentication.getName().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Se requiere iniciar sesión");
+        }
+        if (blanqueoClaveService == null) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Servicio de cambio de clave no disponible");
+        }
+        blanqueoClaveService.cambiarClaveTemporal(
+                authentication.getName(),
+                req == null ? null : req.nuevaPassword(),
+                req == null ? null : req.confirmarPassword()
+        );
+        return okWithAuthCookie(authService.emitirTokenTrasCambioClave(authentication.getName()));
     }
 
     @ExceptionHandler(ResponseStatusException.class)
