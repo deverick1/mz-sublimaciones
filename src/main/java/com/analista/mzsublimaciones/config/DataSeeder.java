@@ -1,8 +1,8 @@
 package com.analista.mzsublimaciones.config;
 
-import com.analista.mzsublimaciones.Model.Rol;
-import com.analista.mzsublimaciones.Model.Usuario;
-import com.analista.mzsublimaciones.Repository.UsuarioRepository;
+import com.analista.mzsublimaciones.model.Rol;
+import com.analista.mzsublimaciones.model.Usuario;
+import com.analista.mzsublimaciones.repository.UsuarioRepository;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;

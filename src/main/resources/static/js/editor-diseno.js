@@ -16,10 +16,12 @@ document.addEventListener('DOMContentLoaded', () => {
   let currentConfig = null;
   let currentArchivoClave = null;
   let currentArchivoNombre = null;
+  let currentDisenoUrl = null;
   let currentContentType = null;
   let currentTamanoBytes = null;
   let currentDataUrl = null;
   let currentFile = null;
+  let editorLoadSeq = 0;
   let availableTarifas = [];
   let currentTarifa = null;
   let currentEditorItem = null;
@@ -553,10 +555,12 @@ document.addEventListener('DOMContentLoaded', () => {
     currentConfig = MOCKUPS_CONFIG[tipo] || MOCKUPS_CONFIG.TAZA;
     currentArchivoClave = opts.archivoClave || null;
     currentArchivoNombre = opts.archivoNombre || null;
+    currentDisenoUrl = opts.disenoUrl || null;
     currentContentType = opts.contentType || null;
     currentTamanoBytes = opts.tamanoBytes != null ? opts.tamanoBytes : null;
     currentDataUrl = opts.dataUrl || null;
     currentFile = opts.file || null;
+    const loadSeq = ++editorLoadSeq;
 
     if (opcionesMultiples) {
       opcionesMultiples.style.display = 'none';
@@ -580,7 +584,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const mockupUrl = currentConfig.imagen;
     fabric.Image.fromURL(mockupUrl, function (img) {
-      if (!img) return;
+      if (loadSeq !== editorLoadSeq || !img) return;
 
       const naturalW = img.width || MOCKUP_BASE_SIZE;
       const naturalH = img.height || MOCKUP_BASE_SIZE;
@@ -616,7 +620,16 @@ document.addEventListener('DOMContentLoaded', () => {
       const disenoGuardadoUrl = resolverUrlImagenEditable(opts);
       if (disenoGuardadoUrl) {
         fabric.Image.fromURL(disenoGuardadoUrl, function (disenoImg) {
-          if (!disenoImg) return;
+          if (loadSeq !== editorLoadSeq) return;
+          if (!disenoImg || !disenoImg.width || !disenoImg.height) {
+            if (currentArchivoClave) {
+              mostrarEstadoEditor(
+                `No pudimos previsualizar "${currentArchivoNombre || 'tu diseño'}", pero sigue guardado. Podés subir una nueva imagen para reemplazarlo.`,
+                'info'
+              );
+            }
+            return;
+          }
           colocarImagenEnCanvas(disenoImg, opts.transform);
         });
       } else if (currentArchivoClave && String(currentArchivoClave).startsWith('private/')) {
@@ -879,6 +892,7 @@ document.addEventListener('DOMContentLoaded', () => {
         dataUrl: null,
         archivoClave: esRemera ? (u0.archivoClaveFrente || null) : (u0.archivoClave || null),
         archivoNombre: esRemera ? (u0.archivoNombreFrente || null) : (u0.archivoNombre || null),
+        disenoUrl: esRemera ? (u0.disenoUrlFrente || null) : (u0.disenoUrl || null),
         contentType: esRemera ? (u0.contentTypeFrente || null) : (u0.contentType || null),
         tamanoBytes: esRemera ? (u0.tamanoBytesFrente ?? null) : (u0.tamanoBytes ?? null),
         previewStorageKey: esRemera ? (u0.previewStorageKeyFrente || null) : (u0.previewStorageKey || null),
@@ -895,6 +909,7 @@ document.addEventListener('DOMContentLoaded', () => {
         dataUrl: null,
         archivoClave: u0.archivoClaveEspalda || null,
         archivoNombre: u0.archivoNombreEspalda || null,
+        disenoUrl: u0.disenoUrlEspalda || null,
         contentType: u0.contentTypeEspalda || null,
         tamanoBytes: u0.tamanoBytesEspalda ?? null,
         previewStorageKey: u0.previewStorageKeyEspalda || null,
@@ -987,6 +1002,7 @@ document.addEventListener('DOMContentLoaded', () => {
       ws.dataUrl = currentDataUrl;
       ws.archivoClave = currentArchivoClave;
       ws.archivoNombre = currentArchivoNombre;
+      ws.disenoUrl = currentDisenoUrl;
       ws.contentType = currentContentType;
       ws.tamanoBytes = currentTamanoBytes;
 
@@ -1043,6 +1059,7 @@ document.addEventListener('DOMContentLoaded', () => {
         fotoVariante: item.foto,
         archivoClave: ws.archivoClave || null,
         archivoNombre: ws.archivoNombre || null,
+        disenoUrl: ws.disenoUrl || null,
         contentType: ws.contentType || null,
         tamanoBytes: ws.tamanoBytes ?? null,
         dataUrl: ws.dataUrl || null,
@@ -1064,6 +1081,7 @@ document.addEventListener('DOMContentLoaded', () => {
           currentFile = file;
           currentDataUrl = data;
           currentArchivoClave = null;
+          currentDisenoUrl = null;
           currentArchivoNombre = file.name;
           currentContentType = file.type || null;
           currentTamanoBytes = file.size != null ? Number(file.size) : null;
@@ -1088,6 +1106,7 @@ document.addEventListener('DOMContentLoaded', () => {
         currentDataUrl = null;
         currentArchivoClave = null;
         currentArchivoNombre = null;
+        currentDisenoUrl = null;
         currentContentType = null;
         currentTamanoBytes = null;
 
@@ -1097,9 +1116,11 @@ document.addEventListener('DOMContentLoaded', () => {
             dataUrl: null,
             archivoClave: null,
             archivoNombre: null,
+            disenoUrl: null,
             contentType: null,
             tamanoBytes: null,
             previewStorageKey: null,
+            previewUrl: null,
             previewUploadDataUrl: null,
             previewDirty: false,
             preview: null,
@@ -1187,11 +1208,20 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!ws || !uploadData) return;
       ws.archivoClave = uploadData.storageKey || uploadData.clave;
       ws.archivoNombre = uploadData.nombreOriginal || uploadData.nombre || (originalFile ? originalFile.name : 'diseno');
+      ws.disenoUrl = uploadData.disenoUrl || null;
       ws.contentType = uploadData.contentType || (originalFile ? originalFile.type : null) || null;
       ws.tamanoBytes = uploadData.tamanoBytes != null
         ? Number(uploadData.tamanoBytes)
         : (originalFile && originalFile.size != null ? Number(originalFile.size) : null);
       ws.file = null;
+      if (ws === sideWorkspaces[caraActual]) {
+        currentArchivoClave = ws.archivoClave;
+        currentArchivoNombre = ws.archivoNombre;
+        currentDisenoUrl = ws.disenoUrl;
+        currentContentType = ws.contentType;
+        currentTamanoBytes = ws.tamanoBytes;
+        currentFile = null;
+      }
     }
 
     async function subirPreviewMockupSiPendiente(ws, cara) {

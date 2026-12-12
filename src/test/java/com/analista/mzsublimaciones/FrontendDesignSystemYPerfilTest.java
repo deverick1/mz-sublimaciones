@@ -1,6 +1,6 @@
 package com.analista.mzsublimaciones;
 
-import com.analista.mzsublimaciones.Controller.HomeController;
+import com.analista.mzsublimaciones.controller.HomeController;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
