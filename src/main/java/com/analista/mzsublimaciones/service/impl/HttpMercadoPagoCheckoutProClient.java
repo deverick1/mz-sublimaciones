@@ -48,7 +48,7 @@ public class HttpMercadoPagoCheckoutProClient implements MercadoPagoCheckoutProC
     public HttpMercadoPagoCheckoutProClient(
             RestClient.Builder restClientBuilder,
             @Value("${MERCADOPAGO_ACCESS_TOKEN:}") String accessToken,
-            @Value("${APP_BASE_URL:http://localhost:8080}") String appBaseUrl,
+            @Value("${APP_BASE_URL:https://devon-correlation-spending-she.trycloudflare.com}") String appBaseUrl,
             @Value("${MERCADOPAGO_SANDBOX:false}") boolean sandbox,
             MobileReturnUrlValidator mobileReturnUrlValidator
     ) {
