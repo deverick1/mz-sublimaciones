@@ -13,12 +13,14 @@ public class NotificacionClienteMapper {
             return null;
         }
         Integer pedidoId = entity.getPedido() != null ? entity.getPedido().getId() : null;
+        String estadoAnterior = entity.getEstadoAnterior() != null ? entity.getEstadoAnterior().name() : null;
+        String estadoNuevo = entity.getEstadoNuevo() != null ? entity.getEstadoNuevo().name() : null;
         return new NotificacionClienteResponseDTO(
                 entity.getId(),
                 pedidoId,
                 entity.getNumeroPedido(),
-                entity.getEstadoAnterior(),
-                entity.getEstadoNuevo(),
+                estadoAnterior,
+                estadoNuevo,
                 etiquetarEstado(entity.getEstadoNuevo()),
                 entity.getTitulo(),
                 entity.getMensaje(),

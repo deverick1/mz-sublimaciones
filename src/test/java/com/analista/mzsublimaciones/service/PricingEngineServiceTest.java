@@ -49,6 +49,7 @@ class PricingEngineServiceTest {
     private ProductoRepository productoRepository;
     private TarifaEstampadoRepository tarifaRepository;
     private InsumoBaseRepository insumoBaseRepository;
+    private TarifaEstampadoService tarifaEstampadoService;
     private PricingEngineService pricingEngineService;
 
     @BeforeEach
@@ -56,10 +57,13 @@ class PricingEngineServiceTest {
         productoRepository = mock(ProductoRepository.class);
         tarifaRepository = mock(TarifaEstampadoRepository.class);
         insumoBaseRepository = mock(InsumoBaseRepository.class);
+        tarifaEstampadoService = mock(TarifaEstampadoService.class);
+        when(tarifaEstampadoService.obtenerValorPrecioBajadaPlancha()).thenReturn(BigDecimal.ZERO);
         pricingEngineService = new PricingEngineService(
                 productoRepository,
                 tarifaRepository,
-                insumoBaseRepository
+                insumoBaseRepository,
+                tarifaEstampadoService
         );
     }
 

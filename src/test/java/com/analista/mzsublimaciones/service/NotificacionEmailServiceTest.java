@@ -3,7 +3,7 @@ package com.analista.mzsublimaciones.service;
 import com.analista.mzsublimaciones.dto.request.CambiarEstadoTallerRequest;
 import com.analista.mzsublimaciones.dto.response.MpPagoDetalle;
 import com.analista.mzsublimaciones.dto.response.NotificacionEmailDto;
-import com.analista.mzsublimaciones.dto.response.PedidoNotificacionEvent;
+import com.analista.mzsublimaciones.model.PedidoNotificacionEvent;
 import com.analista.mzsublimaciones.model.Cliente;
 import com.analista.mzsublimaciones.model.EstadoNotificacionEmail;
 import com.analista.mzsublimaciones.model.EstadoPedidoV3;

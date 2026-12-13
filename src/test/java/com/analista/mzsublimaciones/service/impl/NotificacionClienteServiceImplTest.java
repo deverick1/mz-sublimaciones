@@ -79,7 +79,7 @@ class NotificacionClienteServiceImplTest {
                 .thenReturn(Optional.empty());
 
         // ACT
-        service.registrarCambioEstadoPedido(99, EstadoPedidoV3.CONFIRMADO, EstadoPedidoV3.EN_PRODUCCION);
+        service.registrarCambioEstadoPedido(99, EstadoPedidoV3.CONFIRMADO.name(), EstadoPedidoV3.EN_PRODUCCION.name());
 
         // ASSERT
         ArgumentCaptor<NotificacionCliente> captor = ArgumentCaptor.forClass(NotificacionCliente.class);
@@ -100,7 +100,7 @@ class NotificacionClienteServiceImplTest {
     @DisplayName("Sin duplicados: no dispara notificación si el estado anterior y el nuevo son iguales")
     void shouldNotCreateNotification_whenSavingSameStatus() {
         // ARRANGE / ACT
-        service.registrarCambioEstadoPedido(99, EstadoPedidoV3.EN_PRODUCCION, EstadoPedidoV3.EN_PRODUCCION);
+        service.registrarCambioEstadoPedido(99, EstadoPedidoV3.EN_PRODUCCION.name(), EstadoPedidoV3.EN_PRODUCCION.name());
 
         // ASSERT
         verify(pedidoRepository, never()).findById(any());
@@ -122,7 +122,7 @@ class NotificacionClienteServiceImplTest {
                 .thenReturn(Optional.of(previa));
 
         // ACT
-        service.registrarCambioEstadoPedido(99, null, EstadoPedidoV3.TERMINADO);
+        service.registrarCambioEstadoPedido(99, null, EstadoPedidoV3.TERMINADO.name());
 
         // ASSERT
         verify(notificacionRepository, never()).save(any());
@@ -173,6 +173,7 @@ class NotificacionClienteServiceImplTest {
         assertTrue(result.leida());
         assertNotNull(result.fechaLectura());
         assertEquals("#MZ-2026-0099", result.numeroPedido());
+        assertEquals("TERMINADO", result.estadoNuevo());
         assertEquals("Listo para retirar / entregar", result.estadoNuevoEtiqueta());
     }
 

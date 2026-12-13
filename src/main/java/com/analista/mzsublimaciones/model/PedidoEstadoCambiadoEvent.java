@@ -1,6 +1,4 @@
-package com.analista.mzsublimaciones.dto.response;
-
-import com.analista.mzsublimaciones.model.EstadoPedidoV3;
+package com.analista.mzsublimaciones.model;
 
 public record PedidoEstadoCambiadoEvent(
         Integer pedidoId,

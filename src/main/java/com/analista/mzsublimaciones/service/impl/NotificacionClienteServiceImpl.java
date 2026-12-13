@@ -51,9 +51,11 @@ public class NotificacionClienteServiceImpl implements NotificacionClienteServic
     @Transactional
     public void registrarCambioEstadoPedido(
             Integer pedidoId,
-            EstadoPedidoV3 estadoAnterior,
-            EstadoPedidoV3 estadoNuevo
+            String estadoAnteriorRaw,
+            String estadoNuevoRaw
     ) {
+        EstadoPedidoV3 estadoAnterior = parseEstado(estadoAnteriorRaw);
+        EstadoPedidoV3 estadoNuevo = parseEstado(estadoNuevoRaw);
         if (pedidoId == null || estadoNuevo == null) {
             return;
         }
@@ -153,6 +155,17 @@ public class NotificacionClienteServiceImpl implements NotificacionClienteServic
                     .filter(u -> u.getRol() == Rol.CLIENTE);
         }
         return Optional.empty();
+    }
+
+    private EstadoPedidoV3 parseEstado(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        try {
+            return EstadoPedidoV3.valueOf(raw.trim().toUpperCase(java.util.Locale.ROOT));
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
     }
 
     private String resolverNumeroPedido(Pedido pedido) {

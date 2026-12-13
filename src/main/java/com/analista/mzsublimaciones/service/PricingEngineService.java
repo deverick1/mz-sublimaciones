@@ -16,7 +16,6 @@ import com.analista.mzsublimaciones.model.TramoSublimacion;
 import com.analista.mzsublimaciones.repository.InsumoBaseRepository;
 import com.analista.mzsublimaciones.repository.ProductoRepository;
 import com.analista.mzsublimaciones.repository.TarifaEstampadoRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,6 +28,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Motor oficial de precios en {@link BigDecimal} (escala 2, {@link RoundingMode#HALF_UP}).
@@ -56,22 +56,13 @@ public class PricingEngineService {
     public PricingEngineService(
             ProductoRepository productoRepository,
             TarifaEstampadoRepository tarifaRepository,
-            InsumoBaseRepository insumoBaseRepository
-    ) {
-        this(productoRepository, tarifaRepository, insumoBaseRepository, null);
-    }
-
-    @Autowired
-    public PricingEngineService(
-            ProductoRepository productoRepository,
-            TarifaEstampadoRepository tarifaRepository,
             InsumoBaseRepository insumoBaseRepository,
             TarifaEstampadoService tarifaEstampadoService
     ) {
-        this.productoRepository = productoRepository;
-        this.tarifaRepository = tarifaRepository;
-        this.insumoBaseRepository = insumoBaseRepository;
-        this.tarifaEstampadoService = tarifaEstampadoService;
+        this.productoRepository = Objects.requireNonNull(productoRepository, "productoRepository es obligatorio");
+        this.tarifaRepository = Objects.requireNonNull(tarifaRepository, "tarifaRepository es obligatorio");
+        this.insumoBaseRepository = Objects.requireNonNull(insumoBaseRepository, "insumoBaseRepository es obligatorio");
+        this.tarifaEstampadoService = Objects.requireNonNull(tarifaEstampadoService, "tarifaEstampadoService es obligatorio");
     }
 
     @Transactional(readOnly = true)
@@ -387,7 +378,7 @@ public class PricingEngineService {
     }
 
     private BigDecimal calcularBajadaPlancha(ItemPreparado item, boolean requiereDosCaras) {
-        if (!aplicaBajadaPlancha(item) || tarifaEstampadoService == null) {
+        if (!aplicaBajadaPlancha(item)) {
             return ZERO;
         }
         BigDecimal valorGlobal = scale(tarifaEstampadoService.obtenerValorPrecioBajadaPlancha());

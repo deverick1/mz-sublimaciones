@@ -1,6 +1,7 @@
-package com.analista.mzsublimaciones.service;
+package com.analista.mzsublimaciones.service.impl;
 
-import com.analista.mzsublimaciones.dto.response.PedidoNotificacionEvent;
+import com.analista.mzsublimaciones.model.PedidoNotificacionEvent;
+import com.analista.mzsublimaciones.service.NotificacionEmailService;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;

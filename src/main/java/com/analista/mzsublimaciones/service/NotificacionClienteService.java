@@ -3,11 +3,10 @@ package com.analista.mzsublimaciones.service;
 import com.analista.mzsublimaciones.dto.response.NotificacionClienteLecturaMasivaResponseDTO;
 import com.analista.mzsublimaciones.dto.response.NotificacionClienteResponseDTO;
 import com.analista.mzsublimaciones.dto.response.NotificacionClienteResumenResponseDTO;
-import com.analista.mzsublimaciones.model.EstadoPedidoV3;
 
 public interface NotificacionClienteService {
 
-    void registrarCambioEstadoPedido(Integer pedidoId, EstadoPedidoV3 estadoAnterior, EstadoPedidoV3 estadoNuevo);
+    void registrarCambioEstadoPedido(Integer pedidoId, String estadoAnterior, String estadoNuevo);
 
     NotificacionClienteResumenResponseDTO obtenerResumenParaCliente(String usuarioEmail);
 

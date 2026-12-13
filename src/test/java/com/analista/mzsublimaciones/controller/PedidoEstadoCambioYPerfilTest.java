@@ -1,8 +1,8 @@
 package com.analista.mzsublimaciones.controller;
 
-import com.analista.mzsublimaciones.dto.response.PedidoNotificacionEvent;
 import com.analista.mzsublimaciones.model.EstadoPedidoV3;
 import com.analista.mzsublimaciones.model.Pedido;
+import com.analista.mzsublimaciones.model.PedidoNotificacionEvent;
 import com.analista.mzsublimaciones.model.TipoNotificacionEmail;
 import com.analista.mzsublimaciones.repository.ClienteRepository;
 import com.analista.mzsublimaciones.repository.PagoRepository;

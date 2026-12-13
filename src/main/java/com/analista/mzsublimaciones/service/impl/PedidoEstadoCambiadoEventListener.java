@@ -1,6 +1,7 @@
-package com.analista.mzsublimaciones.service;
+package com.analista.mzsublimaciones.service.impl;
 
-import com.analista.mzsublimaciones.dto.response.PedidoEstadoCambiadoEvent;
+import com.analista.mzsublimaciones.model.PedidoEstadoCambiadoEvent;
+import com.analista.mzsublimaciones.service.NotificacionClienteService;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
@@ -27,8 +28,8 @@ public class PedidoEstadoCambiadoEventListener {
         }
         notificacionClienteService.registrarCambioEstadoPedido(
                 event.pedidoId(),
-                event.estadoAnterior(),
-                event.estadoNuevo()
+                event.estadoAnterior() != null ? event.estadoAnterior().name() : null,
+                event.estadoNuevo().name()
         );
     }
 }
