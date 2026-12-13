@@ -48,6 +48,12 @@ Ubicadas en [`src/main/resources/db/migration/`](src/main/resources/db/migration
 | `V9` | `V9__etiqueta_productos_catalogo.sql` | Etiqueta dinámica visible en catálogo por producto |
 | `V10` | `V10__limpiar_tabla_legada_producto_fotos_variantes.sql` | Limpieza de tabla legada `producto_fotos_variantes` |
 | `V11` | `V11__talles_opcionales_productos.sql` | Soporte de talles opcionales editables por producto |
+| `V12` | `V12__precio_bajada_plancha_global.sql` | Configuración global de tarifa de bajada de plancha |
+| `V12.1` | `V12.1__pedido_item_disenos_base.sql` | Crea los diseños de ítems antes de que V13 agregue la previsualización |
+| `V13` | `V13__preview_mockup_disenos.sql` | Claves de previsualización de archivos y diseños |
+| `V14` | `V14__variantes_y_relaciones_jpa.sql` | Variantes de producto y relaciones entre pedidos, ítems y pagos |
+| `V15` | `V15__tarifas_taza_y_categoria_productos.sql` | Categorías de productos en tarifas y normalización de tazas |
+| `V16` | `V16__blanqueo_clave_cliente_y_auditoria.sql` | Blanqueo de claves y auditoría de seguridad |
 
 ---
 

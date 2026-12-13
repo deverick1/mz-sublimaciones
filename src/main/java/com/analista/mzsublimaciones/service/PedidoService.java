@@ -159,6 +159,7 @@ public Pedido confirmarPagoMercadoPago(
     double nuevoSaldo = Math.max(0.0, Math.round((pedido.getMonto() - montoCobrado) * 100.0) / 100.0);
     boolean saldado = nuevoSaldo == 0.0;
 
+    EstadoPedidoV3 estadoAnterior = PedidoAcreditacionSupport.resolverEstadoV3Actual(pedido);
     pedido.setPagado(saldado);
     pedido.setSaldoRestante(nuevoSaldo);
     pedido.setEstadoFinanciero(saldado ? Pedido.FINANCIERO_PAGADO : Pedido.FINANCIERO_SENIADO);
@@ -175,16 +176,27 @@ public Pedido confirmarPagoMercadoPago(
     pago.setReferenciaComprobante("MP-ORD-" + orderId);
     pagoRepository.save(pago);
 
-    return pedidoRepository.save(pedido);
+    Pedido guardado = pedidoRepository.save(pedido);
+    PedidoAcreditacionSupport.publicarCambioEstadoSiAplica(
+            eventPublisher,
+            guardado,
+            estadoAnterior,
+            EstadoPedidoV3.EN_PRODUCCION
+    );
+    return guardado;
 }
 
     @Transactional
     public Pedido confirmar(int pedidoId) {
         Pedido pedido = obtenerPedidoBloqueado(pedidoId);
+        EstadoPedidoV3 estadoAnterior = PedidoAcreditacionSupport.resolverEstadoV3Actual(pedido);
 
         if ("confirmado".equals(pedido.getEstado())) {
             iniciarProduccion(pedido);
-            return pedidoRepository.save(pedido);
+            Pedido guardado = pedidoRepository.save(pedido);
+            PedidoAcreditacionSupport.publicarCambioEstadoSiAplica(
+                    eventPublisher, guardado, estadoAnterior, EstadoPedidoV3.EN_PRODUCCION);
+            return guardado;
         }
 
         if (!"pendiente".equals(pedido.getEstado())) {
@@ -216,7 +228,10 @@ public Pedido confirmarPagoMercadoPago(
             }
 
             iniciarProduccion(pedido);
-            return pedidoRepository.save(pedido);
+            Pedido guardado = pedidoRepository.save(pedido);
+            PedidoAcreditacionSupport.publicarCambioEstadoSiAplica(
+                    eventPublisher, guardado, estadoAnterior, EstadoPedidoV3.EN_PRODUCCION);
+            return guardado;
         }
 
         Map<Integer, Producto> productos = bloquearProductos(cantidades);
@@ -240,13 +255,17 @@ public Pedido confirmarPagoMercadoPago(
 
         iniciarProduccion(pedido);
 
-        return pedidoRepository.save(pedido);
+        Pedido guardado = pedidoRepository.save(pedido);
+        PedidoAcreditacionSupport.publicarCambioEstadoSiAplica(
+                eventPublisher, guardado, estadoAnterior, EstadoPedidoV3.EN_PRODUCCION);
+        return guardado;
     }
 
     @Transactional
     public Pedido cancelar(int pedidoId) {
         Pedido pedido = obtenerPedidoBloqueado(pedidoId);
         String estado = pedido.getEstado();
+        EstadoPedidoV3 estadoAnterior = PedidoAcreditacionSupport.resolverEstadoV3Actual(pedido);
 
         if ("pendiente".equals(estado) || "pendiente_pago".equals(estado) || "pendiente_sena".equals(estado)) {
             disenoService.eliminarDisenosDelPedido(pedidoId);
@@ -254,7 +273,10 @@ public Pedido confirmarPagoMercadoPago(
             if (pedido.getEstadoV3() != null) {
                 pedido.setEstadoV3(EstadoPedidoV3.CANCELADO);
             }
-            return pedidoRepository.save(pedido);
+            Pedido guardado = pedidoRepository.save(pedido);
+            PedidoAcreditacionSupport.publicarCambioEstadoSiAplica(
+                    eventPublisher, guardado, estadoAnterior, EstadoPedidoV3.CANCELADO);
+            return guardado;
         }
 
         if ("confirmado".equals(estado) || "senado".equals(estado)) {
@@ -262,7 +284,10 @@ public Pedido confirmarPagoMercadoPago(
             if (pedido.getEstadoV3() != null) {
                 pedido.setEstadoV3(EstadoPedidoV3.CANCELADO);
             }
-            return pedidoRepository.save(pedido);
+            Pedido guardado = pedidoRepository.save(pedido);
+            PedidoAcreditacionSupport.publicarCambioEstadoSiAplica(
+                    eventPublisher, guardado, estadoAnterior, EstadoPedidoV3.CANCELADO);
+            return guardado;
         }
 
         if (!"produccion".equals(estado) && !"en_produccion".equals(estado)) {
@@ -297,12 +322,16 @@ public Pedido confirmarPagoMercadoPago(
             pedido.setEstadoV3(EstadoPedidoV3.CANCELADO);
         }
 
-        return pedidoRepository.save(pedido);
+        Pedido guardado = pedidoRepository.save(pedido);
+        PedidoAcreditacionSupport.publicarCambioEstadoSiAplica(
+                eventPublisher, guardado, estadoAnterior, EstadoPedidoV3.CANCELADO);
+        return guardado;
     }
 
     @Transactional
     public Pedido marcarTerminado(int pedidoId) {
         Pedido pedido = obtenerPedidoBloqueado(pedidoId);
+        EstadoPedidoV3 estadoAnterior = PedidoAcreditacionSupport.resolverEstadoV3Actual(pedido);
 
         if (!"produccion".equals(pedido.getEstado()) && !"en_produccion".equals(pedido.getEstado())) {
             throw error(
@@ -317,6 +346,8 @@ public Pedido confirmarPagoMercadoPago(
         }
 
         Pedido guardado = pedidoRepository.save(pedido);
+        PedidoAcreditacionSupport.publicarCambioEstadoSiAplica(
+                eventPublisher, guardado, estadoAnterior, EstadoPedidoV3.TERMINADO);
         PedidoAcreditacionSupport.publicarNotificacionSiAplica(
                 eventPublisher,
                 guardado,
@@ -328,6 +359,7 @@ public Pedido confirmarPagoMercadoPago(
     @Transactional
     public Pedido marcarEntregado(int pedidoId) {
         Pedido pedido = obtenerPedidoBloqueado(pedidoId);
+        EstadoPedidoV3 estadoAnterior = PedidoAcreditacionSupport.resolverEstadoV3Actual(pedido);
 
         if (!"terminado".equals(pedido.getEstado())) {
             throw error(
@@ -341,7 +373,10 @@ public Pedido confirmarPagoMercadoPago(
             pedido.setEstadoV3(EstadoPedidoV3.ENTREGADO);
         }
 
-        return pedidoRepository.save(pedido);
+        Pedido guardado = pedidoRepository.save(pedido);
+        PedidoAcreditacionSupport.publicarCambioEstadoSiAplica(
+                eventPublisher, guardado, estadoAnterior, EstadoPedidoV3.ENTREGADO);
+        return guardado;
     }
 
     @Transactional
@@ -381,6 +416,7 @@ public Pedido confirmarPagoMercadoPago(
         }
 
         Pedido pedido = obtenerPedidoBloqueado(pedidoId);
+        EstadoPedidoV3 estadoV3Anterior = PedidoAcreditacionSupport.resolverEstadoV3Actual(pedido);
         String estadoAnterior = pedido.getEstado() == null
                 ? ""
                 : pedido.getEstado().trim().toLowerCase(Locale.ROOT);
@@ -403,6 +439,12 @@ public Pedido confirmarPagoMercadoPago(
         }
 
         Pedido guardado = pedidoRepository.save(pedido);
+        PedidoAcreditacionSupport.publicarCambioEstadoSiAplica(
+                eventPublisher,
+                guardado,
+                estadoV3Anterior,
+                estadoV3Destino
+        );
         if ("terminado".equals(estadoNormalizado) && !"terminado".equals(estadoAnterior)) {
             PedidoAcreditacionSupport.publicarNotificacionSiAplica(
                     eventPublisher,

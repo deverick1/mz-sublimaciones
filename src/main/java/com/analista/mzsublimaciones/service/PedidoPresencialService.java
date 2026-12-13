@@ -185,6 +185,7 @@ public class PedidoPresencialService {
         pago.setFechaHora(LocalDateTime.now());
         pagoRepository.save(pago);
 
+        EstadoPedidoV3 estadoAnterior = PedidoAcreditacionSupport.resolverEstadoV3Actual(pedidoGuardado);
         PedidoAcreditacionSupport.aplicarAcreditacionPago(
                 pedidoGuardado,
                 montoAbonado,
@@ -197,6 +198,12 @@ public class PedidoPresencialService {
         );
 
         pedidoGuardado = pedidoRepository.save(pedidoGuardado);
+        PedidoAcreditacionSupport.publicarCambioEstadoSiAplica(
+                eventPublisher,
+                pedidoGuardado,
+                estadoAnterior,
+                pedidoGuardado.getEstadoV3()
+        );
         PedidoAcreditacionSupport.publicarNotificacionSiAplica(
                 eventPublisher,
                 pedidoGuardado,

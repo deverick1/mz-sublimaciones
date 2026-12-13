@@ -1,6 +1,7 @@
 package com.analista.mzsublimaciones.service;
 
 import com.analista.mzsublimaciones.dto.response.MpPagoDetalle;
+import com.analista.mzsublimaciones.model.EstadoPedidoV3;
 import com.analista.mzsublimaciones.model.MetodoPago;
 import com.analista.mzsublimaciones.model.Pago;
 import com.analista.mzsublimaciones.model.Pedido;
@@ -104,6 +105,7 @@ public class MercadoPagoWebhookService {
         BigDecimal pagadoPrevio = PedidoAcreditacionSupport.resolverMontoPagado(pedido);
         BigDecimal nuevoPagado = PedidoAcreditacionSupport.scale(pagadoPrevio.add(montoPago));
 
+        EstadoPedidoV3 estadoAnterior = PedidoAcreditacionSupport.resolverEstadoV3Actual(pedido);
         PedidoAcreditacionSupport.aplicarAcreditacionPago(
                 pedido,
                 nuevoPagado,
@@ -116,6 +118,12 @@ public class MercadoPagoWebhookService {
         );
 
         pedidoRepository.save(pedido);
+        PedidoAcreditacionSupport.publicarCambioEstadoSiAplica(
+                eventPublisher,
+                pedido,
+                estadoAnterior,
+                pedido.getEstadoV3()
+        );
         PedidoAcreditacionSupport.publicarNotificacionSiAplica(
                 eventPublisher,
                 pedido,

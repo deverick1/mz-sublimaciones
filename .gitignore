@@ -1,5 +1,9 @@
 HELP.md
+.env
+.env.*
+!.env.example
 target/
+*.tar
 /data/designs/
 /data/storage/
 .mvn/wrapper/maven-wrapper.jar

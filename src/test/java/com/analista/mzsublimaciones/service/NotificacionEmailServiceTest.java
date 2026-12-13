@@ -52,6 +52,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -333,9 +334,12 @@ class NotificacionEmailServiceTest {
 
         // ASSERT
         ArgumentCaptor<Object> eventCaptor = ArgumentCaptor.forClass(Object.class);
-        verify(publisher).publishEvent(eventCaptor.capture());
-        assertTrue(eventCaptor.getValue() instanceof PedidoNotificacionEvent);
-        PedidoNotificacionEvent event = (PedidoNotificacionEvent) eventCaptor.getValue();
+        verify(publisher, atLeastOnce()).publishEvent(eventCaptor.capture());
+        PedidoNotificacionEvent event = eventCaptor.getAllValues().stream()
+                .filter(PedidoNotificacionEvent.class::isInstance)
+                .map(PedidoNotificacionEvent.class::cast)
+                .findFirst()
+                .orElseThrow();
         assertEquals(710, event.pedidoId());
         assertEquals(TipoNotificacionEmail.PEDIDO_TERMINADO, event.tipo());
     }
@@ -384,9 +388,12 @@ class NotificacionEmailServiceTest {
 
         // ASSERT
         ArgumentCaptor<Object> eventCaptor = ArgumentCaptor.forClass(Object.class);
-        verify(publisher).publishEvent(eventCaptor.capture());
-        assertTrue(eventCaptor.getValue() instanceof PedidoNotificacionEvent);
-        PedidoNotificacionEvent event = (PedidoNotificacionEvent) eventCaptor.getValue();
+        verify(publisher, atLeastOnce()).publishEvent(eventCaptor.capture());
+        PedidoNotificacionEvent event = eventCaptor.getAllValues().stream()
+                .filter(PedidoNotificacionEvent.class::isInstance)
+                .map(PedidoNotificacionEvent.class::cast)
+                .findFirst()
+                .orElseThrow();
         assertEquals(711, event.pedidoId());
         assertEquals(TipoNotificacionEmail.PAGO_CONFIRMADO, event.tipo());
     }

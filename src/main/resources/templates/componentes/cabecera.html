@@ -146,6 +146,37 @@
           </div>
         </div>
 
+        <div class="notif-wrap" id="notifWrap" hidden>
+          <button
+            type="button"
+            class="notif-btn"
+            id="notifBtn"
+            aria-haspopup="dialog"
+            aria-expanded="false"
+            aria-controls="notifPanel"
+            aria-label="Notificaciones, sin avisos nuevos"
+            title="Notificaciones de tus pedidos">
+            <i data-lucide="bell" aria-hidden="true"></i>
+            <span class="notif-count" id="notifCount" aria-hidden="true" hidden>0</span>
+          </button>
+
+          <section class="notif-panel" id="notifPanel" popover="auto" aria-label="Notificaciones de pedidos">
+            <div class="notif-panel-head">
+              <div class="notif-panel-title-wrap">
+                <strong class="notif-panel-title">Notificaciones</strong>
+                <span class="notif-panel-subtitle" id="notifPanelSubtitle">Sin avisos nuevos</span>
+              </div>
+              <button type="button" class="notif-mark-all-btn" id="notifMarkAllBtn" hidden>Marcar todas</button>
+            </div>
+            <div class="notif-list" id="notifList" role="list">
+              <p class="notif-empty">Todavía no tenés avisos sobre tus pedidos.</p>
+            </div>
+            <div class="notif-panel-foot">
+              <a href="/perfil" class="notif-panel-link">Ver mis pedidos</a>
+            </div>
+          </section>
+        </div>
+
         <a href="/carrito" class="cart-btn" id="cartBtn" aria-label="Carrito, 0 artículos">
           <i data-lucide="shopping-bag" aria-hidden="true"></i>
           <span class="cart-count" id="cartCount" aria-hidden="true">0</span>

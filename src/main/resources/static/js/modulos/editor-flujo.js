@@ -299,7 +299,16 @@
     return list;
   }
 
-  function calcularDesglosePrecioEditor(item, tarifa) {
+  function esEstampaDobleCaraLocal(tarifa) {
+    if (escalas && typeof escalas.isDobleCaraTarifa === 'function') {
+      return escalas.isDobleCaraTarifa(tarifa);
+    }
+    if (!tarifa || !tarifa.nombreEstampa) return false;
+    const norm = String(tarifa.nombreEstampa).toLowerCase();
+    return norm.includes('frente') && norm.includes('espalda');
+  }
+
+  function calcularDesglosePrecioEditor(item, tarifa, precioBajadaPlanchaGlobal) {
     const it = item && typeof item === 'object' ? item : {};
     const esTaza = Boolean(
       it.categoriaComercial === 'TAZA'
@@ -321,7 +330,14 @@
 
     const tieneTarifa = Boolean(tarifa && tarifa.precioTramo1 != null && Number.isFinite(Number(tarifa.precioTramo1)));
     const precioDiseno = tieneTarifa ? Math.max(0, Number(tarifa.precioTramo1)) : 0;
-    const precioTotal = precioBase + precioDiseno;
+
+    const aplicaBajadaPlancha = Boolean(esRemera && tieneTarifa);
+    const esDobleCara = Boolean(aplicaBajadaPlancha && esEstampaDobleCaraLocal(tarifa));
+    const factorBajadaPlancha = aplicaBajadaPlancha ? (esDobleCara ? 1.5 : 1) : 0;
+    const bajadaGlobalRaw = precioBajadaPlanchaGlobal != null ? Number(precioBajadaPlanchaGlobal) : 0;
+    const bajadaGlobal = Number.isFinite(bajadaGlobalRaw) && bajadaGlobalRaw > 0 ? bajadaGlobalRaw : 0;
+    const precioBajadaPlancha = aplicaBajadaPlancha ? redondear2(bajadaGlobal * factorBajadaPlancha) : 0;
+    const precioTotal = redondear2(precioBase + precioDiseno + precioBajadaPlancha);
 
     const etiquetaBase = esTaza
       ? 'Precio de la taza'
@@ -331,14 +347,21 @@
     const etiquetaDiseno = nombreTarifa
       ? `Diseño (${nombreTarifa})`
       : 'Diseño según tarifa';
+    const etiquetaBajadaPlancha = esDobleCara
+      ? 'Bajada de plancha (1,5×)'
+      : 'Bajada de plancha';
 
     return {
       precioBase: precioBase,
       precioDiseno: precioDiseno,
+      precioBajadaPlancha: precioBajadaPlancha,
+      factorBajadaPlancha: factorBajadaPlancha,
+      aplicaBajadaPlancha: aplicaBajadaPlancha,
       precioTotal: precioTotal,
       tieneDesglose: Boolean(tieneTarifa && precioBase > 0),
       etiquetaBase: etiquetaBase,
       etiquetaDiseno: etiquetaDiseno,
+      etiquetaBajadaPlancha: etiquetaBajadaPlancha,
       nombreTarifa: nombreTarifa || null
     };
   }

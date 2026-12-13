@@ -1,0 +1,150 @@
+
+
+services:
+  # Declara los servicios que ejecutará Docker.
+
+  mysql:
+    # Nombre del servicio de base de datos.
+
+    image: mysql:8.4
+    # Utiliza la imagen de MySQL versión 8.4.
+
+    container_name: mz-mysql
+    # Asigna el nombre mz-mysql al contenedor.
+
+    restart: unless-stopped
+    # Reinicia el contenedor si falla, salvo que lo detengamos manualmente.
+
+    environment:
+      # Define las variables de configuración de MySQL.
+
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-mz_2026}
+      # Nombre de la base de datos. Por defecto: mz_2026.
+
+      MYSQL_USER: ${MYSQL_USER:-mz_app}
+      # Usuario que utilizará nuestra aplicación.
+
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-root}
+      # Contraseña del usuario de la aplicación.
+
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      # Contraseña del administrador de MySQL.
+
+    volumes:
+      # Configura el almacenamiento persistente.
+
+      - mysql-data:/var/lib/mysql
+      # Conserva los datos de MySQL aunque se elimine el contenedor.
+
+    healthcheck:
+      # Comprueba si MySQL está funcionando correctamente.
+
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      # Ejecuta una prueba para verificar que MySQL responde.
+
+      interval: 5s
+      # Realiza la comprobación cada 5 segundos.
+
+      timeout: 5s
+      # Espera hasta 5 segundos por cada comprobación.
+
+      retries: 20
+      # Permite hasta 20 intentos fallidos.
+
+      start_period: 20s
+      # Da 20 segundos iniciales para que MySQL arranque.
+
+
+  app:
+    # Nombre del servicio de nuestra aplicación.
+
+    image: mz-sublimaciones:local
+    # Utiliza la imagen local de MZ Sublimaciones.
+
+    container_name: mz-app
+    # Asigna el nombre mz-app al contenedor.
+
+    restart: unless-stopped
+    # Reinicia la aplicación si falla, salvo que la detengamos manualmente.
+
+    depends_on:
+      # Define de qué servicio depende nuestra aplicación.
+
+      mysql:
+        # Indica que depende del servicio MySQL.
+
+        condition: service_healthy
+        # Espera a que MySQL esté funcionando antes de iniciar Spring Boot.
+
+    ports:
+      # Configura los puertos de acceso.
+
+      - "8080:8080"
+      # Permite acceder desde el navegador por localhost:8080.
+
+    environment:
+      # Define las variables de configuración de Spring Boot.
+
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+      # Activa el perfil de desarrollo.
+
+      SERVER_PORT: 8080
+      # Configura el puerto de Spring Boot.
+
+      DB_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-mz_2026}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Argentina/Buenos_Aires
+      # Dirección de conexión a MySQL, usando el nombre del servicio.
+
+      DB_USER: ${MYSQL_USER:-mz_app}
+      # Usuario utilizado por Spring Boot para conectarse a MySQL.
+
+      DB_PASSWORD: ${MYSQL_PASSWORD:-root}
+      # Contraseña utilizada para conectarse a MySQL.
+
+      JWT_SECRET: ${JWT_SECRET:-MzSublimacionesComposeLocalSecretMin32Chars}
+      # Clave secreta para firmar y validar los tokens JWT.
+
+      JWT_EXPIRATION_MS: 86400000
+      # Tiempo de duración del token: 24 horas.
+
+      AUTH_COOKIE_SECURE: false
+      # Permite cookies sin HTTPS en el entorno local.
+
+      STORAGE_PROVIDER: local
+      # Utiliza almacenamiento local para los archivos.
+
+      STORAGE_LOCAL_DIR: /app/data/storage
+      # Carpeta donde se guardan los archivos.
+
+      STORAGE_PUBLIC_BASE_URL: /storage
+      # Ruta pública para acceder a los archivos.
+
+      DESIGN_STORAGE_PROVIDER: local
+      # Utiliza almacenamiento local para los diseños.
+
+      DESIGN_STORAGE_DIR: /app/data/designs
+      # Carpeta donde se guardan los diseños.
+
+      MAIL_ENABLED: false
+      # Desactiva el envío de correos electrónicos.
+
+    volumes:
+      # Configura el almacenamiento persistente de la aplicación.
+
+      - app-storage:/app/data/storage
+      # Conserva los archivos generales de la aplicación.
+
+      - app-designs:/app/data/designs
+      # Conserva los diseños de los clientes.
+
+
+volumes:
+  # Declara los volúmenes que Docker administrará.
+
+  mysql-data:
+  # Almacena los datos de la base de datos.
+
+  app-storage:
+  # Almacena los archivos de la aplicación.
+
+  app-designs:
+  # Almacena los diseños.

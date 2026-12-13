@@ -24,6 +24,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let editorLoadSeq = 0;
   let availableTarifas = [];
   let currentTarifa = null;
+  let currentPrecioBajadaPlancha = 0;
   let currentEditorItem = null;
   let isEsTazaActual = false;
   let avisoLimiteTazaMostrado = false;
@@ -60,24 +61,32 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function calcularDesgloseActual() {
     if (flujo && typeof flujo.calcularDesglosePrecioEditor === 'function') {
-      return flujo.calcularDesglosePrecioEditor(currentEditorItem, currentTarifa);
+      return flujo.calcularDesglosePrecioEditor(currentEditorItem, currentTarifa, currentPrecioBajadaPlancha);
     }
     const base = currentEditorItem && currentEditorItem.precioBase != null
       ? Number(currentEditorItem.precioBase)
       : (currentEditorItem && currentEditorItem.precio != null && !currentTarifa ? Number(currentEditorItem.precio) : 0);
     const diseno = currentTarifa && currentTarifa.precioTramo1 != null ? Number(currentTarifa.precioTramo1) : 0;
-    const total = base > 0 || diseno > 0
-      ? base + diseno
+    const aplicaBajada = Boolean(!isEsTazaActual && currentTarifa && currentTarifa.precioTramo1 != null);
+    const esDobleCara = Boolean(aplicaBajada && escalas && typeof escalas.isDobleCaraTarifa === 'function' && escalas.isDobleCaraTarifa(currentTarifa));
+    const bajada = aplicaBajada && Number.isFinite(Number(currentPrecioBajadaPlancha)) && Number(currentPrecioBajadaPlancha) > 0
+      ? Math.round(Number(currentPrecioBajadaPlancha) * (esDobleCara ? 1.5 : 1) * 100) / 100
+      : 0;
+    const total = base > 0 || diseno > 0 || bajada > 0
+      ? base + diseno + bajada
       : (currentEditorItem && currentEditorItem.precio != null ? Number(currentEditorItem.precio) : 0);
     return {
       precioBase: base,
       precioDiseno: diseno,
+      precioBajadaPlancha: bajada,
+      aplicaBajadaPlancha: aplicaBajada,
       precioTotal: total,
       tieneDesglose: Boolean(base > 0 && currentTarifa && currentTarifa.precioTramo1 != null),
       etiquetaBase: isEsTazaActual ? 'Precio de la taza' : 'Precio de la prenda',
       etiquetaDiseno: currentTarifa && currentTarifa.nombreEstampa
         ? `Diseño (${currentTarifa.nombreEstampa})`
-        : 'Diseño según tarifa'
+        : 'Diseño según tarifa',
+      etiquetaBajadaPlancha: esDobleCara ? 'Bajada de plancha (1,5×)' : 'Bajada de plancha'
     };
   }
 
@@ -112,6 +121,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     agregarFilaDesglose(desglose.etiquetaBase, desglose.precioBase);
     agregarFilaDesglose(`+ ${desglose.etiquetaDiseno}`, desglose.precioDiseno);
+    if (desglose.aplicaBajadaPlancha) {
+      agregarFilaDesglose(`+ ${desglose.etiquetaBajadaPlancha || 'Bajada de plancha'}`, desglose.precioBajadaPlancha);
+    }
     productPriceBreakdownEl.hidden = false;
   }
 
@@ -475,6 +487,25 @@ document.addEventListener('DOMContentLoaded', () => {
     canvas.renderAll();
     window.hasUnsavedChanges = true;
     return norm;
+  }
+
+  async function cargarPrecioBajadaPlancha() {
+    if (isEsTazaActual) {
+      currentPrecioBajadaPlancha = 0;
+      return;
+    }
+    try {
+      const response = await fetch('/api/publico/tarifas/bajada-plancha');
+      if (!response.ok) {
+        currentPrecioBajadaPlancha = 0;
+        return;
+      }
+      const data = await response.json();
+      const raw = data && data.precioBajadaPlancha != null ? Number(data.precioBajadaPlancha) : 0;
+      currentPrecioBajadaPlancha = Number.isFinite(raw) && raw >= 0 ? raw : 0;
+    } catch (err) {
+      currentPrecioBajadaPlancha = 0;
+    }
   }
 
   async function cargarTarifasEstampado(tecnica, selectedTarifaId) {
@@ -983,11 +1014,10 @@ document.addEventListener('DOMContentLoaded', () => {
       item.medidaCm = tarifa.medidaCm;
       item.requiereDosCaras = escalas.isDobleCaraTarifa(tarifa);
       const desglose = flujo && typeof flujo.calcularDesglosePrecioEditor === 'function'
-        ? flujo.calcularDesglosePrecioEditor(item, tarifa)
-        : {
-            precioTotal: (item.precioBase != null ? Number(item.precioBase) : 0) + Number(tarifa.precioTramo1 || 0)
-          };
+        ? flujo.calcularDesglosePrecioEditor(item, tarifa, currentPrecioBajadaPlancha)
+        : calcularDesgloseActual();
       if (tarifa.precioTramo1 != null) {
+        item.precioBajadaPlancha = desglose.precioBajadaPlancha || 0;
         item.precio = desglose.precioTotal;
         item.precioListaUnitario = desglose.precioTotal;
       }
@@ -1189,7 +1219,10 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
 
-    await cargarTarifasEstampado(item.tecnica || 'SUBLIMACION', item.tarifaEstampadoId);
+    await Promise.all([
+      cargarTarifasEstampado(item.tecnica || 'SUBLIMACION', item.tarifaEstampadoId),
+      cargarPrecioBajadaPlancha()
+    ]);
     aplicarTarifaSeleccionadaAItem(currentTarifa);
     cargarCaraEnEditor(caraActual);
 

@@ -16,6 +16,7 @@ import com.analista.mzsublimaciones.model.TramoSublimacion;
 import com.analista.mzsublimaciones.repository.InsumoBaseRepository;
 import com.analista.mzsublimaciones.repository.ProductoRepository;
 import com.analista.mzsublimaciones.repository.TarifaEstampadoRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,7 +34,8 @@ import java.util.Map;
  * Motor oficial de precios en {@link BigDecimal} (escala 2, {@link RoundingMode#HALF_UP}).
  * Modelo componible: Precio Base del Producto (minorista o mayorista individual cuando las unidades
  * acumuladas de ese producto en el carrito alcanzan su {@link Producto#getCantidadMinimaMayorista()})
- * + Adicional fijo de estampa ({@link TarifaEstampado#getPrecioTramo1()}).
+ * + Adicional fijo de estampa ({@link TarifaEstampado#getPrecioTramo1()})
+ * + Bajada de plancha global para textiles personalizados (1× en 1 cara, 1,5× en Frente + espalda).
  * Productos distintos no acumulan entre sí y los {@link TipoProducto#DIGITAL_PACK} nunca suman
  * al conteo físico ni reciben descuento mayorista.
  */
@@ -41,6 +43,7 @@ import java.util.Map;
 public class PricingEngineService {
 
     public static final int DEFAULT_MINIMO_MAYORISTA = 10;
+    public static final BigDecimal FACTOR_BAJADA_DOBLE_CARA = new BigDecimal("1.50");
 
     private static final BigDecimal HALF = new BigDecimal("0.50");
     private static final BigDecimal ZERO = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
@@ -48,15 +51,27 @@ public class PricingEngineService {
     private final ProductoRepository productoRepository;
     private final TarifaEstampadoRepository tarifaRepository;
     private final InsumoBaseRepository insumoBaseRepository;
+    private final TarifaEstampadoService tarifaEstampadoService;
 
     public PricingEngineService(
             ProductoRepository productoRepository,
             TarifaEstampadoRepository tarifaRepository,
             InsumoBaseRepository insumoBaseRepository
     ) {
+        this(productoRepository, tarifaRepository, insumoBaseRepository, null);
+    }
+
+    @Autowired
+    public PricingEngineService(
+            ProductoRepository productoRepository,
+            TarifaEstampadoRepository tarifaRepository,
+            InsumoBaseRepository insumoBaseRepository,
+            TarifaEstampadoService tarifaEstampadoService
+    ) {
         this.productoRepository = productoRepository;
         this.tarifaRepository = tarifaRepository;
         this.insumoBaseRepository = insumoBaseRepository;
+        this.tarifaEstampadoService = tarifaEstampadoService;
     }
 
     @Transactional(readOnly = true)
@@ -267,8 +282,9 @@ public class PricingEngineService {
             requiereDosCaras = esEstampaDobleCara(tarifa.getNombreEstampa());
         }
 
-        BigDecimal precioLista = scale(precioBaseLista.add(adicionalEstampa));
-        BigDecimal precioAplicado = scale(precioBaseAplicado.add(adicionalEstampa));
+        BigDecimal bajadaPlancha = calcularBajadaPlancha(item, requiereDosCaras);
+        BigDecimal precioLista = scale(precioBaseLista.add(adicionalEstampa).add(bajadaPlancha));
+        BigDecimal precioAplicado = scale(precioBaseAplicado.add(adicionalEstampa).add(bajadaPlancha));
         BigDecimal costoBase = resolverCostoFijoProducto(item.producto(), item.insumo());
         BigDecimal costoUnitario = scale(costoBase.add(costoEstampa));
 
@@ -308,7 +324,8 @@ public class PricingEngineService {
                 minimoMayorista,
                 cantidadAcumuladaProducto,
                 faltanParaMayorista,
-                precioMayoristaBase
+                precioMayoristaBase,
+                bajadaPlancha
         );
 
         CotizacionItemInterno interno = new CotizacionItemInterno(publico, costoUnitario, costoSubtotal);
@@ -367,6 +384,24 @@ public class PricingEngineService {
 
     private int obtenerStockDisponible(Producto producto, InsumoBase insumo) {
         return insumo != null ? insumo.getStockActual() : producto.getStock();
+    }
+
+    private BigDecimal calcularBajadaPlancha(ItemPreparado item, boolean requiereDosCaras) {
+        if (!aplicaBajadaPlancha(item) || tarifaEstampadoService == null) {
+            return ZERO;
+        }
+        BigDecimal valorGlobal = scale(tarifaEstampadoService.obtenerValorPrecioBajadaPlancha());
+        if (valorGlobal.compareTo(BigDecimal.ZERO) <= 0) {
+            return ZERO;
+        }
+        return requiereDosCaras ? scale(valorGlobal.multiply(FACTOR_BAJADA_DOBLE_CARA)) : valorGlobal;
+    }
+
+    private boolean aplicaBajadaPlancha(ItemPreparado item) {
+        return item.tarifa() != null
+                && item.producto().getCategoriaComercial() == CategoriaProducto.TEXTIL
+                && (item.tecnicaAplicada() == TecnicaEstampado.SUBLIMACION
+                    || item.tecnicaAplicada() == TecnicaEstampado.DTF);
     }
 
     private boolean esEstampaDobleCara(String nombreEstampa) {

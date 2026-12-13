@@ -154,6 +154,7 @@ public class CajaSaldoService {
         pago.setFechaHora(ahora);
         Pago pagoGuardado = pagoRepository.save(pago);
 
+        EstadoPedidoV3 estadoAnterior = PedidoAcreditacionSupport.resolverEstadoV3Actual(pedido);
         PedidoAcreditacionSupport.ResultadoAcreditacion resultado = PedidoAcreditacionSupport.aplicarAcreditacionPago(
                 pedido,
                 nuevoPagado,
@@ -165,6 +166,12 @@ public class CajaSaldoService {
                 "Venta Caja"
         );
         pedidoRepository.save(pedido);
+        PedidoAcreditacionSupport.publicarCambioEstadoSiAplica(
+                eventPublisher,
+                pedido,
+                estadoAnterior,
+                pedido.getEstadoV3()
+        );
         PedidoAcreditacionSupport.publicarNotificacionSiAplica(
                 eventPublisher,
                 pedido,

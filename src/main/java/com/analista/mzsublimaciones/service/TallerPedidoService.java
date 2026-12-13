@@ -119,8 +119,15 @@ public class TallerPedidoService {
         }
         PedidoConOperador contexto = cargarPedidoYOperador(pedidoId, operadorEmail, true);
         Pedido pedido = contexto.pedido();
+        EstadoPedidoV3 estadoAnterior = PedidoAcreditacionSupport.resolverEstadoV3Actual(pedido);
         transicionarEstado(pedido, request.nuevoEstado());
         Pedido guardado = pedidoRepository.save(pedido);
+        PedidoAcreditacionSupport.publicarCambioEstadoSiAplica(
+                eventPublisher,
+                guardado,
+                estadoAnterior,
+                guardado.getEstadoV3()
+        );
         if (guardado.getEstadoV3() == EstadoPedidoV3.TERMINADO) {
             PedidoAcreditacionSupport.publicarNotificacionSiAplica(
                     eventPublisher,
@@ -165,10 +172,17 @@ public class TallerPedidoService {
             }
         }
 
+        EstadoPedidoV3 estadoAnterior = PedidoAcreditacionSupport.resolverEstadoV3Actual(pedido);
         pedido.setEstadoV3(EstadoPedidoV3.CANCELADO);
         pedido.setEstado("cancelado");
 
         Pedido guardado = pedidoRepository.save(pedido);
+        PedidoAcreditacionSupport.publicarCambioEstadoSiAplica(
+                eventPublisher,
+                guardado,
+                estadoAnterior,
+                guardado.getEstadoV3()
+        );
         return mapearDetalle(guardado, operador);
     }
 

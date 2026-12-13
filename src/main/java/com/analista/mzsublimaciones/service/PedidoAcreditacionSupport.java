@@ -6,6 +6,7 @@ import com.analista.mzsublimaciones.dto.response.CotizacionCarritoInterna;
 import com.analista.mzsublimaciones.dto.response.CotizacionItemInterno;
 import com.analista.mzsublimaciones.dto.response.CotizacionItemPublicoDto;
 import com.analista.mzsublimaciones.dto.request.CotizacionItemRequest;
+import com.analista.mzsublimaciones.dto.response.PedidoEstadoCambiadoEvent;
 import com.analista.mzsublimaciones.dto.response.PedidoNotificacionEvent;
 import com.analista.mzsublimaciones.model.CanalPedido;
 import com.analista.mzsublimaciones.model.CaraDiseno;
@@ -394,6 +395,43 @@ final class PedidoAcreditacionSupport {
         if (publisher != null && pedido != null && tipo != null) {
             publisher.publishEvent(new PedidoNotificacionEvent(pedido.getId(), tipo));
         }
+    }
+
+    static void publicarCambioEstadoSiAplica(
+            ApplicationEventPublisher publisher,
+            Pedido pedido,
+            EstadoPedidoV3 estadoAnterior,
+            EstadoPedidoV3 estadoNuevo
+    ) {
+        if (publisher == null || pedido == null || pedido.getId() <= 0 || estadoNuevo == null) {
+            return;
+        }
+        if (estadoAnterior != null && estadoAnterior == estadoNuevo) {
+            return;
+        }
+        publisher.publishEvent(new PedidoEstadoCambiadoEvent(pedido.getId(), estadoAnterior, estadoNuevo));
+    }
+
+    static EstadoPedidoV3 resolverEstadoV3Actual(Pedido pedido) {
+        if (pedido == null) {
+            return null;
+        }
+        if (pedido.getEstadoV3() != null) {
+            return pedido.getEstadoV3();
+        }
+        String legacy = pedido.getEstado() == null ? "" : pedido.getEstado().trim().toLowerCase(Locale.ROOT);
+        return switch (legacy) {
+            case "pendiente_pago" -> EstadoPedidoV3.PENDIENTE_PAGO;
+            case "pendiente", "pendiente_sena" -> EstadoPedidoV3.PENDIENTE_SENA;
+            case "senado" -> EstadoPedidoV3.SENADO;
+            case "confirmado" -> EstadoPedidoV3.CONFIRMADO;
+            case "produccion", "en_produccion" -> EstadoPedidoV3.EN_PRODUCCION;
+            case "terminado" -> EstadoPedidoV3.TERMINADO;
+            case "entregado" -> EstadoPedidoV3.ENTREGADO;
+            case "pagado_disponible" -> EstadoPedidoV3.PAGADO_DISPONIBLE;
+            case "cancelado" -> EstadoPedidoV3.CANCELADO;
+            default -> null;
+        };
     }
 
     static String resolverClienteNombre(Pedido pedido) {
