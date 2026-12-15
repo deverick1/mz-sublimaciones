@@ -53,6 +53,7 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -237,12 +238,11 @@ class CheckoutProServiceTest {
 
     @ParameterizedTest(name = "CA-02 / RN-02: {0} con {1} genera estado {2} y preferencia por {3}")
     @CsvSource({
-            "DIGITAL_PURO, SENA_50, PENDIENTE_PAGO, 10000.00",
             "DIGITAL_PURO, TOTAL_100, PENDIENTE_PAGO, 20000.00",
             "MIXTO, SENA_50, PENDIENTE_SENA, 10000.00",
             "MIXTO, TOTAL_100, PENDIENTE_SENA, 20000.00"
     })
-    @DisplayName("CA-02 / RN-02: Permite elección libre SENA_50 o TOTAL_100 en modalidades Digital Puro y Mixto")
+    @DisplayName("CA-02 / RN-02: Permite TOTAL_100 en Digital Puro y elección libre SENA_50 o TOTAL_100 en Mixto")
     void shouldAllowSena50OrTotal100AcrossAllModalities_whenCheckoutRequested(
             String modalidad,
             TipoPago tipoPago,
@@ -433,6 +433,131 @@ class CheckoutProServiceTest {
         assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
         assertEquals(expectedMessage, ex.getReason());
         verifyNoInteractions(pedidoRepository, mpClient);
+    }
+
+    @Test
+    @DisplayName("Digital Puro exige TOTAL_100 y rechaza SENA_50 con HTTP 400 Bad Request")
+    void shouldRejectSena50WithBadRequest_whenCartContainsOnlyDigitalPacks() {
+        // ARRANGE
+        Usuario usuarioAna = crearUsuario(100L, "Ana Pérez", "ana@correo.com", Rol.CLIENTE);
+        Cliente clienteAna = crearCliente(10, usuarioAna);
+        CheckoutProRequest request = new CheckoutProRequest(
+                TipoPago.SENA_50,
+                null,
+                null,
+                null,
+                List.of(new CheckoutProItemRequest(
+                        30, null, null, TecnicaEstampado.NONE, 1, null, null, null, List.of()
+                ))
+        );
+        CotizacionItemInterno pack = crearItemCotizado(
+                30,
+                "Pack PDF Sublimación",
+                TipoProducto.DIGITAL_PACK,
+                CategoriaProducto.DIGITAL,
+                TecnicaEstampado.NONE,
+                null,
+                null,
+                null,
+                null,
+                1,
+                false,
+                false,
+                new BigDecimal("20000.00"),
+                new BigDecimal("0.00")
+        );
+        CotizacionCarritoInterna cotizacion = crearCotizacionInterna(
+                List.of(pack),
+                new BigDecimal("20000.00"),
+                new BigDecimal("0.00"),
+                new BigDecimal("20000.00"),
+                new BigDecimal("10000.00"),
+                new BigDecimal("10000.00")
+        );
+
+        when(usuarioRepository.findByEmail("ana@correo.com")).thenReturn(Optional.of(usuarioAna));
+        when(clienteRepository.findByUsuarioId(100L)).thenReturn(Optional.of(clienteAna));
+        when(pricingEngineService.cotizarInterno(any())).thenReturn(cotizacion);
+
+        // ACT
+        ResponseStatusException ex = assertThrows(
+                ResponseStatusException.class,
+                () -> checkoutProService.iniciarCheckoutWeb(request, "ana@correo.com")
+        );
+
+        // ASSERT
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+        assertEquals(
+                "Los packs digitales requieren abonar el 100% del total para habilitar la descarga.",
+                ex.getReason()
+        );
+        verifyNoInteractions(pedidoRepository, mpClient);
+    }
+
+    @Test
+    @DisplayName("Digital Puro sin formaEntrega persiste formaEntrega='digital' y direccionEntrega=null")
+    void shouldForceDigitalDeliveryAndNullAddress_whenCartContainsOnlyDigitalPacks() {
+        // ARRANGE
+        Usuario usuarioAna = crearUsuario(100L, "Ana Pérez", "ana@correo.com", Rol.CLIENTE);
+        Cliente clienteAna = crearCliente(10, usuarioAna);
+        CheckoutProRequest request = new CheckoutProRequest(
+                TipoPago.TOTAL_100,
+                null,
+                "Av. Siempre Viva 742",
+                null,
+                List.of(new CheckoutProItemRequest(
+                        30, null, null, TecnicaEstampado.NONE, 1, null, null, null, List.of()
+                ))
+        );
+        CotizacionItemInterno pack = crearItemCotizado(
+                30,
+                "Pack PDF Sublimación",
+                TipoProducto.DIGITAL_PACK,
+                CategoriaProducto.DIGITAL,
+                TecnicaEstampado.NONE,
+                null,
+                null,
+                null,
+                null,
+                1,
+                false,
+                false,
+                new BigDecimal("20000.00"),
+                new BigDecimal("0.00")
+        );
+        CotizacionCarritoInterna cotizacion = crearCotizacionInterna(
+                List.of(pack),
+                new BigDecimal("20000.00"),
+                new BigDecimal("0.00"),
+                new BigDecimal("20000.00"),
+                new BigDecimal("10000.00"),
+                new BigDecimal("10000.00")
+        );
+
+        when(usuarioRepository.findByEmail("ana@correo.com")).thenReturn(Optional.of(usuarioAna));
+        when(clienteRepository.findByUsuarioId(100L)).thenReturn(Optional.of(clienteAna));
+        when(pricingEngineService.cotizarInterno(any())).thenReturn(cotizacion);
+        when(pedidoRepository.save(any(Pedido.class))).thenAnswer(invocation -> {
+            Pedido saved = invocation.getArgument(0);
+            if (saved.getId() == 0) saved.setId(205);
+            return saved;
+        });
+        when(mpClient.crearPreferencia(any(MpPreferenciaRequest.class)))
+                .thenReturn(new MpPreferenciaCreada("PREF-205", "https://mp.test/init/205"));
+
+        // ACT
+        CheckoutProResponse response = checkoutProService.iniciarCheckoutWeb(request, "ana@correo.com");
+
+        // ASSERT
+        assertEquals(205, response.pedidoId());
+        assertEquals(TipoPago.TOTAL_100, response.tipoPago());
+        assertEquals(new BigDecimal("20000.00"), response.montoACobrar());
+
+        ArgumentCaptor<Pedido> pedidoCaptor = ArgumentCaptor.forClass(Pedido.class);
+        verify(pedidoRepository, org.mockito.Mockito.atLeastOnce()).save(pedidoCaptor.capture());
+        Pedido guardado = pedidoCaptor.getAllValues().get(pedidoCaptor.getAllValues().size() - 1);
+        assertEquals("digital", guardado.getFormaEntrega());
+        assertNull(guardado.getDireccionEntrega());
     }
 
     static Stream<Arguments> invalidCheckoutRequestsProvider() {

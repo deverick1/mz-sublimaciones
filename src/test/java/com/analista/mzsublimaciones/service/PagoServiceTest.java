@@ -2,11 +2,16 @@ package com.analista.mzsublimaciones.service;
 
 import com.analista.mzsublimaciones.dto.request.RegistrarPagoRequest;
 import com.analista.mzsublimaciones.model.Cliente;
+import com.analista.mzsublimaciones.model.EstadoPedidoV3;
 import com.analista.mzsublimaciones.model.Pago;
 import com.analista.mzsublimaciones.model.Pedido;
+import com.analista.mzsublimaciones.model.PedidoItem;
+import com.analista.mzsublimaciones.model.Producto;
+import com.analista.mzsublimaciones.model.TipoProducto;
 import com.analista.mzsublimaciones.repository.ClienteRepository;
 import com.analista.mzsublimaciones.repository.PagoRepository;
 import com.analista.mzsublimaciones.repository.PedidoRepository;
+import com.analista.mzsublimaciones.repository.ProductoRepository;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -140,7 +145,56 @@ class PagoServiceTest {
         verify(pedidoRepository).save(pedido);
     }
 
-    // =========================================================================
+    @Test
+    @DisplayName("Saldar al 100% un pedido de pack digital por transferencia habilita la descarga y marca PAGADO_DISPONIBLE")
+    void shouldEnableDigitalPackDownload_whenTransferPaymentSettlesDigitalOrder() {
+        // ARRANGE
+        ProductoRepository productoRepository = mock(ProductoRepository.class);
+        PagoService pagoServiceConProductos = new PagoService(
+                pagoRepository, pedidoRepository, clienteRepository, productoRepository
+        );
+
+        Producto pack = new Producto();
+        pack.setId(30);
+        pack.setNombre("Pack PDF");
+        pack.setTipo(TipoProducto.DIGITAL_PACK);
+
+        Pedido pedido = crearPedidoBase(202, 12000.00, 12000.00, Pedido.FINANCIERO_PENDIENTE, false);
+        pedido.setFormaEntrega("digital");
+        PedidoItem item = new PedidoItem();
+        item.setId(501);
+        item.setPedido(pedido);
+        item.setProductoId(30);
+        item.setNombreProducto("Pack PDF");
+        item.setCantidad(1);
+        item.setPrecioUnitario(12000.00);
+        item.setDescargaHabilitada(false);
+        pedido.getItems().add(item);
+
+        when(pedidoRepository.findByIdForUpdate(202)).thenReturn(Optional.of(pedido));
+        when(pagoRepository.findByPedidoId(202)).thenReturn(Collections.emptyList());
+        when(productoRepository.findById(30)).thenReturn(Optional.of(pack));
+        when(pagoRepository.save(any(Pago.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(pedidoRepository.save(any(Pedido.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        RegistrarPagoRequest request = new RegistrarPagoRequest();
+        request.setPedidoId(202);
+        request.setMonto(12000.00);
+        request.setMetodo("Transferencia");
+        request.setCanalRecepcion("WhatsApp");
+        request.setReferenciaComprobante("TRF-DIGITAL-01");
+        request.setFecha(LocalDate.now());
+
+        // ACT
+        pagoServiceConProductos.registrarPago(request);
+
+        // ASSERT
+        assertTrue(pedido.isPagado());
+        assertEquals(0.0, pedido.getSaldoRestante());
+        assertTrue(item.isDescargaHabilitada());
+        assertEquals(EstadoPedidoV3.PAGADO_DISPONIBLE, pedido.getEstadoV3());
+        assertEquals("entregado", pedido.getEstado());
+    }
     // REGLAS DE NEGOCIO Y CASOS DE BORDE (EDGE CASES) - RN-01 a RN-05
     // =========================================================================
 

@@ -296,12 +296,26 @@
   const orderForm = document.getElementById('orderForm');
   const orderMsg = document.getElementById('orderMsg');
   const orderSummary = document.getElementById('orderSummary');
+  const orderEntregaGroup = document.getElementById('orderEntregaGroup');
   const orderEntrega = document.getElementById('orderEntrega');
+  const orderDigitalNotice = document.getElementById('orderDigitalNotice');
+  const orderDigitalNoticeText = document.getElementById('orderDigitalNoticeText');
   const orderDireccionGroup = document.getElementById('orderDireccionGroup');
   const orderDireccion = document.getElementById('orderDireccion');
   const orderSubmitBtn = document.getElementById('orderSubmitBtn');
   const btnCopiarAlias = document.getElementById('btnCopiarAlias');
   const mpLoginNotice = document.getElementById('mpLoginNotice');
+  const bankDetailsTitle = document.getElementById('bankDetailsTitle');
+
+  function isSoloDigitalCart(items) {
+    const list = Array.isArray(items) ? items : cartItems;
+    return list.length > 0 && list.every((i) => i && i.tipo === 'DIGITAL_PACK');
+  }
+
+  function hasDigitalCartItem(items) {
+    const list = Array.isArray(items) ? items : cartItems;
+    return list.some((i) => i && i.tipo === 'DIGITAL_PACK');
+  }
 
   let configuracionPagoPublica = {
     titular: 'MZ Sublimaciones (Alexis Marangoni)',
@@ -387,8 +401,24 @@
   }
 
   function updateCheckoutPaymentUi() {
+    const soloDigital = isSoloDigitalCart(cartItems);
     const metodoPago = document.querySelector('input[name="orderMetodoPago"]:checked')?.value || 'mercadopago';
-    const tipoCobro = document.querySelector('input[name="orderTipoCobro"]:checked')?.value || 'senia';
+    const optCobroSenia = document.getElementById('optCobroSenia');
+    const radioSenia = document.querySelector('input[name="orderTipoCobro"][value="senia"]');
+    const radioTotal = document.querySelector('input[name="orderTipoCobro"][value="total"]');
+
+    if (optCobroSenia) optCobroSenia.hidden = soloDigital;
+    if (radioSenia) {
+      radioSenia.disabled = soloDigital;
+      if (soloDigital) radioSenia.checked = false;
+    }
+    if (soloDigital && radioTotal) {
+      radioTotal.checked = true;
+    }
+
+    const tipoCobro = soloDigital
+      ? 'total'
+      : (document.querySelector('input[name="orderTipoCobro"]:checked')?.value || 'senia');
     const total = cartTotal();
     const serverQuote = window.mzCart && window.mzCart.ultimaCotizacion;
     const senia = serverQuote && serverQuote.montoSena50 != null
@@ -405,6 +435,11 @@
 
     if (mpMontoSenia) mpMontoSenia.textContent = money(senia);
     if (mpMontoTotal) mpMontoTotal.textContent = money(total);
+    if (bankDetailsTitle) {
+      bankDetailsTitle.textContent = soloDigital
+        ? 'Datos para transferir (100% Total)'
+        : 'Datos para transferir (50% o 100%)';
+    }
 
     if (mpOpcionesGroup) mpOpcionesGroup.hidden = (metodoPago !== 'mercadopago');
     if (transferenciaInfoGroup) transferenciaInfoGroup.hidden = (metodoPago !== 'transferencia');
@@ -454,11 +489,24 @@
       orderSubmitBtn.disabled = false;
     }
     if (orderDireccionGroup) orderDireccionGroup.hidden = true;
-    const soloDigital = cartItems.length > 0 && cartItems.every((i) => i.tipo === 'DIGITAL_PACK');
+    const soloDigital = isSoloDigitalCart(cartItems);
+    const tieneDigital = hasDigitalCartItem(cartItems);
+    if (orderEntregaGroup) {
+      orderEntregaGroup.hidden = soloDigital;
+    }
     if (orderEntrega) {
+      orderEntrega.required = !soloDigital;
       const digitalOpt = orderEntrega.querySelector('option[value="digital"]');
-      if (digitalOpt) digitalOpt.hidden = !soloDigital;
-      orderEntrega.value = soloDigital && digitalOpt ? 'digital' : 'retiro';
+      if (digitalOpt) digitalOpt.hidden = true;
+      orderEntrega.value = soloDigital ? 'digital' : 'retiro';
+    }
+    if (orderDigitalNotice) {
+      orderDigitalNotice.hidden = !tieneDigital;
+      if (orderDigitalNoticeText) {
+        orderDigitalNoticeText.innerHTML = soloDigital
+          ? 'Tu compra es un producto digital y no requiere envío físico. Una vez acreditado el 100% del pago, podrás descargar tu pack PDF en <strong>Mi Perfil → Mis Descargas</strong>.'
+          : 'Tu carrito incluye un pack PDF digital: elegí la forma de entrega para los productos físicos. El pack digital se habilitará en <strong>Mi Perfil → Mis Descargas</strong> al completar el 100% del pago.';
+      }
     }
 
     const user = typeof window.getUser === 'function' ? window.getUser() : null;
@@ -677,12 +725,15 @@
       const user = typeof window.getUser === 'function' ? window.getUser() : null;
       const nombre = nombreInput?.value.trim() || '';
       const telefono = telefonoInput?.value.trim() || '';
+      const soloDigital = isSoloDigitalCart(cartItems);
       const email = user?.email || '';
-      const entrega = orderEntrega?.value || '';
-      const direccion = orderDireccion?.value.trim() || '';
+      const entrega = soloDigital ? 'digital' : (orderEntrega?.value || '');
+      const direccion = soloDigital ? '' : (orderDireccion?.value.trim() || '');
       const notas = '';
       const metodoPago = document.querySelector('input[name="orderMetodoPago"]:checked')?.value || 'mercadopago';
-      const tipoCobro = document.querySelector('input[name="orderTipoCobro"]:checked')?.value || 'senia';
+      const tipoCobro = soloDigital
+        ? 'total'
+        : (document.querySelector('input[name="orderTipoCobro"]:checked')?.value || 'senia');
 
       if (!nombre) {
         if (nombreInput) {
@@ -704,20 +755,22 @@
         return;
       }
 
-      if (entrega === 'envio' && !direccion) {
-        if (orderDireccion) {
-          orderDireccion.setAttribute('aria-invalid', 'true');
-          orderDireccion.focus();
+      if (!soloDigital) {
+        if (entrega === 'envio' && !direccion) {
+          if (orderDireccion) {
+            orderDireccion.setAttribute('aria-invalid', 'true');
+            orderDireccion.focus();
+          }
+          orderMsg.style.color = '#D6336C';
+          orderMsg.textContent = 'Ingresá la dirección de envío.';
+          return;
         }
-        orderMsg.style.color = '#D6336C';
-        orderMsg.textContent = 'Ingresá la dirección de envío.';
-        return;
-      }
 
-      if (!['envio', 'retiro', 'digital'].includes(entrega)) {
-        orderMsg.style.color = '#D6336C';
-        orderMsg.textContent = 'Elegí una forma de entrega válida.';
-        return;
+        if (!['envio', 'retiro'].includes(entrega)) {
+          orderMsg.style.color = '#D6336C';
+          orderMsg.textContent = 'Elegí una forma de entrega válida.';
+          return;
+        }
       }
 
       if (!cartItems.length) {
@@ -880,11 +933,15 @@
           );
           const waLink = `https://wa.me/${waNum}?text=${waMsg}`;
 
+          const mensajeEstadoTransferencia = soloDigital
+            ? 'Tu pedido quedó en estado <strong>Pendiente de pago</strong>. Realizá la transferencia por el 100% y envianos tu comprobante; al acreditarse podrás descargar tu pack PDF desde <strong>Mi Perfil → Mis Descargas</strong>.'
+            : 'Tu pedido quedó en estado <strong>Pendiente de pago</strong>. Realizá la transferencia y envianos tu comprobante para iniciar la producción.';
+
           orderMsg.style.color = '#059669';
           orderMsg.innerHTML = `
             <div style="background:#ecfdf5; border:1px solid #10b981; border-radius:8px; padding:14px; margin-top:8px; text-align:left;">
               <p style="margin:0 0 6px; font-weight:700; color:#065f46; font-size:1rem;">🎉 ¡Pedido #${pedido.pedidoId} registrado con éxito!</p>
-              <p style="margin:0 0 8px; font-size:0.875rem; color:#047857;">Tu pedido quedó en estado <strong>Pendiente de pago</strong>. Realizá la transferencia y envianos tu comprobante para iniciar la producción.</p>
+              <p style="margin:0 0 8px; font-size:0.875rem; color:#047857;">${mensajeEstadoTransferencia}</p>
               <div style="font-size:0.82rem; background:#fff; padding:10px; border-radius:6px; border:1px dashed #6ee7b7; margin-bottom:12px; color:#1e293b; line-height:1.4;">
                 <strong>Datos de transferencia:</strong><br>
                 ${escapeHtml(pedido.instruccionesTransferencia || 'CBU: 0000003100010002000300 | Alias: MZ.SUBLIMACIONES.MP | Titular: Alexis Marangoni')}

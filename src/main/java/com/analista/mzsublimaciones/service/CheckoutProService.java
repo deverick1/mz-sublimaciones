@@ -112,6 +112,12 @@ public class CheckoutProService {
 
         boolean esDigitalPuro = cotizacion.items().stream()
                 .allMatch(it -> it.publico().tipoProducto() == TipoProducto.DIGITAL_PACK);
+        if (esDigitalPuro && request.tipoPago() != TipoPago.TOTAL_100) {
+            throw error(
+                    HttpStatus.BAD_REQUEST,
+                    "Los packs digitales requieren abonar el 100% del total para habilitar la descarga."
+            );
+        }
         EstadoPedidoV3 estadoInicial = esDigitalPuro
                 ? EstadoPedidoV3.PENDIENTE_PAGO
                 : EstadoPedidoV3.PENDIENTE_SENA;
@@ -323,7 +329,7 @@ public class CheckoutProService {
         pedido.setRequiereReposicion(false);
         pedido.setStockDescontado(false);
         pedido.setFormaEntrega(resolverFormaEntregaTexto(request.formaEntrega(), esDigitalPuro));
-        pedido.setDireccionEntrega(request.direccionEntrega() != null && !request.direccionEntrega().isBlank()
+        pedido.setDireccionEntrega(!esDigitalPuro && request.direccionEntrega() != null && !request.direccionEntrega().isBlank()
                 ? request.direccionEntrega().trim()
                 : null);
         pedido.setNotas(request.notas() != null && !request.notas().isBlank() ? request.notas().trim() : null);
@@ -394,8 +400,11 @@ public class CheckoutProService {
     }
 
     private String resolverFormaEntregaTexto(FormaEntrega formaEntrega, boolean esDigitalPuro) {
+        if (esDigitalPuro) {
+            return "digital";
+        }
         if (formaEntrega == null) {
-            return esDigitalPuro ? "digital" : "retiro";
+            return "retiro";
         }
         return switch (formaEntrega) {
             case ENVIO -> "envio";

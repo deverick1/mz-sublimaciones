@@ -2,11 +2,14 @@ package com.analista.mzsublimaciones.service;
 
 import com.analista.mzsublimaciones.dto.request.RegistrarPagoRequest;
 import com.analista.mzsublimaciones.model.Cliente;
+import com.analista.mzsublimaciones.model.EstadoPedidoV3;
 import com.analista.mzsublimaciones.model.Pago;
 import com.analista.mzsublimaciones.model.Pedido;
 import com.analista.mzsublimaciones.repository.ClienteRepository;
 import com.analista.mzsublimaciones.repository.PagoRepository;
 import com.analista.mzsublimaciones.repository.PedidoRepository;
+import com.analista.mzsublimaciones.repository.ProductoRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -26,15 +29,27 @@ public class PagoService {
     private final PagoRepository pagoRepository;
     private final PedidoRepository pedidoRepository;
     private final ClienteRepository clienteRepository;
+    private final ProductoRepository productoRepository;
 
     public PagoService(
             PagoRepository pagoRepository,
             PedidoRepository pedidoRepository,
             ClienteRepository clienteRepository
     ) {
+        this(pagoRepository, pedidoRepository, clienteRepository, null);
+    }
+
+    @Autowired
+    public PagoService(
+            PagoRepository pagoRepository,
+            PedidoRepository pedidoRepository,
+            ClienteRepository clienteRepository,
+            ProductoRepository productoRepository
+    ) {
         this.pagoRepository = pagoRepository;
         this.pedidoRepository = pedidoRepository;
         this.clienteRepository = clienteRepository;
+        this.productoRepository = productoRepository;
     }
 
     public List<Pago> listarPagos() {
@@ -95,9 +110,11 @@ public class PagoService {
         if (nuevoSaldo.compareTo(BigDecimal.ZERO) == 0) {
             pedido.setEstadoFinanciero(Pedido.FINANCIERO_PAGADO);
             pedido.setPagado(true);
+            actualizarDescargasDigitalesSiCorresponde(pedido, true);
         } else {
             pedido.setEstadoFinanciero(Pedido.FINANCIERO_SENIADO);
             pedido.setPagado(false);
+            actualizarDescargasDigitalesSiCorresponde(pedido, false);
         }
 
         Cliente cliente = resolverCliente(request.obtenerClienteId(), pedido.getCliente());
@@ -148,12 +165,15 @@ public class PagoService {
                 if (totalPagado.compareTo(BigDecimal.ZERO) == 0) {
                     pedidoBloqueado.setEstadoFinanciero(Pedido.FINANCIERO_PENDIENTE);
                     pedidoBloqueado.setPagado(false);
+                    actualizarDescargasDigitalesSiCorresponde(pedidoBloqueado, false);
                 } else if (saldoRecalculado.compareTo(BigDecimal.ZERO) == 0) {
                     pedidoBloqueado.setEstadoFinanciero(Pedido.FINANCIERO_PAGADO);
                     pedidoBloqueado.setPagado(true);
+                    actualizarDescargasDigitalesSiCorresponde(pedidoBloqueado, true);
                 } else {
                     pedidoBloqueado.setEstadoFinanciero(Pedido.FINANCIERO_SENIADO);
                     pedidoBloqueado.setPagado(false);
+                    actualizarDescargasDigitalesSiCorresponde(pedidoBloqueado, false);
                 }
 
                 pedidoRepository.save(pedidoBloqueado);
@@ -166,6 +186,33 @@ public class PagoService {
         List<Pago> todos = pagoRepository.findAll();
         for (Pago pago : todos) {
             eliminarPago(pago.getId());
+        }
+    }
+
+    private void actualizarDescargasDigitalesSiCorresponde(Pedido pedido, boolean saldado) {
+        if (productoRepository == null || pedido == null || pedido.getItems() == null || pedido.getItems().isEmpty()) {
+            return;
+        }
+        PedidoAcreditacionSupport.ClasificacionItems clasificacion =
+                PedidoAcreditacionSupport.clasificarItems(pedido.getItems(), productoRepository);
+        if (!clasificacion.tieneDigital()) {
+            return;
+        }
+        PedidoAcreditacionSupport.habilitarDescargasDigitales(
+                pedido.getItems(),
+                clasificacion.productosPorId(),
+                saldado
+        );
+        if (!clasificacion.tieneFisico()) {
+            if (saldado) {
+                pedido.setEstadoV3(EstadoPedidoV3.PAGADO_DISPONIBLE);
+                pedido.setEstado("entregado");
+            } else {
+                pedido.setEstadoV3(EstadoPedidoV3.PENDIENTE_PAGO);
+                if ("entregado".equalsIgnoreCase(pedido.getEstado())) {
+                    pedido.setEstado("pendiente");
+                }
+            }
         }
     }
 

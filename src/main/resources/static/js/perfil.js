@@ -89,6 +89,52 @@
     return list;
   }
 
+  function resolverEstadoDescarga(descarga) {
+    if (!descarga || typeof descarga !== 'object') {
+      return {
+        estado: 'pendiente_pago',
+        habilitada: false,
+        puedePagarSaldo: false,
+        badgeClass: 'badge-descarga--pendiente',
+        badgeText: 'Pendiente de pago'
+      };
+    }
+
+    const habilitada = descarga.descargaHabilitada === true && Boolean(descarga.descargaUrl);
+    if (habilitada) {
+      return {
+        estado: 'disponible',
+        habilitada: true,
+        puedePagarSaldo: false,
+        badgeClass: 'badge-descarga--ok',
+        badgeText: 'Pagado / Disponible'
+      };
+    }
+
+    const estadoFin = String(descarga.estadoFinanciero || '').trim().toUpperCase();
+    const total = Number(descarga.totalPedido || 0);
+    const saldo = Number(descarga.saldoPendiente != null ? descarga.saldoPendiente : total);
+    const tienePagoParcial = estadoFin === 'SENIADO' || (total > 0 && saldo > 0 && saldo < total);
+
+    if (tienePagoParcial) {
+      return {
+        estado: 'seniado',
+        habilitada: false,
+        puedePagarSaldo: true,
+        badgeClass: 'badge-descarga--senado',
+        badgeText: 'Seña abonada — Saldo pendiente'
+      };
+    }
+
+    return {
+      estado: 'pendiente_pago',
+      habilitada: false,
+      puedePagarSaldo: false,
+      badgeClass: 'badge-descarga--pendiente',
+      badgeText: 'Pendiente de pago'
+    };
+  }
+
   if (typeof document !== 'undefined') {
     const TOKEN_KEY = 'mzsub_token';
     const AUTH_KEY = 'mzsub_user';
@@ -583,8 +629,9 @@
             ${itemsHtml}
 
             <p class="pedido-meta">
-              Entrega: ${p.fechaEntrega ? esc(formatDate(p.fechaEntrega)) : 'A coordinar'}
-              ${p.formaEntrega ? ` · ${p.formaEntrega === 'envio' ? 'Envío a domicilio' : 'Retiro en taller'}` : ''}
+              ${String(p.formaEntrega || '').toLowerCase() === 'digital'
+                ? 'Entrega digital · Disponible en Mi Perfil → Mis Descargas al saldar el 100%'
+                : `Entrega: ${p.fechaEntrega ? esc(formatDate(p.fechaEntrega)) : 'A coordinar'}${p.formaEntrega ? ` · ${p.formaEntrega === 'envio' ? 'Envío a domicilio' : 'Retiro en taller'}` : ''}`}
             </p>
 
             <div class="pedido-finanzas-box">
@@ -670,14 +717,24 @@
       }
 
       descargasGrid.innerHTML = descargas.map((d) => {
-        const habilitada = d.descargaHabilitada === true && Boolean(d.descargaUrl);
-        const badgeHtml = habilitada
-          ? '<span class="badge-descarga badge-descarga--ok">Pagado / Disponible</span>'
-          : '<span class="badge-descarga badge-descarga--senado">Señado 50% — Pendiente de saldo</span>';
+        const infoEstado = resolverEstadoDescarga(d);
+        const badgeHtml = `<span class="badge-descarga ${infoEstado.badgeClass}">${esc(infoEstado.badgeText)}</span>`;
 
-        const actionHtml = habilitada
-          ? `<a href="${esc(d.descargaUrl)}" class="btn-perfil-primary btn-descargar-pack">Descargar Pack</a>`
-          : `<button type="button" class="btn-perfil-primary btn-pagar-saldo" data-pedido-saldo="${esc(String(d.pedidoId))}">Pagar Saldo 50% (${moneyFn(d.saldoPendiente)})</button>`;
+        const waMsg = encodeURIComponent(
+          `¡Hola MZ Sublimaciones! Quiero enviar el comprobante o consultar por el pago de mi pack digital del pedido #${d.pedidoId} (${d.nombrePack || 'Pack Digital'}).`
+        );
+        const waLink = `https://wa.me/5493624941616?text=${waMsg}`;
+
+        let pendingNoteHtml = '';
+        let actionHtml = '';
+        if (infoEstado.habilitada) {
+          actionHtml = `<a href="${esc(d.descargaUrl)}" class="btn-perfil-primary btn-descargar-pack">Descargar Pack</a>`;
+        } else if (infoEstado.puedePagarSaldo) {
+          actionHtml = `<button type="button" class="btn-perfil-primary btn-pagar-saldo" data-pedido-saldo="${esc(String(d.pedidoId))}">Pagar saldo restante (${moneyFn(d.saldoPendiente)})</button>`;
+        } else {
+          pendingNoteHtml = '<p class="descarga-pending-note">Pago pendiente de acreditación. La descarga se habilitará automáticamente al confirmarse el 100% del pago.</p>';
+          actionHtml = `<a href="${waLink}" target="_blank" rel="noopener noreferrer" class="btn-wa-pedido">Enviar comprobante por WhatsApp</a>`;
+        }
 
         return `
           <article class="pedido-card descarga-card">
@@ -699,9 +756,10 @@
                 <span>${moneyFn(d.totalPedido)}</span>
               </div>
               ${Number(d.saldoPendiente || 0) > 0
-                ? `<div class="pedido-saldo-row"><span>Saldo pendiente</span><span>${moneyFn(d.saldoPendiente)}</span></div>`
+                ? `<div class="pedido-saldo-row"><span>${infoEstado.puedePagarSaldo ? 'Saldo pendiente' : 'Pendiente de pago'}</span><span>${moneyFn(d.saldoPendiente)}</span></div>`
                 : ''}
             </div>
+            ${pendingNoteHtml}
             <div class="pedido-card-actions">${actionHtml}</div>
           </article>
         `;
@@ -1024,6 +1082,7 @@
     normalizarEstadoPerfil,
     obtenerPasoProgresoPedido,
     calcularResumenPerfil,
-    filtrarPedidosPerfil
+    filtrarPedidosPerfil,
+    resolverEstadoDescarga
   };
 });

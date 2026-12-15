@@ -519,7 +519,11 @@ class AdminTarifasYCheckoutModalTest {
                         containsString("class=\"checkout-dialog\""),
                         containsString("id=\"orderNombre\""),
                         containsString("id=\"orderTelefono\""),
+                        containsString("id=\"orderEntregaGroup\""),
                         containsString("id=\"orderEntrega\""),
+                        containsString("id=\"orderDigitalNotice\""),
+                        containsString("Mi Perfil → Mis Descargas"),
+                        containsString("id=\"bankDetailsTitle\""),
                         containsString("id=\"orderDireccion\""),
                         containsString("name=\"orderMetodoPago\""),
                         containsString("name=\"orderTipoCobro\""),
@@ -561,8 +565,12 @@ class AdminTarifasYCheckoutModalTest {
 
         assertTrue(carritoEstadoJs.contains("showModal"), "carrito-estado.js debe abrir checkout con showModal()");
         assertTrue(carritoEstadoJs.contains("HTMLDialogElement"), "carrito-estado.js debe incluir guard de closedBy");
+        assertTrue(carritoEstadoJs.contains("isSoloDigitalCart"), "carrito-estado.js debe detectar carritos 100% digitales");
+        assertTrue(carritoEstadoJs.contains("orderEntregaGroup"), "carrito-estado.js debe ocultar la forma de entrega en packs digitales");
+        assertTrue(carritoEstadoJs.contains("orderDigitalNotice"), "carrito-estado.js debe mostrar el aviso de descarga digital");
 
         assertTrue(carritoCss.contains("checkout-dialog:modal"), "carrito.css debe estilizar checkout-dialog:modal");
+        assertTrue(carritoCss.contains(".checkout-digital-notice"), "carrito.css debe estilizar el aviso de descarga digital");
         assertTrue(carritoCss.contains("overscroll-behavior: contain"), "carrito.css debe contener el scroll bajo el modal");
         assertTrue(carritoCss.contains(".payment-method-selector"), "carrito.css debe estilizar métodos de pago");
         assertTrue(carritoCss.contains(".bank-details-card"), "carrito.css debe estilizar datos bancarios");

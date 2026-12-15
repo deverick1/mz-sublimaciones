@@ -82,7 +82,9 @@ export default function CheckoutScreen() {
   const [direccionEntrega, setDireccionEntrega] = useState('');
   const [notas, setNotas] = useState('');
   const [metodoPago, setMetodoPago] = useState<MetodoPago>('mercadopago');
-  const [tipoPagoMp, setTipoPagoMp] = useState<TipoCobroChoice>('SENA_50');
+  const [tipoPagoMp, setTipoPagoMp] = useState<TipoCobroChoice>(
+    soloDigital ? 'TOTAL_100' : 'SENA_50'
+  );
 
   const [nombreContacto, setNombreContacto] = useState(user?.nombre ?? '');
   const [telefonoContacto, setTelefonoContacto] = useState('');
@@ -95,6 +97,7 @@ export default function CheckoutScreen() {
   useEffect(() => {
     if (soloDigital) {
       setFormaEntrega('DIGITAL');
+      setTipoPagoMp('TOTAL_100');
     } else if (formaEntrega === 'DIGITAL') {
       setFormaEntrega('RETIRO');
     }
@@ -457,7 +460,7 @@ export default function CheckoutScreen() {
                   Mercado Pago
                 </Text>
                 <Text style={[styles.optionTileSub, { color: palette.textMuted }]}>
-                  Seña 50% o Total
+                  {soloDigital ? 'Pago 100% Total' : 'Seña 50% o Total'}
                 </Text>
               </Pressable>
 
@@ -510,27 +513,29 @@ export default function CheckoutScreen() {
                 ) : null}
 
                 <View style={styles.optionsRow}>
-                  <Pressable
-                    onPress={() => setTipoPagoMp('SENA_50')}
-                    style={[
-                      styles.optionTile,
-                      {
-                        backgroundColor:
-                          tipoPagoMp === 'SENA_50' ? palette.accentSoft : palette.surface2,
-                        borderColor: tipoPagoMp === 'SENA_50' ? palette.accent : palette.border,
-                      },
-                    ]}>
-                    <Text
+                  {!soloDigital ? (
+                    <Pressable
+                      onPress={() => setTipoPagoMp('SENA_50')}
                       style={[
-                        styles.optionTileTitle,
-                        { color: tipoPagoMp === 'SENA_50' ? palette.accent : palette.text },
+                        styles.optionTile,
+                        {
+                          backgroundColor:
+                            tipoPagoMp === 'SENA_50' ? palette.accentSoft : palette.surface2,
+                          borderColor: tipoPagoMp === 'SENA_50' ? palette.accent : palette.border,
+                        },
                       ]}>
-                      Seña 50%
-                    </Text>
-                    <Text style={[styles.optionPrice, { color: palette.text }]}>
-                      {formatArsMoney(montoSena50)}
-                    </Text>
-                  </Pressable>
+                      <Text
+                        style={[
+                          styles.optionTileTitle,
+                          { color: tipoPagoMp === 'SENA_50' ? palette.accent : palette.text },
+                        ]}>
+                        Seña 50%
+                      </Text>
+                      <Text style={[styles.optionPrice, { color: palette.text }]}>
+                        {formatArsMoney(montoSena50)}
+                      </Text>
+                    </Pressable>
+                  ) : null}
 
                   <Pressable
                     onPress={() => setTipoPagoMp('TOTAL_100')}

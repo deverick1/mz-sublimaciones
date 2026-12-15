@@ -3,11 +3,13 @@ package com.analista.mzsublimaciones.service;
 import com.analista.mzsublimaciones.dto.request.CheckoutPedidoRequest;
 import com.analista.mzsublimaciones.dto.response.CheckoutPedidoResponse;
 import com.analista.mzsublimaciones.model.Cliente;
+import com.analista.mzsublimaciones.model.EstadoPedidoV3;
 import com.analista.mzsublimaciones.model.Pedido;
 import com.analista.mzsublimaciones.model.PedidoItem;
 import com.analista.mzsublimaciones.model.PedidoItemDiseno;
 import com.analista.mzsublimaciones.model.Producto;
 import com.analista.mzsublimaciones.model.ProductoVariante;
+import com.analista.mzsublimaciones.model.TipoProducto;
 import com.analista.mzsublimaciones.repository.ClienteRepository;
 import com.analista.mzsublimaciones.repository.PedidoRepository;
 import com.analista.mzsublimaciones.repository.ProductoRepository;
@@ -26,6 +28,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -349,6 +352,91 @@ class CheckoutServiceTest {
         assertNotNull(guardado);
         assertEquals(expectedTotal, guardado.getMonto());
         assertEquals(expectedUnitPrice, guardado.getItems().get(0).getPrecioUnitario());
+    }
+
+    @ParameterizedTest(name = "Pack PDF digital por transferencia acepta formaEntrega=\"{0}\" sin exigir stock físico")
+    @CsvSource(value = {
+            "digital",
+            "''",
+            "null"
+    }, nullValues = "null")
+    @DisplayName("Registra pedido de pack PDF por transferencia sin forma de entrega física ni stock")
+    void shouldRegisterDigitalPackTransferOrderWithoutPhysicalDeliveryOrStock(String formaEntregaInput) {
+        // ARRANGE
+        Producto packDigital = productoPackDigitalPublicado();
+        stubBasePersistence("cliente@example.com", "3624000000", 88, packDigital);
+
+        CheckoutPedidoRequest request = new CheckoutPedidoRequest(
+                "Ana Pérez",
+                "3624000000",
+                "cliente@example.com",
+                formaEntregaInput,
+                "",
+                "",
+                "transferencia",
+                "total",
+                List.of(new CheckoutPedidoRequest.Item(30, 1, "Pack Digital"))
+        );
+
+        // ACT
+        CheckoutPedidoResponse response = checkoutService.registrarPedido(request);
+
+        // ASSERT
+        assertEquals(88, response.pedidoId());
+        assertEquals("pendiente", response.estado());
+        assertEquals(12500.0, response.total());
+
+        ArgumentCaptor<Pedido> captor = ArgumentCaptor.forClass(Pedido.class);
+        verify(pedidoRepository).save(captor.capture());
+        Pedido guardado = captor.getValue();
+        assertEquals("digital", guardado.getFormaEntrega());
+        assertNull(guardado.getDireccionEntrega());
+        assertEquals(EstadoPedidoV3.PENDIENTE_PAGO, guardado.getEstadoV3());
+    }
+
+    @Test
+    @DisplayName("Carrito mixto (físico + pack PDF) exige forma de entrega física y rechaza formaEntrega=digital")
+    void shouldRejectDigitalDelivery_whenCartContainsPhysicalAndDigitalItems() {
+        // ARRANGE
+        Producto fisico = productoPublicado();
+        Producto packDigital = productoPackDigitalPublicado();
+        when(productoRepository.findById(7)).thenReturn(Optional.of(fisico));
+        when(productoRepository.findById(30)).thenReturn(Optional.of(packDigital));
+
+        CheckoutPedidoRequest request = new CheckoutPedidoRequest(
+                "Ana Pérez",
+                "3624000000",
+                "cliente@example.com",
+                "digital",
+                "",
+                "",
+                "transferencia",
+                "total",
+                List.of(
+                        new CheckoutPedidoRequest.Item(7, 1, ""),
+                        new CheckoutPedidoRequest.Item(30, 1, "Pack Digital")
+                )
+        );
+
+        // ACT & ASSERT
+        ResponseStatusException ex = assertThrows(
+                ResponseStatusException.class,
+                () -> checkoutService.registrarPedido(request)
+        );
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+        assertEquals("Elegí una forma de entrega válida.", ex.getReason());
+        verify(pedidoRepository, never()).save(any(Pedido.class));
+    }
+
+    private Producto productoPackDigitalPublicado() {
+        Producto pack = new Producto();
+        pack.setId(30);
+        pack.setNombre("Pack PDF Diseños Sublimación");
+        pack.setTipo(TipoProducto.DIGITAL_PACK);
+        pack.setPrecio(12500.0);
+        pack.setStock(0);
+        pack.setPublicado(true);
+        return pack;
     }
 
     private void stubBasePersistence(String email, String telefono, int savedPedidoId, Producto producto) {

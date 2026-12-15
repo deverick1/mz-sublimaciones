@@ -238,6 +238,38 @@ class FrontendDesignSystemYPerfilTest {
                 assert.deepStrictEqual(Perfil.filtrarPedidosPerfil(pedidos, 'activos').map(p => p.id), [2, 3]);
                 assert.deepStrictEqual(Perfil.filtrarPedidosPerfil(pedidos, 'entregados').map(p => p.id), [1]);
                 assert.deepStrictEqual(Perfil.filtrarPedidosPerfil(pedidos, 'todos').map(p => p.id), [1, 2, 3]);
+
+                assert.strictEqual(typeof Perfil.resolverEstadoDescarga, 'function');
+                const descPendiente = Perfil.resolverEstadoDescarga({
+                  estadoFinanciero: 'PENDIENTE',
+                  totalPedido: 12500,
+                  saldoPendiente: 12500,
+                  descargaHabilitada: false,
+                  descargaUrl: null
+                });
+                assert.strictEqual(descPendiente.estado, 'pendiente_pago');
+                assert.strictEqual(descPendiente.badgeText, 'Pendiente de pago');
+                assert.strictEqual(descPendiente.puedePagarSaldo, false);
+
+                const descSeniado = Perfil.resolverEstadoDescarga({
+                  estadoFinanciero: 'SENIADO',
+                  totalPedido: 20000,
+                  saldoPendiente: 10000,
+                  descargaHabilitada: false,
+                  descargaUrl: null
+                });
+                assert.strictEqual(descSeniado.estado, 'seniado');
+                assert.strictEqual(descSeniado.puedePagarSaldo, true);
+
+                const descDisponible = Perfil.resolverEstadoDescarga({
+                  estadoFinanciero: 'PAGADO',
+                  totalPedido: 12500,
+                  saldoPendiente: 0,
+                  descargaHabilitada: true,
+                  descargaUrl: '/cliente/packs/descargar/5'
+                });
+                assert.strictEqual(descDisponible.estado, 'disponible');
+                assert.strictEqual(descDisponible.habilitada, true);
                 """;
 
         // ACT

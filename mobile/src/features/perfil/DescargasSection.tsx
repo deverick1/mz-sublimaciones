@@ -46,6 +46,11 @@ export function DescargasSection({
       {descargas.map((item) => {
         const coverUri = resolveAssetUrl(item.imagenPortadaUrl);
         const isDownloading = downloadingId === item.detalleId;
+        const estadoFin = String(item.estadoFinanciero || '').toUpperCase();
+        const total = Number(item.totalPedido ?? 0);
+        const saldo = Number(item.saldoPendiente ?? total);
+        const tienePagoParcial =
+          estadoFin === 'SENIADO' || (total > 0 && saldo > 0 && saldo < total);
 
         return (
           <AppCard key={item.detalleId} style={styles.card}>
@@ -60,7 +65,13 @@ export function DescargasSection({
 
               <View style={styles.info}>
                 <AppBadge
-                  label={item.descargaHabilitada ? 'Disponible' : 'Bloqueado por saldo'}
+                  label={
+                    item.descargaHabilitada
+                      ? 'Disponible'
+                      : tienePagoParcial
+                        ? 'Seña abonada — Saldo pendiente'
+                        : 'Pendiente de pago'
+                  }
                   tone={item.descargaHabilitada ? 'success' : 'warning'}
                 />
                 <Text style={[styles.title, { color: palette.text }]} numberOfLines={2}>
@@ -94,13 +105,14 @@ export function DescargasSection({
                 <View style={[styles.lockedNote, { backgroundColor: palette.warningSoft }]}>
                   <Lock size={14} color={palette.warning} />
                   <Text style={[styles.lockedText, { color: palette.warning }]}>
-                    Saldo pendiente: {formatArsMoney(item.saldoPendiente ?? 0)} — Completá el 100%
-                    para habilitar la descarga.
+                    {tienePagoParcial
+                      ? `Saldo pendiente: ${formatArsMoney(saldo)} — Completá el 100% para habilitar la descarga.`
+                      : `Pago pendiente de acreditación (${formatArsMoney(saldo)}). La descarga se habilitará automáticamente al confirmarse el 100% del pago.`}
                   </Text>
                 </View>
-                {Number(item.saldoPendiente ?? 0) > 0 ? (
+                {tienePagoParcial && saldo > 0 ? (
                   <AppButton
-                    label={`Saldar con Mercado Pago (${formatArsMoney(item.saldoPendiente)})`}
+                    label={`Saldar con Mercado Pago (${formatArsMoney(saldo)})`}
                     variant="accent"
                     loading={payingPedidoId === item.pedidoId}
                     icon={<CreditCard size={16} color={palette.accentContrast} />}

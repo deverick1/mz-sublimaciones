@@ -4,11 +4,13 @@ package com.analista.mzsublimaciones.service;
 import com.analista.mzsublimaciones.dto.request.CheckoutPedidoRequest;
 import com.analista.mzsublimaciones.dto.response.CheckoutPedidoResponse;
 import com.analista.mzsublimaciones.model.Cliente;
+import com.analista.mzsublimaciones.model.EstadoPedidoV3;
 import com.analista.mzsublimaciones.model.Pedido;
 import com.analista.mzsublimaciones.model.PedidoItem;
 import com.analista.mzsublimaciones.model.PedidoItemDiseno;
 import com.analista.mzsublimaciones.model.Producto;
 import com.analista.mzsublimaciones.model.ProductoVariante;
+import com.analista.mzsublimaciones.model.TipoProducto;
 import com.analista.mzsublimaciones.repository.ClienteRepository;
 import com.analista.mzsublimaciones.repository.PedidoRepository;
 import com.analista.mzsublimaciones.repository.ProductoRepository;
@@ -70,15 +72,18 @@ public class CheckoutService {
         String nombre = request.nombre().trim();
         String telefono = normalizarTelefono(request.telefono());
         String email = normalizarEmail(request.email());
-        String formaEntrega = request.formaEntrega().trim().toLowerCase(Locale.ROOT);
+        String formaEntregaSolicitada = textoOpcional(request.formaEntrega()).toLowerCase(Locale.ROOT);
         String direccion = textoOpcional(request.direccionEntrega());
         String notas = textoOpcional(request.notas());
 
-        if (!formaEntrega.equals("retiro") && !formaEntrega.equals("envio")) {
+        if (!formaEntregaSolicitada.isBlank()
+                && !formaEntregaSolicitada.equals("retiro")
+                && !formaEntregaSolicitada.equals("envio")
+                && !formaEntregaSolicitada.equals("digital")) {
             throw error(HttpStatus.BAD_REQUEST, "Elegí una forma de entrega válida.");
         }
 
-        if (formaEntrega.equals("envio") && direccion.isBlank()) {
+        if (formaEntregaSolicitada.equals("envio") && direccion.isBlank()) {
             throw error(HttpStatus.BAD_REQUEST, "La dirección es obligatoria para el envío.");
         }
 
@@ -215,7 +220,8 @@ public class CheckoutService {
             Producto productoActual = productoRepository.findById(item.productoId())
                     .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Uno de los productos ya no está disponible."));
 
-            if (!productoActual.isPublicado() || productoActual.getStock() <= 0) {
+            boolean esPackDigital = productoActual.getTipo() == TipoProducto.DIGITAL_PACK;
+            if (!productoActual.isPublicado() || (!esPackDigital && productoActual.getStock() <= 0)) {
                 throw error(
                         HttpStatus.CONFLICT,
                         productoActual.getNombre() + " ya no está disponible."
@@ -266,13 +272,17 @@ public class CheckoutService {
             ));
         }
 
-        // Comprobar el stock total solicitado por producto.
+        // Comprobar el stock total solicitado por producto físico (los packs digitales no manejan stock físico).
         for (Map.Entry<Integer, Integer> requested : requestedByProduct.entrySet()) {
             Producto productoActual = resolvedItems.stream()
                     .map(ResolvedItem::producto)
                     .filter(producto -> producto.getId() == requested.getKey())
                     .findFirst()
                     .orElseThrow();
+
+            if (productoActual.getTipo() == TipoProducto.DIGITAL_PACK) {
+                continue;
+            }
 
             if (requested.getValue() > productoActual.getStock()) {
                 throw error(
@@ -281,6 +291,21 @@ public class CheckoutService {
                                 + ". Disponible: " + productoActual.getStock() + "."
                 );
             }
+        }
+
+        boolean esDigitalPuro = resolvedItems.stream()
+                .allMatch(item -> item.producto().getTipo() == TipoProducto.DIGITAL_PACK);
+        String formaEntrega;
+        if (esDigitalPuro) {
+            formaEntrega = "digital";
+        } else {
+            if (formaEntregaSolicitada.isBlank()) {
+                throw error(HttpStatus.BAD_REQUEST, "Elegí una forma de entrega.");
+            }
+            if (!formaEntregaSolicitada.equals("retiro") && !formaEntregaSolicitada.equals("envio")) {
+                throw error(HttpStatus.BAD_REQUEST, "Elegí una forma de entrega válida.");
+            }
+            formaEntrega = formaEntregaSolicitada;
         }
 
         if (!Double.isFinite(total.doubleValue())) {
@@ -318,12 +343,15 @@ public class CheckoutService {
         pedido.setSaldoRestante(total.doubleValue());
         pedido.setEstadoFinanciero(Pedido.FINANCIERO_PENDIENTE);
         pedido.setEstado(esTransferencia ? "pendiente" : "pendiente_pago");
+        if (esDigitalPuro) {
+            pedido.setEstadoV3(EstadoPedidoV3.PENDIENTE_PAGO);
+        }
         pedido.setPagado(false);
         pedido.setFechaEntrega(null);
         pedido.setEmailContacto(email.isBlank() ? null : email);
         pedido.setFormaEntrega(formaEntrega);
         pedido.setDireccionEntrega(
-                formaEntrega.equals("envio") ? direccion : null
+                !esDigitalPuro && formaEntrega.equals("envio") ? direccion : null
         );
         pedido.setNotas(notas.isBlank() ? null : notas);
         pedido.setDetalle("Pedido web con " + resolvedItems.size() + " artículos");
@@ -498,11 +526,6 @@ public class CheckoutService {
                     HttpStatus.BAD_REQUEST,
                     "El pedido debe tener entre 1 y 50 productos."
             );
-        }
-
-        if (request.formaEntrega() == null
-                || request.formaEntrega().isBlank()) {
-            throw error(HttpStatus.BAD_REQUEST, "Elegí una forma de entrega.");
         }
     }
 
