@@ -16,12 +16,15 @@ document.addEventListener('DOMContentLoaded', () => {
   let currentConfig = null;
   let currentArchivoClave = null;
   let currentArchivoNombre = null;
+  let currentDisenoUrl = null;
   let currentContentType = null;
   let currentTamanoBytes = null;
   let currentDataUrl = null;
   let currentFile = null;
+  let editorLoadSeq = 0;
   let availableTarifas = [];
   let currentTarifa = null;
+  let currentPrecioBajadaPlancha = 0;
   let currentEditorItem = null;
   let isEsTazaActual = false;
   let avisoLimiteTazaMostrado = false;
@@ -58,24 +61,32 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function calcularDesgloseActual() {
     if (flujo && typeof flujo.calcularDesglosePrecioEditor === 'function') {
-      return flujo.calcularDesglosePrecioEditor(currentEditorItem, currentTarifa);
+      return flujo.calcularDesglosePrecioEditor(currentEditorItem, currentTarifa, currentPrecioBajadaPlancha);
     }
     const base = currentEditorItem && currentEditorItem.precioBase != null
       ? Number(currentEditorItem.precioBase)
       : (currentEditorItem && currentEditorItem.precio != null && !currentTarifa ? Number(currentEditorItem.precio) : 0);
     const diseno = currentTarifa && currentTarifa.precioTramo1 != null ? Number(currentTarifa.precioTramo1) : 0;
-    const total = base > 0 || diseno > 0
-      ? base + diseno
+    const aplicaBajada = Boolean(!isEsTazaActual && currentTarifa && currentTarifa.precioTramo1 != null);
+    const esDobleCara = Boolean(aplicaBajada && escalas && typeof escalas.isDobleCaraTarifa === 'function' && escalas.isDobleCaraTarifa(currentTarifa));
+    const bajada = aplicaBajada && Number.isFinite(Number(currentPrecioBajadaPlancha)) && Number(currentPrecioBajadaPlancha) > 0
+      ? Math.round(Number(currentPrecioBajadaPlancha) * (esDobleCara ? 1.5 : 1) * 100) / 100
+      : 0;
+    const total = base > 0 || diseno > 0 || bajada > 0
+      ? base + diseno + bajada
       : (currentEditorItem && currentEditorItem.precio != null ? Number(currentEditorItem.precio) : 0);
     return {
       precioBase: base,
       precioDiseno: diseno,
+      precioBajadaPlancha: bajada,
+      aplicaBajadaPlancha: aplicaBajada,
       precioTotal: total,
       tieneDesglose: Boolean(base > 0 && currentTarifa && currentTarifa.precioTramo1 != null),
       etiquetaBase: isEsTazaActual ? 'Precio de la taza' : 'Precio de la prenda',
       etiquetaDiseno: currentTarifa && currentTarifa.nombreEstampa
         ? `Diseño (${currentTarifa.nombreEstampa})`
-        : 'Diseño según tarifa'
+        : 'Diseño según tarifa',
+      etiquetaBajadaPlancha: esDobleCara ? 'Bajada de plancha (1,5×)' : 'Bajada de plancha'
     };
   }
 
@@ -110,6 +121,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     agregarFilaDesglose(desglose.etiquetaBase, desglose.precioBase);
     agregarFilaDesglose(`+ ${desglose.etiquetaDiseno}`, desglose.precioDiseno);
+    if (desglose.aplicaBajadaPlancha) {
+      agregarFilaDesglose(`+ ${desglose.etiquetaBajadaPlancha || 'Bajada de plancha'}`, desglose.precioBajadaPlancha);
+    }
     productPriceBreakdownEl.hidden = false;
   }
 
@@ -475,6 +489,25 @@ document.addEventListener('DOMContentLoaded', () => {
     return norm;
   }
 
+  async function cargarPrecioBajadaPlancha() {
+    if (isEsTazaActual) {
+      currentPrecioBajadaPlancha = 0;
+      return;
+    }
+    try {
+      const response = await fetch('/api/publico/tarifas/bajada-plancha');
+      if (!response.ok) {
+        currentPrecioBajadaPlancha = 0;
+        return;
+      }
+      const data = await response.json();
+      const raw = data && data.precioBajadaPlancha != null ? Number(data.precioBajadaPlancha) : 0;
+      currentPrecioBajadaPlancha = Number.isFinite(raw) && raw >= 0 ? raw : 0;
+    } catch (err) {
+      currentPrecioBajadaPlancha = 0;
+    }
+  }
+
   async function cargarTarifasEstampado(tecnica, selectedTarifaId) {
     if (tarifaGroup) tarifaGroup.hidden = false;
     if (tarifaSelect) tarifaSelect.hidden = isEsTazaActual;
@@ -553,10 +586,12 @@ document.addEventListener('DOMContentLoaded', () => {
     currentConfig = MOCKUPS_CONFIG[tipo] || MOCKUPS_CONFIG.TAZA;
     currentArchivoClave = opts.archivoClave || null;
     currentArchivoNombre = opts.archivoNombre || null;
+    currentDisenoUrl = opts.disenoUrl || null;
     currentContentType = opts.contentType || null;
     currentTamanoBytes = opts.tamanoBytes != null ? opts.tamanoBytes : null;
     currentDataUrl = opts.dataUrl || null;
     currentFile = opts.file || null;
+    const loadSeq = ++editorLoadSeq;
 
     if (opcionesMultiples) {
       opcionesMultiples.style.display = 'none';
@@ -580,7 +615,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const mockupUrl = currentConfig.imagen;
     fabric.Image.fromURL(mockupUrl, function (img) {
-      if (!img) return;
+      if (loadSeq !== editorLoadSeq || !img) return;
 
       const naturalW = img.width || MOCKUP_BASE_SIZE;
       const naturalH = img.height || MOCKUP_BASE_SIZE;
@@ -616,7 +651,16 @@ document.addEventListener('DOMContentLoaded', () => {
       const disenoGuardadoUrl = resolverUrlImagenEditable(opts);
       if (disenoGuardadoUrl) {
         fabric.Image.fromURL(disenoGuardadoUrl, function (disenoImg) {
-          if (!disenoImg) return;
+          if (loadSeq !== editorLoadSeq) return;
+          if (!disenoImg || !disenoImg.width || !disenoImg.height) {
+            if (currentArchivoClave) {
+              mostrarEstadoEditor(
+                `No pudimos previsualizar "${currentArchivoNombre || 'tu diseño'}", pero sigue guardado. Podés subir una nueva imagen para reemplazarlo.`,
+                'info'
+              );
+            }
+            return;
+          }
           colocarImagenEnCanvas(disenoImg, opts.transform);
         });
       } else if (currentArchivoClave && String(currentArchivoClave).startsWith('private/')) {
@@ -879,6 +923,7 @@ document.addEventListener('DOMContentLoaded', () => {
         dataUrl: null,
         archivoClave: esRemera ? (u0.archivoClaveFrente || null) : (u0.archivoClave || null),
         archivoNombre: esRemera ? (u0.archivoNombreFrente || null) : (u0.archivoNombre || null),
+        disenoUrl: esRemera ? (u0.disenoUrlFrente || null) : (u0.disenoUrl || null),
         contentType: esRemera ? (u0.contentTypeFrente || null) : (u0.contentType || null),
         tamanoBytes: esRemera ? (u0.tamanoBytesFrente ?? null) : (u0.tamanoBytes ?? null),
         previewStorageKey: esRemera ? (u0.previewStorageKeyFrente || null) : (u0.previewStorageKey || null),
@@ -895,6 +940,7 @@ document.addEventListener('DOMContentLoaded', () => {
         dataUrl: null,
         archivoClave: u0.archivoClaveEspalda || null,
         archivoNombre: u0.archivoNombreEspalda || null,
+        disenoUrl: u0.disenoUrlEspalda || null,
         contentType: u0.contentTypeEspalda || null,
         tamanoBytes: u0.tamanoBytesEspalda ?? null,
         previewStorageKey: u0.previewStorageKeyEspalda || null,
@@ -968,11 +1014,10 @@ document.addEventListener('DOMContentLoaded', () => {
       item.medidaCm = tarifa.medidaCm;
       item.requiereDosCaras = escalas.isDobleCaraTarifa(tarifa);
       const desglose = flujo && typeof flujo.calcularDesglosePrecioEditor === 'function'
-        ? flujo.calcularDesglosePrecioEditor(item, tarifa)
-        : {
-            precioTotal: (item.precioBase != null ? Number(item.precioBase) : 0) + Number(tarifa.precioTramo1 || 0)
-          };
+        ? flujo.calcularDesglosePrecioEditor(item, tarifa, currentPrecioBajadaPlancha)
+        : calcularDesgloseActual();
       if (tarifa.precioTramo1 != null) {
+        item.precioBajadaPlancha = desglose.precioBajadaPlancha || 0;
         item.precio = desglose.precioTotal;
         item.precioListaUnitario = desglose.precioTotal;
       }
@@ -987,6 +1032,7 @@ document.addEventListener('DOMContentLoaded', () => {
       ws.dataUrl = currentDataUrl;
       ws.archivoClave = currentArchivoClave;
       ws.archivoNombre = currentArchivoNombre;
+      ws.disenoUrl = currentDisenoUrl;
       ws.contentType = currentContentType;
       ws.tamanoBytes = currentTamanoBytes;
 
@@ -1043,6 +1089,7 @@ document.addEventListener('DOMContentLoaded', () => {
         fotoVariante: item.foto,
         archivoClave: ws.archivoClave || null,
         archivoNombre: ws.archivoNombre || null,
+        disenoUrl: ws.disenoUrl || null,
         contentType: ws.contentType || null,
         tamanoBytes: ws.tamanoBytes ?? null,
         dataUrl: ws.dataUrl || null,
@@ -1064,6 +1111,7 @@ document.addEventListener('DOMContentLoaded', () => {
           currentFile = file;
           currentDataUrl = data;
           currentArchivoClave = null;
+          currentDisenoUrl = null;
           currentArchivoNombre = file.name;
           currentContentType = file.type || null;
           currentTamanoBytes = file.size != null ? Number(file.size) : null;
@@ -1088,6 +1136,7 @@ document.addEventListener('DOMContentLoaded', () => {
         currentDataUrl = null;
         currentArchivoClave = null;
         currentArchivoNombre = null;
+        currentDisenoUrl = null;
         currentContentType = null;
         currentTamanoBytes = null;
 
@@ -1097,9 +1146,11 @@ document.addEventListener('DOMContentLoaded', () => {
             dataUrl: null,
             archivoClave: null,
             archivoNombre: null,
+            disenoUrl: null,
             contentType: null,
             tamanoBytes: null,
             previewStorageKey: null,
+            previewUrl: null,
             previewUploadDataUrl: null,
             previewDirty: false,
             preview: null,
@@ -1168,7 +1219,10 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
 
-    await cargarTarifasEstampado(item.tecnica || 'SUBLIMACION', item.tarifaEstampadoId);
+    await Promise.all([
+      cargarTarifasEstampado(item.tecnica || 'SUBLIMACION', item.tarifaEstampadoId),
+      cargarPrecioBajadaPlancha()
+    ]);
     aplicarTarifaSeleccionadaAItem(currentTarifa);
     cargarCaraEnEditor(caraActual);
 
@@ -1187,11 +1241,20 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!ws || !uploadData) return;
       ws.archivoClave = uploadData.storageKey || uploadData.clave;
       ws.archivoNombre = uploadData.nombreOriginal || uploadData.nombre || (originalFile ? originalFile.name : 'diseno');
+      ws.disenoUrl = uploadData.disenoUrl || null;
       ws.contentType = uploadData.contentType || (originalFile ? originalFile.type : null) || null;
       ws.tamanoBytes = uploadData.tamanoBytes != null
         ? Number(uploadData.tamanoBytes)
         : (originalFile && originalFile.size != null ? Number(originalFile.size) : null);
       ws.file = null;
+      if (ws === sideWorkspaces[caraActual]) {
+        currentArchivoClave = ws.archivoClave;
+        currentArchivoNombre = ws.archivoNombre;
+        currentDisenoUrl = ws.disenoUrl;
+        currentContentType = ws.contentType;
+        currentTamanoBytes = ws.tamanoBytes;
+        currentFile = null;
+      }
     }
 
     async function subirPreviewMockupSiPendiente(ws, cara) {

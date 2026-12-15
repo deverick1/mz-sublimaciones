@@ -25,13 +25,22 @@
             <input type="tel" id="orderTelefono" name="telefono" inputmode="tel" autocomplete="tel" required placeholder="Ej: 3624000000">
           </div>
 
-          <div class="chk-group chk-full">
+          <div class="chk-group chk-full" id="orderEntregaGroup">
             <label for="orderEntrega">Forma de entrega</label>
             <select id="orderEntrega" name="formaEntrega" required>
               <option value="retiro">Retiro por local (Resistencia)</option>
               <option value="envio">Envío a domicilio</option>
-              <option value="digital">Entrega digital (descarga en Mi Perfil)</option>
+              <option value="digital" hidden>Entrega digital (descarga en Mi Perfil)</option>
             </select>
+          </div>
+
+          <div class="chk-group chk-full" id="orderDigitalNotice" hidden>
+            <div class="checkout-digital-notice" role="status">
+              <strong class="checkout-digital-notice__title">Entrega digital automática (sin envío físico)</strong>
+              <p class="checkout-digital-notice__text" id="orderDigitalNoticeText">
+                Una vez acreditado el 100% del pago, vas a poder descargar tu pack PDF desde <strong>Mi Perfil → Mis Descargas</strong>.
+              </p>
+            </div>
           </div>
 
           <div class="chk-group chk-full" id="orderDireccionGroup" hidden>
@@ -82,7 +91,7 @@
           <div class="chk-group chk-full" id="transferenciaInfoGroup" hidden>
             <div class="bank-details-card">
               <div class="bank-details-head">
-                <span class="bank-details-title">Datos para transferir (50% o 100%)</span>
+                <span class="bank-details-title" id="bankDetailsTitle">Datos para transferir (50% o 100%)</span>
                 <button type="button" class="btn-copy-alias" id="btnCopiarAlias">Copiar Alias</button>
               </div>
               <div class="bank-detail-item"><span>Alias:</span> <strong id="bankAliasValue">MZ.SUBLIMACIONES.MP</strong></div>

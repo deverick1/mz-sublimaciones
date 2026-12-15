@@ -539,7 +539,9 @@
          </div>` +
         (p.formaEntrega ? detailRow(
           'Forma de entrega',
-          p.formaEntrega === 'envio' ? 'Envío a domicilio' : 'Retiro en Resistencia'
+          p.formaEntrega === 'envio'
+            ? 'Envío a domicilio'
+            : (p.formaEntrega === 'digital' ? 'Entrega digital (Mis Descargas)' : 'Retiro en Resistencia')
         ) : '') +
         (p.direccionEntrega ? detailRow('Dirección', escapeHtml(p.direccionEntrega)) : '') +
         (p.notas ? detailRow('Notas del pedido', escapeHtml(p.notas)) : '') +

@@ -483,6 +483,11 @@
           window.clearSession();
         }
         renderAuth();
+        if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+          window.dispatchEvent(new CustomEvent('mz:auth-changed', {
+            detail: { authenticated: false, user: null }
+          }));
+        }
         if (typeof window.showToast === 'function') {
           window.showToast('Cerraste sesión correctamente');
         }

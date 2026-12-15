@@ -1,0 +1,14 @@
+.git
+.idea
+.vscode
+target
+**/target
+node_modules
+**/node_modules
+mobile
+docs
+data
+.env
+.env.*
+!.env.example
+*.log

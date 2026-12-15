@@ -1,8 +1,6 @@
 package com.analista.mzsublimaciones.config;
 
-import com.analista.mzsublimaciones.Security.JwtAuthFilter;
-import com.analista.mzsublimaciones.Security.PasswordChangeRequiredFilter;
-import com.analista.mzsublimaciones.Service.CustomUserDetailService;
+import com.analista.mzsublimaciones.service.CustomUserDetailService;
 
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;

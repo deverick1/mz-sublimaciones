@@ -150,6 +150,10 @@ document.addEventListener('DOMContentLoaded', () => {
           ? `<p class="cart-item-wholesale-hint">Sumá ${faltanMay} ${faltanMay === 1 ? 'unidad' : 'unidades'} más de este producto para mayorista (${formatMoney(quotedLine.precioMayoristaBase)} ${articuloMayorista})</p>`
           : '';
 
+        const caraInicialEdicion = (isRemera && unit0 && !unit0.archivoClaveFrente && unit0.archivoClaveEspalda)
+          ? 'ESPALDA'
+          : 'FRENTE';
+
         return `
           <div class="cart-item-card">
             <div class="cart-item-img-wrapper">
@@ -165,7 +169,7 @@ document.addEventListener('DOMContentLoaded', () => {
               <div class="cart-item-badges">${badges.join('')}</div>
               ${wholesaleHintHtml}
               ${esItemEditableEnEditor
-                ? `<a href="/editor?item=${encodeURIComponent(item.cartItemId)}&cara=FRENTE" class="cart-item-edit">Editar diseño</a>`
+                ? `<a href="/editor?item=${encodeURIComponent(item.cartItemId)}&cara=${caraInicialEdicion}" class="cart-item-edit">Editar diseño</a>`
                 : ''}
             </div>
 
@@ -205,6 +209,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     listContainer.innerHTML = html;
 
+    const soloDigital = cartItems.length > 0 && cartItems.every((i) => i && i.tipo === 'DIGITAL_PACK');
     const finalTotal = serverQuote && serverQuote.total != null ? Number(serverQuote.total) : totalP;
     const ahorroTotal = serverQuote && serverQuote.ahorroTotalSublimacion != null
       ? Number(serverQuote.ahorroTotalSublimacion)
@@ -212,10 +217,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const sena50 = serverQuote && serverQuote.montoSena50 != null ? Number(serverQuote.montoSena50) : Math.round(finalTotal * 50) / 100;
     const saldo50 = serverQuote && serverQuote.saldoRestanteConSena50 != null ? Number(serverQuote.saldoRestanteConSena50) : finalTotal - sena50;
 
-    updateSummary(serverQuote ? Number(serverQuote.cantidadTotalUnidades) : totalQ, finalTotal, ahorroTotal, {
-      sena50,
-      saldo50
-    });
+    updateSummary(
+      serverQuote ? Number(serverQuote.cantidadTotalUnidades) : totalQ,
+      finalTotal,
+      ahorroTotal,
+      soloDigital ? null : { sena50, saldo50 }
+    );
   }
 
   function updateSummary(q, total, ahorroTotal, senaInfo) {

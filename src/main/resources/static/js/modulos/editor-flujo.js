@@ -17,6 +17,7 @@
   const DESIGN_METADATA_KEYS = Object.freeze([
     'archivoClave',
     'archivoNombre',
+    'disenoUrl',
     'contentType',
     'tamanoBytes',
     'previewStorageKey',
@@ -24,12 +25,14 @@
     'cara',
     'archivoClaveFrente',
     'archivoNombreFrente',
+    'disenoUrlFrente',
     'contentTypeFrente',
     'tamanoBytesFrente',
     'previewStorageKeyFrente',
     'previewUrlFrente',
     'archivoClaveEspalda',
     'archivoNombreEspalda',
+    'disenoUrlEspalda',
     'contentTypeEspalda',
     'tamanoBytesEspalda',
     'previewStorageKeyEspalda',
@@ -226,6 +229,7 @@
   function aplicarWorkspaceCara(unit, ws, suffix) {
     const claveProp = `archivoClave${suffix}`;
     const nombreProp = `archivoNombre${suffix}`;
+    const disenoUrlProp = `disenoUrl${suffix}`;
     const tipoProp = `contentType${suffix}`;
     const bytesProp = `tamanoBytes${suffix}`;
     const previewKeyProp = `previewStorageKey${suffix}`;
@@ -235,9 +239,10 @@
     const geomProp = `geometria${suffix}`;
     const dpiProp = `dpi${suffix}`;
 
-    if (ws && (ws.archivoClave || ws.preview || ws.transform || ws.geometria)) {
+    if (ws && (ws.archivoClave || ws.disenoUrl || ws.preview || ws.transform || ws.geometria)) {
       unit[claveProp] = ws.archivoClave || null;
       unit[nombreProp] = ws.archivoNombre || null;
+      unit[disenoUrlProp] = ws.disenoUrl || null;
       unit[tipoProp] = ws.contentType || null;
       unit[bytesProp] = ws.tamanoBytes != null ? Number(ws.tamanoBytes) : null;
       unit[previewKeyProp] = ws.previewStorageKey || null;
@@ -249,6 +254,7 @@
     } else {
       delete unit[claveProp];
       delete unit[nombreProp];
+      delete unit[disenoUrlProp];
       delete unit[tipoProp];
       delete unit[bytesProp];
       delete unit[previewKeyProp];
@@ -272,18 +278,11 @@
       aplicarWorkspaceCara(unit0, ws.ESPALDA || null, 'Espalda');
     } else {
       const wsUnica = ws.FRENTE || null;
-      if (wsUnica && (wsUnica.archivoClave || wsUnica.preview || wsUnica.transform || wsUnica.geometria)) {
+      aplicarWorkspaceCara(unit0, wsUnica, '');
+      if (wsUnica && (wsUnica.archivoClave || wsUnica.disenoUrl || wsUnica.preview || wsUnica.transform || wsUnica.geometria)) {
         unit0.cara = 'UNICA';
-        unit0.archivoClave = wsUnica.archivoClave || null;
-        unit0.archivoNombre = wsUnica.archivoNombre || null;
-        unit0.contentType = wsUnica.contentType || null;
-        unit0.tamanoBytes = wsUnica.tamanoBytes != null ? Number(wsUnica.tamanoBytes) : null;
-        unit0.previewStorageKey = wsUnica.previewStorageKey || null;
-        unit0.previewUrl = wsUnica.previewUrl || null;
-        unit0.preview = wsUnica.preview || null;
-        unit0.transformData = serializarTransform(wsUnica.transform);
-        unit0.geometria = wsUnica.geometria ? Object.assign({}, wsUnica.geometria) : null;
-        unit0.dpi = wsUnica.dpi != null ? Number(wsUnica.dpi) : null;
+      } else {
+        delete unit0.cara;
       }
     }
 
@@ -300,7 +299,16 @@
     return list;
   }
 
-  function calcularDesglosePrecioEditor(item, tarifa) {
+  function esEstampaDobleCaraLocal(tarifa) {
+    if (escalas && typeof escalas.isDobleCaraTarifa === 'function') {
+      return escalas.isDobleCaraTarifa(tarifa);
+    }
+    if (!tarifa || !tarifa.nombreEstampa) return false;
+    const norm = String(tarifa.nombreEstampa).toLowerCase();
+    return norm.includes('frente') && norm.includes('espalda');
+  }
+
+  function calcularDesglosePrecioEditor(item, tarifa, precioBajadaPlanchaGlobal) {
     const it = item && typeof item === 'object' ? item : {};
     const esTaza = Boolean(
       it.categoriaComercial === 'TAZA'
@@ -322,7 +330,14 @@
 
     const tieneTarifa = Boolean(tarifa && tarifa.precioTramo1 != null && Number.isFinite(Number(tarifa.precioTramo1)));
     const precioDiseno = tieneTarifa ? Math.max(0, Number(tarifa.precioTramo1)) : 0;
-    const precioTotal = precioBase + precioDiseno;
+
+    const aplicaBajadaPlancha = Boolean(esRemera && tieneTarifa);
+    const esDobleCara = Boolean(aplicaBajadaPlancha && esEstampaDobleCaraLocal(tarifa));
+    const factorBajadaPlancha = aplicaBajadaPlancha ? (esDobleCara ? 1.5 : 1) : 0;
+    const bajadaGlobalRaw = precioBajadaPlanchaGlobal != null ? Number(precioBajadaPlanchaGlobal) : 0;
+    const bajadaGlobal = Number.isFinite(bajadaGlobalRaw) && bajadaGlobalRaw > 0 ? bajadaGlobalRaw : 0;
+    const precioBajadaPlancha = aplicaBajadaPlancha ? redondear2(bajadaGlobal * factorBajadaPlancha) : 0;
+    const precioTotal = redondear2(precioBase + precioDiseno + precioBajadaPlancha);
 
     const etiquetaBase = esTaza
       ? 'Precio de la taza'
@@ -332,14 +347,21 @@
     const etiquetaDiseno = nombreTarifa
       ? `Diseño (${nombreTarifa})`
       : 'Diseño según tarifa';
+    const etiquetaBajadaPlancha = esDobleCara
+      ? 'Bajada de plancha (1,5×)'
+      : 'Bajada de plancha';
 
     return {
       precioBase: precioBase,
       precioDiseno: precioDiseno,
+      precioBajadaPlancha: precioBajadaPlancha,
+      factorBajadaPlancha: factorBajadaPlancha,
+      aplicaBajadaPlancha: aplicaBajadaPlancha,
       precioTotal: precioTotal,
       tieneDesglose: Boolean(tieneTarifa && precioBase > 0),
       etiquetaBase: etiquetaBase,
       etiquetaDiseno: etiquetaDiseno,
+      etiquetaBajadaPlancha: etiquetaBajadaPlancha,
       nombreTarifa: nombreTarifa || null
     };
   }

@@ -41,10 +41,32 @@
     };
   }
 
-  function resolverAccionPostAuth(pathname) {
+  const ADMIN_PANEL_PATH = '/admin';
+  const TEMP_PASSWORD_PATH = '/clave-temporal';
+
+  function esRolAdministrador(rol) {
+    const cleanRole = String(rol || '').trim().toUpperCase();
+    return cleanRole === 'ADMIN' || cleanRole === 'ROLE_ADMIN';
+  }
+
+  function resolverAccionPostAuth(pathname, rol) {
     const clean = String(pathname || '').trim();
+    if (esRolAdministrador(rol)) {
+      return clean === ADMIN_PANEL_PATH ? 'stay' : 'redirect-admin';
+    }
     if (clean === '/perfil') return 'reload';
     return 'stay';
+  }
+
+  function resolverDestinoPostAuth(pathname, rol, debeCambiarClave) {
+    if (Boolean(debeCambiarClave)) {
+      return { action: 'redirect', url: TEMP_PASSWORD_PATH };
+    }
+    const action = resolverAccionPostAuth(pathname, rol);
+    if (action === 'redirect-admin') {
+      return { action: 'redirect', url: ADMIN_PANEL_PATH };
+    }
+    return { action, url: null };
   }
 
   if (typeof document !== 'undefined') {
@@ -155,6 +177,23 @@
       }
     }
 
+    function obtenerRutaActual() {
+      return window.location ? window.location.pathname : '/';
+    }
+
+    function ejecutarNavegacionPostAuth(destino) {
+      if (!destino || !window.location) return false;
+      if (destino.action === 'redirect' && destino.url) {
+        window.location.assign(destino.url);
+        return true;
+      }
+      if (destino.action === 'reload') {
+        window.location.reload();
+        return true;
+      }
+      return false;
+    }
+
     function finalizarAutenticacionExitosa(savedUser, toastText) {
       closeRegisterModal(true);
       if (typeof window.renderAuth === 'function') window.renderAuth();
@@ -166,10 +205,8 @@
           detail: { authenticated: true, user: savedUser }
         }));
       }
-      const pathname = window.location ? window.location.pathname : '/';
-      if (resolverAccionPostAuth(pathname) === 'reload' && window.location) {
-        window.location.reload();
-      }
+      const destino = resolverDestinoPostAuth(obtenerRutaActual(), savedUser ? savedUser.rol : null, false);
+      ejecutarNavegacionPostAuth(destino);
     }
 
     if (registerBtn) {
@@ -277,7 +314,8 @@
 
             window.saveSession(data.token, savedUser);
             if (data.debeCambiarClave) {
-              window.location.assign('/clave-temporal');
+              const destinoClave = resolverDestinoPostAuth(obtenerRutaActual(), savedUser.rol, true);
+              ejecutarNavegacionPostAuth(destinoClave);
               return;
             }
             finalizarAutenticacionExitosa(savedUser, `¡Hola de nuevo, ${data.nombre.split(' ')[0]}!`);
@@ -295,7 +333,10 @@
   }
 
   return {
+    ADMIN_PANEL_PATH,
+    TEMP_PASSWORD_PATH,
     resolverConfigModoAuth,
-    resolverAccionPostAuth
+    resolverAccionPostAuth,
+    resolverDestinoPostAuth
   };
 });
