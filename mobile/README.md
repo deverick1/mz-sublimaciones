@@ -1,56 +1,90 @@
-# Welcome to your Expo app 👋
+# MZ Sublimaciones — App Móvil
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Aplicación móvil oficial de **MZ Sublimaciones** construida con **React Native**, **Expo** y **Expo Router**, conectada al backend de la plataforma para comprar, personalizar productos y seguir pedidos desde el celular (iOS y Android).
 
-## Get started
+---
 
-1. Install dependencies
+## Funcionalidades Incluidas
 
-   ```bash
-   npm install
-   ```
+- **Inicio y Catálogo:** Exploración de productos por línea (*Personalizar*, *Básicos*, *Tazas* y *Diseño Listo*), detalle de producto, selección de talle/color/técnica y precios minoristas/mayoristas.
+- **Editor Visual Móvil:** Carga de imágenes desde la galería del dispositivo, posicionamiento, escalado proporcional y rotación sobre la prenda o taza.
+- **Carrito y Checkout:** Cotización sincronizada con el servidor, elección entre **Seña 50%** o **Total 100%**, transferencia bancaria y retorno automático desde **Mercado Pago** mediante deep link (`mzsublimaciones://`).
+- **Perfil y Seguridad:** Inicio de sesión, registro, almacenamiento seguro de credenciales, seguimiento de *Mis Pedidos*, notificaciones y acceso a *Mis Descargas* para packs digitales.
 
-2. Start the app
+---
 
-   ```bash
-   npx expo start
-   ```
+## Requisitos Previos
 
-In the output, you'll find options to open the app in a
+- **Node.js 20+** y **npm**
+- Backend de MZ Sublimaciones corriendo en tu red local o expuesto por HTTPS (ver [`docs/guides/GUIA-DESARROLLO-LOCAL.md`](../docs/guides/GUIA-DESARROLLO-LOCAL.md))
+- **Expo Go** en un celular físico (misma red Wi-Fi) o emulador Android / simulador iOS
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+---
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+## Puesta en Marcha Local
 
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+### 1. Instalar dependencias
+```powershell
+cd mobile
+npm install
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+### 2. Configurar la URL del backend
+Copiá `.env.example` a `.env.local` y configurá la dirección de tu servidor:
 
-### Other setup steps
+```powershell
+# Windows (PowerShell)
+Copy-Item .env.example .env.local
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+```env
+# IMPORTANTE: nunca uses "localhost" si probás en un celular físico.
+# Usá la IP LAN de tu PC (misma red Wi-Fi) o la URL HTTPS del túnel Cloudflare.
+EXPO_PUBLIC_API_BASE_URL=http://192.168.1.20:8080
+```
 
-## Learn more
+> El archivo `.env.local` está ignorado en Git.
 
-To learn more about developing your project with Expo, look at the following resources:
+### 3. Iniciar Expo
+```powershell
+npm start
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+También podés abrir directamente una plataforma específica:
+- `npm run android` — abrir en Android
+- `npm run ios` — abrir en iOS
+- `npm run web` — abrir vista web de Expo
 
-## Join the community
+---
 
-Join our community of developers creating universal apps.
+## Pruebas y Calidad de Código
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+```powershell
+# Ejecutar suite de tests unitarios (Jest)
+npm test
+
+# Modo watch durante desarrollo
+npm run test:watch
+
+# Verificación de tipos TypeScript
+npm run typecheck
+
+# Linter Expo
+npm run lint
+```
+
+---
+
+## Estructura de `src/`
+
+```text
+mobile/src/
+├── app/         # Pantallas y rutas (Expo Router: tabs, auth, producto, editor, checkout, pago-retorno)
+├── api/         # Cliente HTTP, endpoints y tipos de contrato con el backend
+├── components/  # Componentes de interfaz reutilizables
+├── config/      # Normalización y configuración de entorno (EXPO_PUBLIC_API_BASE_URL)
+├── features/    # Lógica y secciones por módulo (catálogo, editor, checkout, perfil)
+├── stores/      # Estado global de sesión y carrito (Zustand)
+├── theme/       # Tokens visuales y soporte claro/oscuro
+└── __tests__/   # Pruebas automatizadas con Jest
+```

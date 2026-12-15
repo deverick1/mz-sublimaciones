@@ -1,116 +1,100 @@
-# MZ Sublimaciones
+<div align="center">
 
-Plataforma web e-commerce y panel interno de gestión para taller de sublimación textil, estampado DTF y packs digitales (**MVP v3.2**).
+# 🎨 MZ Sublimaciones
 
----
+### *Del boceto a tus manos, en una sola plataforma.*
 
-## Stack Tecnológico
+Plataforma integral de **tienda online, personalización visual y gestión de taller** pensada para el universo de la sublimación textil, el estampado DTF y los diseños digitales descargables.
 
-- **Backend:** Java 17, Spring Boot `3.5.14`, Spring Web, Spring Data JPA, Spring Security (JWT + Cookie `HttpOnly`, RBAC de 3 roles: `ADMIN`, `EMPLEADO`, `CLIENTE`), Spring Mail (`@Async`).
-- **Base de datos y migraciones:** MySQL 8+ (`mz_2026` en perfil `dev`) y Flyway (`V1`–`V11`).
-- **Frontend:** Thymeleaf, CSS con design tokens claro/oscuro (`tokens.css`, `tema.js`, `iconos.js`), JavaScript modular sin bundler, **Fabric.js** (editor online de estampas) y **Leaflet 1.9.4 + OpenStreetMap** (mapa del taller).
-- **Pagos e infraestructura:** Mercado Pago SDK `3.7.0` (Checkout Pro + Webhooks HMAC-SHA256) y almacenamiento abstraído (`ObjectStorageService` local o S3 compatible mediante AWS SDK v2).
+📍 *Resistencia, Chaco, Argentina*
 
----
-
-## Funcionalidades Principales
-
-### Tienda Pública y Cliente
-- **Inicio y Mapa del Taller:** Presentación de servicios/categorías y mapa interactivo basado en **OpenStreetMap + Leaflet 1.9.4** (sin requerir API key de pago) ubicado en `Pje. Vélez Sarsfield 1352, Resistencia, Chaco, Argentina`.
-- **Catálogo Filtrable (`/catalogo`):** Vistas para *Personalizar*, *Básicos*, *Tazas* y *Diseño Listo*, con badges/etiquetas dinámicas, modal de detalle y selector de talles opcionales configurables por producto.
-- **Editor Online de Estampas (`/editor`, estilo Gelato `M10`–`M13`):** Canvas interactivo con selección de tamaño según `TarifaEstampado`, escalas bloqueadas proporcionalmente, rotación libre/rápida, cálculo de DPI físico en tiempo real, caras `FRENTE`/`ESPALDA`, accesibilidad por teclado/táctil y persistencia de geometría (`pos_x_pct`, `pos_y_pct`, `angulo_grados`, `ancho_cm`, `alto_cm`, `dpi_calculado`) hacia taller (`Flyway V6`).
-- **Carrito y Motor de Precios (`BigDecimal`):** Cálculo automático de tramos mayoristas de sublimación ($Q_{\text{sub}}$), tarifas DTF (incluyendo mínimo de compra de 1 m) y elección entre **Seña 50%** o **Total 100%** vía Mercado Pago o transferencia bancaria.
-- **Mi Perfil (`/perfil`):** Seguimiento de *Mis Pedidos*, pago de saldo restante y sección *Mis Descargas* con control anti-IDOR y desbloqueo automático al completar el 100% del pago.
-
-### Panel de Gestión (`/admin`)
-- **Pedidos y Cola de Taller:** Gestión de estados operativos (`CONFIRMADO -> EN_PRODUCCION -> TERMINADO -> ENTREGADO`), visualización de archivos y guía geométrica de estampa, alertas de stock *A Producir*, bloqueo de entrega con saldo pendiente, pedidos presenciales en mostrador y caja de saldos.
-- **Productos (`stock.html`):** CRUD de insumos/productos con asignación explícita a catálogos (*Personalizar*, *Básicos*, *Tazas*), etiqueta visible configurable (`V9`), talles opcionales (`V11`) y portadas JPEG/PNG/WebP en `ObjectStorageService`.
-- **Packs PDFs (`packs-pdf.html`):** Módulo exclusivo para crear y administrar packs digitales (`DIGITAL_PACK`) publicados en *Diseño Listo*, con carga streaming validada por magic bytes (`.pdf`, `.zip`, `.rar`, `.7z`, `.gz`, `.tgz`, `.tar.gz`), imagen de muestra y precio libre.
-- **Costos y Tarifas:** Administración de **Tarifas de estampa** (`tarifas.html`) y **Calculadora de costos** (`calculadora.html`, `V8`) para Sublimación y DTF (metros, prendas, bajadas de plancha, compra mínima y tabla frente/espalda).
-- **Pagos y Transferencias:** Configuración editable de alias/CBU/CVU/titular para transferencia bancaria (`V7`) y registro de pagos/saldos.
+</div>
 
 ---
 
-## Migraciones de Base de Datos (Flyway)
+## ✨ ¿Qué es MZ Sublimaciones?
 
-Ubicadas en [`src/main/resources/db/migration/`](src/main/resources/db/migration/):
+**MZ Sublimaciones** es el ecosistema digital que conecta a los clientes con el taller de estampado en un flujo simple, claro y transparente. Reúne en un mismo lugar una **tienda para comprar y personalizar productos** (disponible desde la web y el celular) junto con un **panel de organización interno** para coordinar pedidos, producción, stock y cobros sin fricciones.
 
-| Versión | Archivo | Propósito |
-| :---: | :--- | :--- |
-| `V1` | `V1__m01_fundacion_seguridad_cliente_usuario.sql` | Esquema base, usuarios, roles RBAC y vínculo cliente-usuario |
-| `V2` | `V2__m02_insumos_tarifas_catalogo.sql` | Insumos base, movimientos de stock, tarifas y catálogo |
-| `V3` | `V3__m04_packs_digitales_descarga.sql` | Packs digitales y descarga segura |
-| `V4` | `V4__m05_checkout_mercadopago_webhooks.sql` | Checkout Pro, pagos idempotentes y webhooks |
-| `V5` | `V5__m08_notificaciones_email.sql` | Registro de notificaciones email asíncronas |
-| `V6` | `V6__m12_editor_geometria_estampa.sql` | Persistencia de geometría y DPI de estampa para taller |
-| `V7` | `V7__configuracion_pago_transferencia.sql` | Datos configurables de transferencia bancaria |
-| `V8` | `V8__calculadora_costos_admin.sql` | Parámetros y dimensiones de la calculadora de costos admin |
-| `V9` | `V9__etiqueta_productos_catalogo.sql` | Etiqueta dinámica visible en catálogo por producto |
-| `V10` | `V10__limpiar_tabla_legada_producto_fotos_variantes.sql` | Limpieza de tabla legada `producto_fotos_variantes` |
-| `V11` | `V11__talles_opcionales_productos.sql` | Soporte de talles opcionales editables por producto |
-| `V12` | `V12__precio_bajada_plancha_global.sql` | Configuración global de tarifa de bajada de plancha |
-| `V12.1` | `V12.1__pedido_item_disenos_base.sql` | Crea los diseños de ítems antes de que V13 agregue la previsualización |
-| `V13` | `V13__preview_mockup_disenos.sql` | Claves de previsualización de archivos y diseños |
-| `V14` | `V14__variantes_y_relaciones_jpa.sql` | Variantes de producto y relaciones entre pedidos, ítems y pagos |
-| `V15` | `V15__tarifas_taza_y_categoria_productos.sql` | Categorías de productos en tarifas y normalización de tazas |
-| `V16` | `V16__blanqueo_clave_cliente_y_auditoria.sql` | Blanqueo de claves y auditoría de seguridad |
+> **En pocas palabras:** convierte una idea o un diseño en una prenda, una taza o un pack listo para imprimir, eliminando idas y vueltas innecesarias tanto para quien compra como para quien produce.
 
 ---
 
-## Almacenamiento de Archivos y Retención
+## 🧩 ¿De qué trata el proyecto?
 
-- **`ObjectStorageService`:** Abstrae almacenamiento local (`STORAGE_PROVIDER=local` en `./data/storage` bajo prefijos `public/` y `private/`) y almacenamiento S3 compatible (`STORAGE_PROVIDER=s3` para perfil `prod`).
-- **Diseños personalizados de pedidos (`DisenoStorage`):** El checkout admite adjuntar imágenes PNG/JPEG de hasta 5 MB por archivo (máximo 20 archivos y 20 MB en total por pedido). Los diseños temporales se conservan 7 días desde que el pedido entra en producción; una tarea programada revisa vencimientos cada 5 minutos y elimina archivos vencidos o de pedidos cancelados pendientes. Por defecto se guardan en `./data/designs` (`DESIGN_STORAGE_DIR` / `DESIGN_STORAGE_PROVIDER=local`), y tanto `./data/designs` como `./data/storage` deben residir en volumen persistente con respaldo en producción.
+El negocio de la personalización combina tres mundos que suelen manejarse por separado: la venta de productos físicos personalizados, la venta de prendas lisas o tazas listas para llevar, y la comercialización de diseños digitales.
 
----
+MZ Sublimaciones integra todo en una experiencia unificada dividida en cuatro líneas:
 
-## Configuración y Variables de Entorno
-
-Definidas en `src/main/resources/application.properties`, `application-dev.properties` y `application-prod.properties`:
-
-| Categoría | Variables |
+| Línea | Qué ofrece |
 | :--- | :--- |
-| **Base de datos y servidor** | `DB_URL`, `DB_USER`, `DB_PASSWORD`, `SERVER_PORT` |
-| **Seguridad JWT** | `JWT_SECRET`, `JWT_EXPIRATION_MS`, `AUTH_COOKIE_SECURE` |
-| **Object Storage y Multipart** | `STORAGE_PROVIDER`, `STORAGE_LOCAL_DIR`, `STORAGE_PUBLIC_BASE_URL`, `STORAGE_S3_ENDPOINT`, `STORAGE_S3_REGION`, `STORAGE_S3_BUCKET`, `STORAGE_S3_ACCESS_KEY`, `STORAGE_S3_SECRET_KEY`, `STORAGE_S3_PATH_STYLE`, `MAX_UPLOAD_FILE_SIZE`, `MAX_UPLOAD_REQUEST_SIZE` |
-| **Diseños temporales** | `DESIGN_STORAGE_DIR`, `DESIGN_STORAGE_PROVIDER` |
-| **Mercado Pago** | `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET` |
-| **Email SMTP (`@Async`)** | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_SMTP_AUTH`, `MAIL_SMTP_STARTTLS`, `MAIL_FROM`, `MAIL_ENABLED` |
-| **Mapa del taller (OSM)** | `BUSINESS_ADDRESS`, `BUSINESS_LAT`, `BUSINESS_LNG`, `BUSINESS_MAP_ZOOM` *(opcional fallback: `GOOGLE_MAPS_API_KEY`)* |
+| 👕 **Personalizar** | Prendas y productos listos para subir tu propio diseño, elegir técnica (sublimación o DTF) y ubicar la estampa a medida. |
+| 🧵 **Básicos** | Prendas lisas e indumentaria base con talles, colores y precios claros por unidad o por cantidad. |
+| ☕ **Tazas** | Tazas y productos rígidos listos para personalizar o encargar directamente. |
+| 📦 **Diseño Listo** | Packs de diseños digitales descargables, listos para obtener apenas se acredita el pago. |
 
 ---
 
-## Ejecución Local y Pruebas
+## 🎯 ¿Qué problemas soluciona?
 
-### Requisitos
-- **JDK 17+**
-- **MySQL 8+** con la base `mz_2026` disponible para el perfil `dev` por defecto (`spring.profiles.default=dev`).
+En un taller de sublimación y estampado tradicional, gran parte del tiempo se pierde antes siquiera de encender las planchas. Esta plataforma resuelve los principales cuellos de botella del día a día:
 
-### Arrancar la aplicación
-```powershell
-# Windows (PowerShell)
-.\mvnw.cmd spring-boot:run
-```
-```bash
-# Linux / macOS
-./mvnw spring-boot:run
-```
+| El problema cotidiano | La solución de MZ Sublimaciones |
+| :--- | :--- |
+| 💬 **Pedidos dispersos en chats** donde se pierden talles, colores, archivos o referencias de ubicación. | Cada pedido queda registrado con su prenda, talle, archivo original y ubicación exacta de la estampa. |
+| 🧮 **Demoras para pasar presupuestos** según técnica, tamaño de estampa o volumen mayorista. | El cliente conoce el precio final al instante, con descuentos por cantidad aplicados automáticamente. |
+| 💸 **Desorden con señas y saldos** que genera confusiones al momento de entregar un trabajo. | Control claro de señas (50%) y pagos totales (100%), evitando entregas con saldo pendiente por error. |
+| 🏭 **Falta de visibilidad en producción** sobre qué pedidos entran primero o qué insumos faltan reponer. | Cola de taller ordenada por etapas, alertas de reposición de stock y avisos automáticos al cliente. |
+| 📁 **Entrega manual de packs digitales** por mensajes o enlaces sueltos. | Acceso ordenado y seguro a *Mis Descargas* dentro del perfil del cliente en cuanto se completa el pago. |
 
-### Ejecutar pruebas automatizadas
-```powershell
-# Suite completa (PowerShell)
-.\mvnw.cmd test
+---
 
-# Filtrar clases específicas en PowerShell (usar comillas en -Dtest)
-.\mvnw.cmd test "-Dtest=ViewRenderingTest,FrontendDesignSystemYPerfilTest"
+## 🚀 ¿Cómo lo soluciona?
+
+### 🛍️ Para quienes compran
+
+- **Personalización visual al instante:** Elegís el producto, subís tu imagen, la posicionás y rotás directamente sobre la prenda (frente y espalda), ves cómo va a quedar y recibís una guía de calidad para asegurar una buena impresión.
+- **Precios claros desde el primer momento:** Sin esperar respuestas manuales. Si comprás por cantidad, el beneficio mayorista se calcula automáticamente en el carrito.
+- **Pagos flexibles a tu medida:** Podés abonar con **seña del 50%** para poner tu pedido en marcha o cancelar el **total del 100%**, eligiendo entre pago online o transferencia bancaria.
+- **Seguimiento en un solo lugar:** Desde tu perfil consultás el estado de cada pedido, abonás saldos restantes cuando corresponda y descargás tus packs digitales en cualquier momento.
+- **Ubicación directa del taller:** Acceso claro a la dirección y mapa del local para retirar pedidos sin costo o acercarte por asesoramiento.
+
+### 🛠️ Para el equipo y la administración del taller
+
+- **Pedidos online y de mostrador unificados:** Tanto las compras web como los encargos presenciales conviven en el mismo tablero con el mismo orden.
+- **Producción paso a paso:** Cada trabajo avanza de forma trazable desde que se confirma hasta que se entrega, con la guía visual y medidas exactas de cada estampa listas para producir.
+- **Inventario siempre bajo control:** Seguimiento de prendas, tazas y consumibles con alertas tempranas cuando un pedido requiere reponer stock (*A Producir*).
+- **Costos y tarifas claros:** Herramienta interna de presupuestos para calcular costos de estampado y mantener precios actualizados sin cuentas improvisadas.
+- **Comunicación automática:** El cliente recibe notificaciones cuando su pago se acredita y cuando su pedido está terminado para retirar.
+
+---
+
+## 🔄 El recorrido de un pedido
+
+```mermaid
+flowchart LR
+    A["1. Elegís y personalizás"] --> B["2. Cotizás y abonás (50% o 100%)"]
+    B --> C["3. Producción en taller"]
+    C --> D["4. Aviso de pedido listo"]
+    D --> E["5. Retiro o descarga inmediata"]
 ```
 
 ---
 
-## Documentación Relacionada
+## 👥 Pensado para cada persona
 
-- [Directrices para Agentes (`AGENTS.md`)](AGENTS.md)
-- [Roadmap de Módulos MVP v3 (`docs/ROADMAP-MODULOS-MVP-V3.md`)](docs/ROADMAP-MODULOS-MVP-V3.md)
-- [Decisión de Arquitectura ADR-001](docs/adr/ADR-001-arquitectura-mvp-v3.md)
-- [Guía Editor Gelato v3.2](docs/GUIA-IMPLEMENTACION-EDITOR-GELATO-V3.2.md)
-- [Guía de Despliegue a Producción](docs/requirements/v3-09-pulido-ux-ui-hardening-produccion/guia-despliegue-produccion.md)
+| Perfil | Qué encuentra en la plataforma |
+| :--- | :--- |
+| **Clientes** | Tienda clara, personalizador visual, precios transparentes, seguimiento de pedidos y descarga inmediata de packs. |
+| **Equipo de Taller** | Orden diario de producción, archivos listos para imprimir, atención en mostrador y registro de cobros. |
+| **Administración** | Visión completa del negocio: catálogo, precios, costos, stock, pagos, reportes y rendimiento general. |
+
+---
+
+<div align="center">
+
+📍 **MZ Sublimaciones** — Pje. Vélez Sarsfield 1352, Resistencia, Chaco, Argentina
+
+*Diseño, precisión y orden en cada estampa.*
+
+</div>
