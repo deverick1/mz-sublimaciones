@@ -12,14 +12,6 @@ Plataforma integral de **tienda online, personalización visual y gestión de ta
 
 ---
 
-## ✨ ¿Qué es MZ Sublimaciones?
-
-**MZ Sublimaciones** es el ecosistema digital que conecta a los clientes con el taller de estampado en un flujo simple, claro y transparente. Reúne en un mismo lugar una **tienda para comprar y personalizar productos** (disponible desde la web y el celular) junto con un **panel de organización interno** para coordinar pedidos, producción, stock y cobros sin fricciones.
-
-> **En pocas palabras:** convierte una idea o un diseño en una prenda, una taza o un pack listo para imprimir, eliminando idas y vueltas innecesarias tanto para quien compra como para quien produce.
-
----
-
 ## 🧩 ¿De qué trata el proyecto?
 
 El negocio de la personalización combina tres mundos que suelen manejarse por separado: la venta de productos físicos personalizados, la venta de prendas lisas o tazas listas para llevar, y la comercialización de diseños digitales.
